@@ -1,8 +1,8 @@
 #define __STDC_LIMIT_MACROS
 #define __STDC_FORMAT_MACROS
 
-#include <minisat/core/Solver.h>
-#include <minisat/utils/System.h>
+#include "core/Solver.h"
+#include "utils/System.h"
 
 extern "C" {
 #define CAML_NAME_SPACE

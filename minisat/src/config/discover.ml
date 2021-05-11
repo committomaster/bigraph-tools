@@ -4,7 +4,7 @@ let () =
   C.main ~name:"foo" (fun c ->
       let default : C.Pkg_config.package_conf =
         {
-          libs = [ "-lstdc++"; "-lminisat" ];
+          libs = [ "-lstdc++"; "-Lminisat/src"; "-lminisat_c" ];
           cflags =
             [
               "-pedantic";
@@ -12,8 +12,7 @@ let () =
               "-fPIC";
               "-O3";
               "-std=c++11";
-              "-Wno-reserved-user-defined-literal";
-              "-Wno-zero-length-array";
+              "-Iminisat_c";
             ];
         }
       in
