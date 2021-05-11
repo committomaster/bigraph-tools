@@ -2223,11 +2223,11 @@ lbool Solver::solve_()
     uint32_t removed_duplicates =0;
     while (status == l_Undef /*&& withinBudget()*/){
         if (dupl_db_size >= dupl_db_size_limit){    
-            printf("c Duplicate learnts added (Minimization) %llu\n",duplicates_added_minimization);    
-            printf("c Duplicate learnts added (conflicts) %llu\n",duplicates_added_conflicts);    
-            printf("c Duplicate learnts added (tier2) %llu\n",duplicates_added_tier2);    
-            printf("c Duptime: %lli\n",duptime.count());
-            printf("c Number of conflicts: %llu\n",conflicts);
+            printf("c Duplicate learnts added (Minimization) %" PRIu64 "\n",duplicates_added_minimization);    
+            printf("c Duplicate learnts added (conflicts) %" PRIu64 "\n",duplicates_added_conflicts);    
+            printf("c Duplicate learnts added (tier2) %" PRIu64 "\n",duplicates_added_tier2);    
+            printf("c Duptime: %" PRIi64 "\n",duptime.count());
+            printf("c Number of conflicts: %" PRIu64 "\n",conflicts);
             printf("c Core size: %i\n",learnts_core.size());
             
             removed_duplicates = reduceduplicates();
