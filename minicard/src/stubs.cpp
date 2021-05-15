@@ -19,9 +19,9 @@ extern "C"
 extern "C"
 {
   CAMLprim value ocaml_minicard_new(value unit);
-  void ocaml_minicard_set_verbosity(value solver, value verb);
-  void ocaml_minicard_set_phase_saving(value solver, value x);
-  void ocaml_minicard_set_detect_clause(value solver, value b);
+  CAMLprim value ocaml_minicard_set_verbosity(value solver, value verb);
+  CAMLprim value ocaml_minicard_set_phase_saving(value solver, value x);
+  CAMLprim value ocaml_minicard_set_detect_clause(value solver, value b);
   CAMLprim value ocaml_minicard_new_var(value solver);
   CAMLprim value ocaml_minicard_pos_lit(value v);
   CAMLprim value ocaml_minicard_neg_lit(value v);
@@ -89,31 +89,31 @@ CAMLprim value ocaml_minicard_new(value unit) {
   CAMLreturn(result);
 }
 
-void ocaml_minicard_set_verbosity(value solver, value verb) {
+CAMLprim value ocaml_minicard_set_verbosity(value solver, value verb) {
   CAMLparam2 (solver,verb);
 
   Solver* _solver = solver_val(solver);
   _solver->verbosity = Int_val(verb);
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
-void ocaml_minicard_set_phase_saving(value solver, value x) {
+CAMLprim value ocaml_minicard_set_phase_saving(value solver, value x) {
   CAMLparam2 (solver,x);
 
   Solver* _solver = solver_val(solver);
   _solver->phase_saving = Int_val(x);
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
-void ocaml_minicard_set_detect_clause(value solver, value b) {
+CAMLprim value ocaml_minicard_set_detect_clause(value solver, value b) {
   CAMLparam2 (solver,b);
 
   Solver* _solver = solver_val(solver);
   _solver->detect_clause = Bool_val(b);
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
 CAMLprim value ocaml_minicard_new_var(value solver) {
