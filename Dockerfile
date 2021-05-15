@@ -8,7 +8,6 @@ RUN sudo apt-get -qy update && \
     sudo apt-get -qy --no-install-recommends install \
       m4 \
       zlib1g-dev \
-      minisat \
       graphviz \
       emacs && \
     sudo apt-get clean && \

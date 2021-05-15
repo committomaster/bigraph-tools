@@ -8,7 +8,7 @@ definitions:
     - step: &build-test
         name: Build and test
         script:
-          - sudo apt-get -qy update && sudo apt-get -qy upgrade && sudo apt-get -qy install m4 zlib1g-dev minisat graphviz
+          - sudo apt-get -qy update && sudo apt-get -qy upgrade && sudo apt-get -qy install m4 zlib1g-dev graphviz
           - opam repo set-url --all-switches default https://opam.ocaml.org/ && opam update && opam install -y dune dune-configurator menhir cmdliner jsonm
           - eval $(opam env)
           - ocamlc --version
@@ -29,7 +29,7 @@ pipelines:
       - step:
         name: Static build
         script:
-          - sudo apt-get -qy update && sudo apt-get -qy upgrade && sudo apt-get -qy install m4 zlib1g-dev minisat graphviz
+          - sudo apt-get -qy update && sudo apt-get -qy upgrade && sudo apt-get -qy install m4 zlib1g-dev graphviz
           - opam repo set-url --all-switches default https://opam.ocaml.org/ && opam update && opam install -y dune dune-configurator menhir cmdliner jsonm odoc
           - eval $(opam env)
           - dune runtest -j 4
