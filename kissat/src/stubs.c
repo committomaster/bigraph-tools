@@ -20,7 +20,7 @@ CAMLprim value ocaml_kissat_new(value unit) {
   CAMLreturn(result);
 }
 
-void ocaml_kissat_delete(value solver) {
+CAMLprim value ocaml_kissat_delete(value solver) {
   CAMLparam1(solver);
 
   if (solver_val(solver) == 0) {
@@ -31,7 +31,7 @@ void ocaml_kissat_delete(value solver) {
   kissat_release(_solver);
 
 exit:
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
 CAMLprim value ocaml_kissat_solve(value solver) {
@@ -44,26 +44,26 @@ CAMLprim value ocaml_kissat_solve(value solver) {
   CAMLreturn(result);
 }
 
-void ocaml_kissat_add_clause_empty (value solver) {
+CAMLprim value ocaml_kissat_add_clause_empty (value solver) {
   CAMLparam1(solver);
 
   kissat *_solver = solver_val(solver);
   kissat_add(_solver, Int_val(0));
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
-void ocaml_kissat_add_clause_unit (value solver, value l) {
+CAMLprim value ocaml_kissat_add_clause_unit (value solver, value l) {
   CAMLparam2(solver, l);
 
   kissat *_solver = solver_val(solver);
   kissat_add(_solver, Int_val(l));
   kissat_add(_solver, Int_val(0));
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
-void ocaml_kissat_add_clause_binary (value solver, value l0, value l1) {
+CAMLprim value ocaml_kissat_add_clause_binary (value solver, value l0, value l1) {
   CAMLparam3(solver, l0, l1);
 
   kissat *_solver = solver_val(solver);
@@ -71,10 +71,10 @@ void ocaml_kissat_add_clause_binary (value solver, value l0, value l1) {
   kissat_add(_solver, Int_val(l1));
   kissat_add(_solver, Int_val(0));
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
-void ocaml_kissat_add_clause_ternary (value solver, value l0, value l1, value l2) {
+CAMLprim value ocaml_kissat_add_clause_ternary (value solver, value l0, value l1, value l2) {
   CAMLparam4(solver, l0, l1, l2);
 
   kissat *_solver = solver_val(solver);
@@ -83,10 +83,10 @@ void ocaml_kissat_add_clause_ternary (value solver, value l0, value l1, value l2
   kissat_add(_solver, Int_val(l2));
   kissat_add(_solver, Int_val(0));
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
-void ocaml_kissat_add_clause_quaternary (value solver,value l0, value l1, value l2, value l3) {
+CAMLprim value ocaml_kissat_add_clause_quaternary (value solver,value l0, value l1, value l2, value l3) {
   CAMLparam5(solver, l0, l1, l2, l3);
 
   kissat *_solver = solver_val(solver);
@@ -96,10 +96,10 @@ void ocaml_kissat_add_clause_quaternary (value solver,value l0, value l1, value 
   kissat_add(_solver, Int_val(l3));
   kissat_add(_solver, Int_val(0));
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
-void ocaml_kissat_add_clause(value solver, value lits) {
+CAMLprim value ocaml_kissat_add_clause(value solver, value lits) {
   CAMLparam2(solver, lits);
 
   kissat *_solver = solver_val(solver);
@@ -111,7 +111,7 @@ void ocaml_kissat_add_clause(value solver, value lits) {
 
   kissat_add(_solver, Int_val(0));
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
 CAMLprim value ocaml_kissat_value(value solver, value lit) {
@@ -144,11 +144,11 @@ CAMLprim value ocaml_kissat_set_option(value solver, value name, value v) {
   CAMLreturn(result);
 }
 
-void ocaml_kissat_print_statistics(value solver) {
+CAMLprim value ocaml_kissat_print_statistics(value solver) {
   CAMLparam1(solver);
 
   kissat *_solver = solver_val(solver);
   kissat_print_statistics(_solver);
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }

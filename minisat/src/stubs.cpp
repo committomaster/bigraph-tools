@@ -16,7 +16,7 @@ extern "C" {
 /* Declaring the functions which should be accessible on the C side. */
 extern "C" {
 CAMLprim value ocaml_minisat_new(value unit);
-void ocaml_minisat_set_verbosity(value solver, value verb);
+CAMLprim value ocaml_minisat_set_verbosity(value solver, value verb);
 CAMLprim value ocaml_minisat_new_var(value solver);
 CAMLprim value ocaml_minisat_pos_lit(value v);
 CAMLprim value ocaml_minisat_neg_lit(value v);
@@ -82,13 +82,13 @@ CAMLprim value ocaml_minisat_new(value unit) {
   CAMLreturn(result);
 }
 
-void ocaml_minisat_set_verbosity(value solver, value verb) {
+CAMLprim value ocaml_minisat_set_verbosity(value solver, value verb) {
   CAMLparam2(solver, verb);
 
   Solver *_solver = solver_val(solver);
   _solver->verbosity = Int_val(verb);
 
-  CAMLreturn0;
+  CAMLreturn(Val_unit);
 }
 
 CAMLprim value ocaml_minisat_new_var(value solver) {
