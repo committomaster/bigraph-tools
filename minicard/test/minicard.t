@@ -1,4 +1,4 @@
-Test the MiniSAT bindings.
+Test the MiniCARD bindings.
   $ ./test.exe *.formula
   Solving 1.formula...
   sat
