@@ -111,8 +111,10 @@ let solve_all file =
   let vars = process_file solver n_vars file
   and print_model i m h =
     printf "Solution %d:\n" (i + 1);
-    Hashtbl.iter (fun name v ->
-         printf "  %s=%s\n" name (string_of_bool (List.mem v m))) h in
+    Hashtbl.iter
+      (fun name v -> printf "  %s=%s\n" name (string_of_bool (List.mem v m)))
+      h
+  in
   match get_models solver with
   | [] -> printf "unsat\n"
   | sol -> List.iteri (fun i m -> print_model i m vars) sol

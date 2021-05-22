@@ -23,7 +23,7 @@ val create : unit -> t
 
 val solve : t -> (solution, int) result
 
-val simplify: ?rounds:int -> t -> unit
+val simplify : ?rounds:int -> t -> unit
 
 val value_of : t -> var -> value
 

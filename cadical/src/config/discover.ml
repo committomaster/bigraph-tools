@@ -5,7 +5,8 @@ let () =
       let default : C.Pkg_config.package_conf =
         {
           libs = [ "-lstdc++"; "-Lcadical/src"; "-lcadical_c" ];
-          cflags = [ "-fPIC"; "-pedantic"; "-O3"; "-std=c++0x"; "-Icadical_c" ];
+          cflags =
+            [ "-fPIC"; "-pedantic"; "-O3"; "-std=c++0x"; "-Icadical_c" ];
         }
       in
       let conf : C.Pkg_config.package_conf =

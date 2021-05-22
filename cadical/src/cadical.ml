@@ -74,4 +74,3 @@ let var_of_int x =
   x
 
 let get_models ?(vars = []) solver = __all_solutions_true solver vars
-
