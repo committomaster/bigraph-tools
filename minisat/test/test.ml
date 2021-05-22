@@ -108,7 +108,7 @@ let solve_all xs file =
   let vars = process_file solver file in
   let print_sols =
     List.iteri (fun i m ->
-        printf "Solution %d:\n" i;
+        printf "Solution %d:\n" (i + 1);
         Hashtbl.iter
           (fun name v ->
             printf "  %s=%s\n" name
