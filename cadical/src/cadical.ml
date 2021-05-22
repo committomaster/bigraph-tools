@@ -39,6 +39,9 @@ external print_stats : t -> unit = "ocaml_cadical_print_statistics"
 
 let simplify ?(rounds = 3) solver = ignore (__simplify solver rounds)
 
+external __all_solutions_true : t -> var list -> var list list
+  = "ocaml_cadical_solve_all"
+
 let solve s =
   match __solve s with
   | 10 -> Ok SAT
@@ -69,3 +72,6 @@ let string_of_value = function
 let var_of_int x =
   assert (x > 0);
   x
+
+let get_models ?(vars = []) solver = __all_solutions_true solver vars
+

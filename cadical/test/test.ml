@@ -106,6 +106,17 @@ let solve file =
         vars
   | Error _ -> assert false
 
+let solve_all file =
+  let solver = create () and n_vars = 0 in
+  let vars = process_file solver n_vars file
+  and print_model i m h =
+    printf "Solution %d:\n" (i + 1);
+    Hashtbl.iter (fun name v ->
+         printf "  %s=%s\n" name (string_of_bool (List.mem v m))) h in
+  match get_models solver with
+  | [] -> printf "unsat\n"
+  | sol -> List.iteri (fun i m -> print_model i m vars) sol
+
 (*
  * Solve the files given on the command line, or read one from standard
  * input if none is given.
@@ -118,7 +129,7 @@ let main () =
       (fun fname ->
         try
           printf "Solving %s...\n" fname;
-          solve (open_in fname)
+          solve_all (open_in fname)
         with Sys_error msg -> printf "ERROR: %s\n" msg)
       (Array.sub Sys.argv 1 (argc - 1))
 

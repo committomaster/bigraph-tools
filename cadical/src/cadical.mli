@@ -27,6 +27,12 @@ val simplify: ?rounds:int -> t -> unit
 
 val value_of : t -> var -> value
 
+val get_models : ?vars:var list -> t -> var list list
+(** Return a list of valid models. Note, only [true] variables are included
+    in each model. Optional argument [vars] is a list of variables that are
+    banned at each iteration. If this argument is missing all variables are
+    banned. *)
+
 val var_of_int : int -> var
 
 val add_clause_empty : t -> unit
