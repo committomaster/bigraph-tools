@@ -1,6 +1,7 @@
 Test the Cadical bindings.
   $ ./test.exe *.formula
   Solving 1.formula...
+  Variables: 2	Irredundant clauses: 1	Redundant clauses: 0
   Solution 1:
     a=true
     b=false
@@ -11,6 +12,7 @@ Test the Cadical bindings.
     a=false
     b=false
   Solving 2.formula...
+  Variables: 8	Irredundant clauses: 6	Redundant clauses: 0
   Solution 1:
     v_2_1=true
     v_2_3=true
@@ -723,4 +725,5 @@ Test the Cadical bindings.
     v_1_0=true
     v_2_2=true
   Solving 3.formula...
+  Variables: 8	Irredundant clauses: 6	Redundant clauses: 0
   unsat

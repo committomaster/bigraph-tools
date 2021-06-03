@@ -35,6 +35,7 @@ let () =
     | Some "MCARD" -> "MiniCARD"
     | Some "KSAT" -> "Kissat"
     | Some "MAPLE" -> "MapleLCMDistChronoBT-DL-v3"
+    | Some "CADICAL" -> "CaDiCaL"
     | Some "MSAT" | Some _ | None -> "MiniSAT"
   in
   printf "test_speed (%d runs) -- %s\n" n solver;

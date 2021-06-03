@@ -700,7 +700,12 @@ let aux_step minify solver (b, reacts) =
           let open struct
             module BRS = Brs.Make (Solver.Make_SAT (Solver.MP))
           end in
-          aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs)
+          aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
+      | Solver.CADICAL ->
+         let open struct
+               module BRS = Brs.Make (Solver.Make_SAT (Solver.CD))
+             end in
+         aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs)
   | `P rs -> (
       match solver_t with
       | Solver.MSAT ->
@@ -721,6 +726,11 @@ let aux_step minify solver (b, reacts) =
       | Solver.MAPLE ->
           let open struct
             module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.MP))
+          end in
+          aux PBRS.step (wrapper (p_occs_to_json ~minify)) b rs
+    | Solver.CADICAL ->
+          let open struct
+            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.CD))
           end in
           aux PBRS.step (wrapper (p_occs_to_json ~minify)) b rs)
   | `S rs -> (
@@ -744,7 +754,12 @@ let aux_step minify solver (b, reacts) =
           let open struct
             module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.MP))
           end in
-          aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs)
+          aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
+      | Solver.CADICAL ->
+         let open struct
+               module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.CD))
+             end in
+         aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs)
   | `N rs -> (
       match solver_t with
       | Solver.MSAT ->
@@ -766,7 +781,12 @@ let aux_step minify solver (b, reacts) =
           let open struct
             module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.MP))
           end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs)
+          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
+      | Solver.CADICAL ->
+         let open struct
+               module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.CD))
+             end in
+         aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs)
 
 let aux_string minify = function
   | Ok s -> s

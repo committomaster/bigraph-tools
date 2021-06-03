@@ -37,6 +37,12 @@ external set_option : t -> string -> int -> bool = "ocaml_cadical_set_option"
 
 external print_stats : t -> unit = "ocaml_cadical_print_statistics"
 
+external vars : t -> int = "ocaml_cadical_vars"
+
+external irredundant : t -> int64 = "ocaml_cadical_irredundant"
+
+external redundant : t -> int64 = "ocaml_cadical_redundant"
+
 let simplify ?(rounds = 3) solver = ignore (__simplify solver rounds)
 
 external __all_solutions_true : t -> var list -> var list list

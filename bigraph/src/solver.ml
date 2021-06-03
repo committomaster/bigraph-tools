@@ -1,5 +1,5 @@
 (* Solver type *)
-type solver_t = MSAT | MCARD | KSAT | MAPLE
+type solver_t = MSAT | MCARD | KSAT | MAPLE | CADICAL
 
 (* Solver type wrapper*)
 module type ST = sig
@@ -270,7 +270,7 @@ module KS_W : E = struct
   let create () =
     { solver = Fresh (Kissat.create ()); vars = 0; clauses = [] }
 
-  let set_verbosity _ _ = ()
+  let set_verbosity _ _ = () (* Not implemented *)
 
   let re_init_solver s =
     match s.solver with
@@ -361,7 +361,10 @@ module KS_W : E = struct
     solve_loop []
 
   let get_stats s =
-    { v = s.vars; c = List.length s.clauses; mem = nan; cpu = nan }
+    { v = s.vars; c = List.length s.clauses;
+      mem = nan; (* Not supported *)
+      cpu = nan  (* Not supported *)
+    }
 
   module CMD = Cmd_encoding.Make (struct
     type lit = Kissat.lit
@@ -464,6 +467,118 @@ module MP_W : E = struct
     type lit = Maple.lit
 
     type var = Maple.var
+
+    type solver = t
+
+    let add_clause = add_clause
+
+    let add_clause_binary = add_clause_binary
+
+    let negate = negate
+
+    let new_var = new_var
+
+    let positive_lit = positive_lit
+  end)
+
+  (* Only base case implemented. *)
+  let add_at_most s lits k =
+    assert (k = 1);
+    CMD.(
+      cmd_init lits defaults s |> fun t ->
+      add_cmd_c1 s t;
+      add_cmd_c2 s t;
+      add_cmd_c3 s t)
+
+  (* Only base case implemented. *)
+  let add_at_least s lits k =
+    assert (k = 1);
+    CMD.(cmd_init lits defaults s |> add_at_least_cmd s)
+
+  (* Only base case implemented. *)
+  let add_exactly s lits k =
+    assert (k = 1);
+    CMD.(
+      cmd_init lits defaults s |> fun t ->
+      add_cmd_c1 s t;
+      add_cmd_c2 s t;
+      add_cmd_c3 s t;
+      add_at_least_cmd s t)
+end
+
+(* Wrapper for the Cadical module *)
+module CD_W : E = struct
+  type var = Cadical.var
+
+  type lit = Cadical.lit
+
+  type t = {
+    solver : Cadical.t;
+    mutable vars : int;
+  }
+
+  let create () =
+    { solver = Cadical.create (); vars = 0; }
+
+  let set_verbosity _ _ = () (* Not implemented *)
+
+  let add_clause s lits =
+    Cadical.add_clause s.solver lits
+
+  let add_clause_empty s =
+    Cadical.add_clause_empty s.solver
+
+  let add_clause_unit s l =
+    Cadical.add_clause_unit s.solver l
+
+  let add_clause_binary s l0 l1 =
+    Cadical.add_clause_binary s.solver l0 l1
+
+  let add_clause_ternary s l0 l1 l2 =
+    Cadical.add_clause_ternary s.solver l0 l1 l2
+
+  let add_clause_quaternary s l0 l1 l2 l3 =
+    Cadical.add_clause_quaternary s.solver l0 l1 l2 l3
+
+  let new_var s =
+    s.vars <- s.vars + 1;
+    Cadical.var_of_int s.vars
+
+  let simplify s =
+    Cadical.simplify s.solver
+
+  let solve s =
+    match Cadical.solve s.solver with
+    | Ok Cadical.SAT -> SAT
+    | Ok Cadical.UNSAT -> UNSAT
+    | Error _ -> failwith "CaDiCaL internal error"
+
+  let value_of s v =
+    match Cadical.value_of s.solver v with
+    | Cadical.False -> False
+    | Cadical.True -> True
+    | Cadical.Unknown -> Unknown
+
+  let positive_lit = Cadical.pos_lit
+
+  let negative_lit = Cadical.neg_lit
+
+  let negate = Cadical.negate
+
+  let solve_all s vars = Cadical.get_models ~vars s.solver
+
+  let get_stats s =
+    { v = s.vars; 
+      c = Int64.add (Cadical.irredundant s.solver) (Cadical.redundant s.solver)
+          |> Int64.to_int;
+      mem = nan; (* Not supported *)
+      cpu = nan  (* Not supported *)
+}
+
+  module CMD = Cmd_encoding.Make (struct
+    type lit = Cadical.lit
+
+    type var = Cadical.var
 
     type solver = t
 
@@ -707,6 +822,18 @@ module MP =
     end)
     ((
     MP_W : E))
+
+(*Instance of CaDiCaL solver *)
+module CD =
+  Make
+    (struct
+      let solver_type = CADICAL
+
+      let string_of_solver_t = "CaDiCaL"
+    end)
+    ((
+    CD_W : E))
+
 
 (* The type of a bigraph matching engine *)
 module type M = sig

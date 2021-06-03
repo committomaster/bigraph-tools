@@ -115,9 +115,13 @@ let solve_all file =
       (fun name v -> printf "  %s=%s\n" name (string_of_bool (List.mem v m)))
       h
   in
-  match get_models solver with
-  | [] -> printf "unsat\n"
-  | sol -> List.iteri (fun i m -> print_model i m vars) sol
+  printf "Variables: %d\tIrredundant clauses: %Ld\tRedundant clauses: %Ld\n"
+    (Cadical.vars solver)
+    (irredundant solver)
+    (redundant solver);
+  (match get_models solver with
+   | [] -> printf "unsat\n"
+   | sol -> List.iteri (fun i m -> print_model i m vars) sol)
 
 (*
  * Solve the files given on the command line, or read one from standard

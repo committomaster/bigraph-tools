@@ -25,6 +25,9 @@ CAMLprim value ocaml_cadical_get_option(value solver, value name);
 CAMLprim value ocaml_cadical_set_option(value solver, value name, value v);
 CAMLprim value ocaml_cadical_print_statistics(value solver);
 CAMLprim value ocaml_cadical_solve_all(value solver, value vars);
+CAMLprim value ocaml_cadical_vars(value solver);
+CAMLprim value ocaml_cadical_irredundant(value solver);
+CAMLprim value ocaml_cadical_redundant(value solver);
 }
 
 #define solver_val(v) (*((CaDiCaL::Solver **)Data_custom_val(v)))
@@ -184,6 +187,30 @@ CAMLprim value ocaml_cadical_print_statistics(value solver) {
   _solver->statistics ();
 
   CAMLreturn(Val_unit);
+}
+
+CAMLprim value ocaml_cadical_vars(value solver) {
+  CAMLparam1(solver);
+
+  CaDiCaL::Solver *_solver = solver_val(solver);
+
+  CAMLreturn(Val_int(_solver->vars()));
+}
+
+CAMLprim value ocaml_cadical_redundant(value solver) {
+  CAMLparam1(solver);
+
+  CaDiCaL::Solver *_solver = solver_val(solver);
+
+  CAMLreturn(caml_copy_int64(_solver->redundant()));
+}
+
+CAMLprim value ocaml_cadical_irredundant(value solver) {
+  CAMLparam1(solver);
+
+  CaDiCaL::Solver *_solver = solver_val(solver);
+
+  CAMLreturn(caml_copy_int64(_solver->irredundant()));
 }
 
 static inline CAMLprim value tuple(value a, value b) {

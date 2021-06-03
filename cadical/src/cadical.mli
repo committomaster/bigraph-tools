@@ -65,4 +65,13 @@ val set_option : t -> string -> int -> bool
 
 val get_option : t -> string -> int
 
+val vars : t -> int
+(** Maximum variable index. *)
+
+val redundant : t -> int64
+(** Number of active redundant clauses. *)
+
+val irredundant : t -> int64
+(** Number of active irredundant clauses. *)
+
 (**/**)

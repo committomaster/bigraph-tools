@@ -8,6 +8,7 @@ type solver_t =
   | MCARD  (** MiniCARD *)
   | KSAT  (** Kissat *)
   | MAPLE  (** MapleLCMDiscChronoBT-DL-v3 *)
+  | CADICAL  (** CaDiCal *)
 
 type stats = {
   v : int;  (** Number of variables. *)
@@ -129,6 +130,9 @@ module KS : S
 
 module MP : S
 (** Instance of MapleLCMDiscChronoBT-DL-v3 solver. *)
+
+module CD : S
+(** Instance of CaDiCaL solver. *)
 
 (** The type of a bigraph matching engine. *)
 module type M = sig
