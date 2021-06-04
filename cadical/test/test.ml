@@ -116,12 +116,10 @@ let solve_all file =
       h
   in
   printf "Variables: %d\tIrredundant clauses: %Ld\tRedundant clauses: %Ld\n"
-    (Cadical.vars solver)
-    (irredundant solver)
-    (redundant solver);
-  (match get_models solver with
-   | [] -> printf "unsat\n"
-   | sol -> List.iteri (fun i m -> print_model i m vars) sol)
+    (Cadical.vars solver) (irredundant solver) (redundant solver);
+  match get_models solver with
+  | [] -> printf "unsat\n"
+  | sol -> List.iteri (fun i m -> print_model i m vars) sol
 
 (*
  * Solve the files given on the command line, or read one from standard

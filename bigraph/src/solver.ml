@@ -361,9 +361,12 @@ module KS_W : E = struct
     solve_loop []
 
   let get_stats s =
-    { v = s.vars; c = List.length s.clauses;
-      mem = nan; (* Not supported *)
-      cpu = nan  (* Not supported *)
+    {
+      v = s.vars;
+      c = List.length s.clauses;
+      mem = nan;
+      (* Not supported *)
+      cpu = nan (* Not supported *);
     }
 
   module CMD = Cmd_encoding.Make (struct
@@ -512,27 +515,19 @@ module CD_W : E = struct
 
   type lit = Cadical.lit
 
-  type t = {
-    solver : Cadical.t;
-    mutable vars : int;
-  }
+  type t = { solver : Cadical.t; mutable vars : int }
 
-  let create () =
-    { solver = Cadical.create (); vars = 0; }
+  let create () = { solver = Cadical.create (); vars = 0 }
 
   let set_verbosity _ _ = () (* Not implemented *)
 
-  let add_clause s lits =
-    Cadical.add_clause s.solver lits
+  let add_clause s lits = Cadical.add_clause s.solver lits
 
-  let add_clause_empty s =
-    Cadical.add_clause_empty s.solver
+  let add_clause_empty s = Cadical.add_clause_empty s.solver
 
-  let add_clause_unit s l =
-    Cadical.add_clause_unit s.solver l
+  let add_clause_unit s l = Cadical.add_clause_unit s.solver l
 
-  let add_clause_binary s l0 l1 =
-    Cadical.add_clause_binary s.solver l0 l1
+  let add_clause_binary s l0 l1 = Cadical.add_clause_binary s.solver l0 l1
 
   let add_clause_ternary s l0 l1 l2 =
     Cadical.add_clause_ternary s.solver l0 l1 l2
@@ -544,8 +539,7 @@ module CD_W : E = struct
     s.vars <- s.vars + 1;
     Cadical.var_of_int s.vars
 
-  let simplify s =
-    Cadical.simplify s.solver
+  let simplify s = Cadical.simplify s.solver
 
   let solve s =
     match Cadical.solve s.solver with
@@ -568,12 +562,15 @@ module CD_W : E = struct
   let solve_all s vars = Cadical.get_models ~vars s.solver
 
   let get_stats s =
-    { v = s.vars; 
-      c = Int64.add (Cadical.irredundant s.solver) (Cadical.redundant s.solver)
-          |> Int64.to_int;
-      mem = nan; (* Not supported *)
-      cpu = nan  (* Not supported *)
-}
+    {
+      v = s.vars;
+      c =
+        Int64.add (Cadical.irredundant s.solver) (Cadical.redundant s.solver)
+        |> Int64.to_int;
+      mem = nan;
+      (* Not supported *)
+      cpu = nan (* Not supported *);
+    }
 
   module CMD = Cmd_encoding.Make (struct
     type lit = Cadical.lit
@@ -833,7 +830,6 @@ module CD =
     end)
     ((
     CD_W : E))
-
 
 (* The type of a bigraph matching engine *)
 module type M = sig

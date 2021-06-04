@@ -38,7 +38,7 @@
     BIGSOLVER
     CADICAL
     (run %{exe} %{bin:bigrapher}))
-    (setenv
+   (setenv
     BIGSOLVER
     KSAT
     (run %{exe} %{bin:bigrapher})))))

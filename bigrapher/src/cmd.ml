@@ -422,8 +422,8 @@ let copts_t =
     let doc =
       "Select solver for matching engine.\n\
       \               Supported solvers are `MSAT' (MiniSAT), `KSAT' \
-       (Kissat), `MAPLE' (MapleLCMDiscChronoBT-DL-v3), `CADICAL' (CaDiCaL), and `MCARD' \
-       (MiniCARD)."
+       (Kissat), `MAPLE' (MapleLCMDiscChronoBT-DL-v3), `CADICAL' (CaDiCaL), \
+       and `MCARD' (MiniCARD)."
     in
     let env = Arg.env_var "BIGSOLVER" ~doc in
     Arg.(value & opt string "MSAT" & info [ "solver" ] ~doc ~env)
