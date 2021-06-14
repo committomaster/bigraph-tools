@@ -16,28 +16,29 @@ anlysing Bigraph models. It contains:
   and predicate checking. It is based on an efficient matching engine based on
   SAT.
 
-2. *bigrapher* - BigraphER is a command-line tool to compute the transition
-   system of a BRS and export it to the stochastic model checker [PRISM](prism)
-   or to graphical form.
+2. *bigrapher* - BigraphER (Bigraph Evaluator & Rewriting) is a
+   command-line tool to compute the transition system of a BRS and
+   export it to the stochastic model checker [PRISM](prism) or to
+   graphical form.
 
-3. *big_json* - Big_json is a codec to encode and decode bigraphical
+3. *big_json* - a codec to encode and decode bigraphical
   structures such as bigraphs and reaction rules to the [JSON](json) data
   format. The library provides a JSON interface to the matching engine of the
   *bigraph* library. This is also exposed by the `big_match` command line tool.
 
-4. *minisat* - Minisat provides bindings to the [MiniSAT](minisat) SAT solver.
+It also provides bindings to the following solvers:
 
-5. *minicard* - Minicard provides bindings to the [MiniCARD](minicard)
-  cardinality solver.
+1. *minisat* - bindings to the [MiniSAT](minisat) SAT solver.
 
-6. *kissat* - Kissat provides bindings to the [Kissat](kissat)
-  SAT solver.
+2. *minicard* - bindings to the [MiniCARD](minicard) cardinality
+  solver.
 
-7. *maple* - Maple provides bindings to the [MapleLCMDiscChronoBT-DL-v3](maple)
-  SAT solver.
+3. *kissat* - bindings to the [Kissat](kissat) SAT solver.
 
-8. *cadical* - Cadical provides bindings to the [CaDiCaL](cadical)
-  SAT solver.
+4. *maple* - bindings to the [MapleLCMDiscChronoBT-DL-v3](maple) SAT
+  solver.
+
+5. *cadical* - bindings to the [CaDiCaL](cadical) SAT solver.
 
 ----------------------------------------------------------------------------
 
