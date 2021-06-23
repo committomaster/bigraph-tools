@@ -105,7 +105,7 @@ struct
             if is_enabled b b_trans rr then (b, m)
             else _rewrite b b_trans m classes
         | R rr :: classes ->
-            let b', i = List.map fst rr |> R.Memo.fix b b_trans in
+            let b', i = List.rev_map fst rr |> R.Memo.fix b b_trans in
             if i = 0 then _rewrite b' (Place.trans b'.p) m classes
             else _rewrite b' (Place.trans b'.p) (m + i) const_pri
       in
