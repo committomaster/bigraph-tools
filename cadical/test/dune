@@ -1,0 +1,8 @@
+(executable
+ (name test)
+ (libraries cadical))
+
+(cram
+ (deps
+  test.exe
+  (glob_files *.formula)))

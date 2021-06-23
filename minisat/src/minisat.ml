@@ -22,9 +22,23 @@ external neg_lit : var -> lit = "ocaml_minisat_neg_lit"
 
 external negate : lit -> lit = "ocaml_minisat_negate"
 
+external __add_clause_empty : t -> bool = "ocaml_minisat_add_caluse_empty"
+
+external __add_clause_unit : t -> lit -> bool
+  = "ocaml_minisat_add_clause_unit"
+
+external __add_clause_binary : t -> lit -> lit -> bool
+  = "ocaml_minisat_add_clause_binary"
+
+external __add_clause_ternary : t -> lit -> lit -> lit -> bool
+  = "ocaml_minisat_add_clasue_ternary"
+
+external __add_clause_quaternary : t -> lit -> lit -> lit -> lit -> bool
+  = "ocaml_minisat_add_clause_quaternary"
+
 external __add_clause : t -> lit list -> bool = "ocaml_minisat_add_clause"
 
-external simplify : t -> bool = "ocaml_minisat_simplify"
+external __simplify : t -> bool = "ocaml_minisat_simplify"
 
 external solve : t -> solution = "ocaml_minisat_solve"
 
@@ -38,47 +52,58 @@ external __mem_used : unit -> float = "ocaml_minisat_mem_used"
 
 external __cpu_time : unit -> float = "ocaml_minisat_cpu_time"
 
-class solver =
-  object (self)
-    val solver = create ()
+external __all_solutions_true : t -> var list -> var list list
+  = "ocaml_minisat_solve_all_true"
 
-    (* Verbosity level (0=silent, 1=some, 2=more). *)
-    method set_verbosity verb = set_verbosity solver verb
+let add_clause_empty solver = ignore (__add_clause_empty solver)
 
-    method new_var = new_var solver
+let add_clause_unit solver l = ignore (__add_clause_unit solver l)
 
-    method add_clause l =
-      match l with [] -> () | _ -> ignore (__add_clause solver l)
+let add_clause_binary solver l0 l1 =
+  ignore (__add_clause_binary solver l0 l1)
 
-    method simplify = ignore (simplify solver)
+let add_clause_ternary solver l0 l1 l2 =
+  ignore (__add_clause_ternary solver l0 l1 l2)
 
-    method solve = solve solver
+let add_clause_quaternary solver l0 l1 l2 l3 =
+  ignore (__add_clause_quaternary solver l0 l1 l2 l3)
 
-    method value_of v =
-      try
-        match __value_of solver v with
-        | 0 -> False
-        | 1 -> True
-        | 2 -> Unknown
-        | _ -> assert false
-      with Failure _ -> invalid_arg "Minisat.value_of"
+let add_clause solver = function
+  | [] -> ignore (__add_clause_empty solver)
+  | [ l ] -> add_clause_unit solver l
+  | [ l0; l1 ] -> add_clause_binary solver l0 l1
+  | [ l0; l1; l2 ] -> add_clause_ternary solver l0 l1 l2
+  | [ l0; l1; l2; l3 ] -> add_clause_quaternary solver l0 l1 l2 l3
+  | c -> ignore (__add_clause solver c)
 
-    method get_stats =
-      {
-        v = n_vars solver;
-        c = n_clauses solver;
-        mem = __mem_used ();
-        cpu = __cpu_time ();
-      }
+let simplify solver = ignore (__simplify solver)
 
-    method print_stats =
-      let res = self#get_stats in
-      Printf.(
-        printf "Number of variables   : %-8d\n" res.v;
-        printf "Number of clauses     : %-8d\n" res.c;
-        printf "Memory used           : %.2f MB\n" res.mem;
-        printf "CPU time              : %g s\n" res.cpu)
-  end
+let value_of solver v =
+  try
+    match __value_of solver v with
+    | 0 -> False
+    | 1 -> True
+    | 2 -> Unknown
+    | _ -> assert false
+  with Failure _ -> invalid_arg "Minisat.value_of"
+
+let get_models ?(vars = []) solver = __all_solutions_true solver vars
+
+let get_stats solver =
+  {
+    v = n_vars solver;
+    c = n_clauses solver;
+    mem = __mem_used ();
+    cpu = __cpu_time ();
+  }
+
+let print_stats solver =
+  let res = get_stats solver in
+  Printf.(
+    printf "Number of variables   : %-8d\n" res.v;
+    printf "Number of clauses     : %-8d\n" res.c;
+    printf "Memory used           : %.2f MB\n" res.mem;
+    printf "CPU time              : %g s\n" res.cpu)
 
 let string_of_value = function
   | False -> "false"

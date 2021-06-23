@@ -1,18 +1,19 @@
-(lang dune 2.5)
+(lang dune 2.7)
 (source (uri https://bitbucket.org/uog-bigraph/bigraph-tools/))
 (license BSD-3-Clause)
 (authors "Michele Sevegnani" "Blair Archibald")
 (maintainers "michele.sevegnani@glasgow.ac.uk")
-(homepage "http://www.dcs.gla.ac.uk/~michele/bigrapher.html")
-(documentation "http://www.dcs.gla.ac.uk/~michele/doc/index.html")
+(homepage "https://uog-bigraph.bitbucket.io/")
+(documentation "https://uog-bigraph.bitbucket.io/docs/index.html")
 (generate_opam_files true)
 
 (using menhir 1.0)
+(cram enable)
 
 (package
   (name minisat)
   (version 0.5.3)
-  (synopsis "Bindings for the SAT solver MiniSAT")
+  (synopsis "Bindings for the MiniSAT SAT solver")
   (tags ("SAT solver" "org:dcs"))
   (depends
     (dune (and :build (>= 2.0.0)))
@@ -30,6 +31,36 @@
     (odoc :with-doc)))
 
 (package
+  (name kissat)
+  (version 0.1.0)
+  (synopsis "Bindings for the Kissat SAT solver")
+  (tags ("SAT solver" "org:dcs"))
+  (depends
+    (dune (and :build (>= 2.0.0)))
+    (dune-configurator :build)
+    (odoc :with-doc)))
+
+(package
+  (name maple)
+  (version 0.1.0)
+  (synopsis "Bindings for the SAT solver MapleLCMDistChronoBT-DL-v3")
+  (tags ("SAT solver" "org:dcs"))
+  (depends
+    (dune (and :build (>= 2.0.0)))
+    (dune-configurator :build)
+    (odoc :with-doc)))
+
+(package
+  (name cadical)
+  (version 0.1.0)
+  (synopsis "Bindings for the CaDiCaL simplified satisfiability solver")
+  (tags ("SAT solver" "org:dcs"))
+  (depends
+    (dune (and :build (>= 2.0.0)))
+    (dune-configurator :build)
+    (odoc :with-doc)))
+
+(package
   (name bigraph)
   (version 1.3.3)
   (authors "Michele Sevegnani" "Blair Archibald" "Paulius Dilkas")
@@ -41,6 +72,9 @@
     (ocaml (>= 4.07))
     (minisat (>= 0.5.3))
     (minicard (>= 0.1.0))
+    (kissat (>= 0.1.0))
+    (maple (>= 0.1.0))
+    (cadical (>= 0.1.0))
     (odoc :with-doc))
   (conflicts
     (bigrapher (<= 1.6.1))))

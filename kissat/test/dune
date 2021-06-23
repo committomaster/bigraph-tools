@@ -1,0 +1,8 @@
+(executable
+ (name test)
+ (libraries kissat))
+
+(cram
+ (deps
+  test.exe
+  (glob_files *.formula)))

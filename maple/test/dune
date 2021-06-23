@@ -1,0 +1,8 @@
+(executable
+ (name test)
+ (libraries maple))
+
+(cram
+ (deps
+  test.exe
+  (glob_files *.formula)))

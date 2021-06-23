@@ -3,7 +3,12 @@
     @author Michele Sevegnani *)
 
 (** Solver type. *)
-type solver_t = MSAT  (** MiniSAT *) | MCARD  (** MiniCARD *)
+type solver_t =
+  | MSAT  (** MiniSAT *)
+  | MCARD  (** MiniCARD *)
+  | KSAT  (** Kissat *)
+  | MAPLE  (** MapleLCMDiscChronoBT-DL-v3 *)
+  | CADICAL  (** CaDiCal *)
 
 type stats = {
   v : int;  (** Number of variables. *)
@@ -46,6 +51,16 @@ module type E = sig
 
   val add_clause : t -> lit list -> unit
 
+  val add_clause_empty : t -> unit
+
+  val add_clause_unit : t -> lit -> unit
+
+  val add_clause_binary : t -> lit -> lit -> unit
+
+  val add_clause_ternary : t -> lit -> lit -> lit -> unit
+
+  val add_clause_quaternary : t -> lit -> lit -> lit -> lit -> unit
+
   val add_at_most : t -> lit list -> int -> unit
 
   val add_at_least : t -> lit list -> int -> unit
@@ -57,6 +72,8 @@ module type E = sig
   val simplify : t -> unit
 
   val solve : t -> solution
+
+  val solve_all : t -> var list -> var list list
 
   val value_of : t -> var -> value
 
@@ -108,6 +125,15 @@ module MS : S
 module MC : S
 (** Instance of MiniCARD solver. *)
 
+module KS : S
+(** Instance of Kissat solver. *)
+
+module MP : S
+(** Instance of MapleLCMDiscChronoBT-DL-v3 solver. *)
+
+module CD : S
+(** Instance of CaDiCaL solver. *)
+
 (** The type of a bigraph matching engine. *)
 module type M = sig
   exception NODE_FREE
@@ -151,11 +177,6 @@ module type M = sig
   val equal : Big.t -> Big.t -> bool
   (** [equal a b] returns [true] if bigraphs [a] and [b] are isomorphic,
       [false] otherwise. *)
-
-  val equal_key : Big.t -> Big.t -> bool
-  (** Same as {!Solver.M.equal} but with fewer checks prior to the solver
-      invocation. This function is intended to be used after equality over
-      keys has already failed. *)
 
   (** Memoised interface. *)
   module Memo : sig

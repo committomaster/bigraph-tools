@@ -256,7 +256,7 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
                         (Big.rewrite (i_n, i_e, i_h) ~s ~r0:(lhs r)
                            ~r1:(rhs r) (map r))
                     else _step s s_trans rs
-                | None -> _step s s_trans rs )
+                | None -> _step s s_trans rs)
           in
           let rec _fix s s_trans rules i =
             match _step s s_trans rules with
@@ -297,10 +297,10 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
   let fix b = Memo.fix b (Place.trans b.p)
 
   let step b rules =
-    List.map (fun r -> (r, S.auto (R.lhs r))) rules
+    List.rev_map (fun r -> (r, S.auto (R.lhs r))) rules
     |> Memo.step b (Place.trans b.p)
 
   let random_step b rules =
-    List.map (fun r -> (r, S.auto (R.lhs r))) rules
+    List.rev_map (fun r -> (r, S.auto (R.lhs r))) rules
     |> Memo.random_step b (Place.trans b.p)
 end
