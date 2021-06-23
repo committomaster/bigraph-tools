@@ -1,14 +1,10 @@
-{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/20.03.tar.gz")
-  {
-    overlays = [ (import ./nix/dune_2_5_overlay.nix) ];
-  }
-}:
+{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/21.05.tar.gz") {}}:
 
 with pkgs;
 
 stdenv.mkDerivation rec {
   name = "bigrapher-${version}";
-  version = "1.9.3";
+  version = "1.9.4";
 
   src = lib.cleanSource ./.;
 

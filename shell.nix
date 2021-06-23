@@ -1,7 +1,5 @@
 let
-pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/20.03.tar.gz") {
-  overlays = [ (import ./nix/dune_2_5_overlay.nix) ];
-};
+pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/21.05.tar.gz") {};
 in with pkgs;
 mkShell {
   buildInputs = [
