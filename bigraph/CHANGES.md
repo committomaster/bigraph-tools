@@ -1,5 +1,6 @@
 ### 1.3.4 ###
 
+* Improved reaction rule error messages
 * Output state number alongside predicates in svg's
 
 ###1.3.3 (2020-09-07): ###

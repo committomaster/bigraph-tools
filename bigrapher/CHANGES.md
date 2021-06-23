@@ -1,3 +1,7 @@
+### 1.9.4 ###
+
+* Improved reaction rule error messages
+
 ###1.9.3-quickfix1 (2020-09-09) ###
 
 * Fix missing updates from merge

@@ -138,6 +138,17 @@ module type RS = sig
   (** Same as {!val:Brs.parse_react_unsafe} but returns [None] if it is
       impossible to parse a valid reaction. *)
 
+  val parse_react_err :
+    name:string ->
+    lhs:Big.t ->
+    rhs:Big.t ->
+    ?conds:ac list ->
+    label ->
+    Fun.t option ->
+    (react, string) result
+  (** Same as {!val:Brs.parse_react} but returns [Error string] if it is
+      impossible to parse a valid reaction (with an error message), else Ok r. *)
+
   val string_of_limit : limit -> string
   (** String representation of a simulation limit. *)
 

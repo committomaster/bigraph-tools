@@ -109,6 +109,9 @@ module type T = sig
 
       @raise NOT_VALID when the reaction rule is not valid. *)
 
+  val is_valid_err : t -> (bool, react_error) result
+  (** Same as {!is_valid_exn} but returns the exception as Error e or Ok true *)
+
   val string_of_react_err : react_error -> string
   (** Convert to string the output of the validity check. *)
 

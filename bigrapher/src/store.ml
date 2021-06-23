@@ -12,7 +12,7 @@ module Make
         ?conds:AppCond.t list ->
         [ `E of unit | `F of float | `P of string * int * float ] ->
         Fun.t option ->
-        T.react option
+        (T.react, string) result
     end) =
 struct
   type store_type =
@@ -166,7 +166,7 @@ struct
           (Link.string_of_face outer)
     | Share -> fprintf fmt "Invalid sharing expression"
     | Unknown_big v -> fprintf fmt "Expression %d is not a valid bigraph" v
-    | Reaction msg -> fprintf fmt "%s" msg
+    | Reaction msg -> fprintf fmt "Invalid Reaction: %s" msg
     | Invalid_class -> fprintf fmt "Invalid epression for a priority class"
     | Invalid_priorities ->
         fprintf fmt "Invalid expression for a priority structure"
@@ -758,8 +758,8 @@ struct
         | None -> `E () )
         eta
     with
-    | None -> raise (ERROR (Reaction "Invalid reaction", p))
-    | Some r -> (r, env_t')
+    | Error e -> raise (ERROR (Reaction e, p))
+    | Ok r -> (r, env_t')
 
   (* Compute all the combinations of input values *)
   let rec param_comb (pars : typed_store_val list list) =

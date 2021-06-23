@@ -377,6 +377,15 @@ module type RS = sig
     Fun.t option ->
     react option
 
+  val parse_react_err :
+    name:string ->
+    lhs:Big.t ->
+    rhs:Big.t ->
+    ?conds:ac list ->
+    label ->
+    Fun.t option ->
+    (react, string) result
+
   val string_of_limit : limit -> string
 
   val is_valid_react : react -> bool
@@ -487,6 +496,12 @@ struct
   let parse_react ~name ~lhs ~rhs ?conds:(c = []) l f =
     let r = R.make ~name ~lhs ~rhs ~conds:c l f in
     if R.is_valid r then Some r else None
+
+  let parse_react_err ~name ~lhs ~rhs ?conds:(c = []) l f =
+    let r = R.make ~name ~lhs ~rhs ~conds:c l f in
+    match R.is_valid_err r with
+    | Ok _ -> Ok r
+    | Error e -> Error (R.string_of_react_err e)
 
   let string_of_limit = L.to_string
 
