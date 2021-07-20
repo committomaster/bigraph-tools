@@ -9,6 +9,7 @@ mkShell {
     ocaml
     ocamlformat
     ocamlPackages.dune_2
+    ocamlPackages.cppo
     ocamlPackages.findlib
     ocamlPackages.utop
     ocamlPackages.menhir

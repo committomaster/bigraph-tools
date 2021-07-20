@@ -613,6 +613,7 @@ let () =
           | Bigraph.Solver.MCARD ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.MC)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
+          #ifdef BIG_ALLSOLVERS
           | Bigraph.Solver.KSAT ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.KS)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
@@ -622,6 +623,7 @@ let () =
           | Bigraph.Solver.CADICAL ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.CD)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
+          #endif
         with
         | Place.NOT_PRIME ->
             close_progress_bar ();

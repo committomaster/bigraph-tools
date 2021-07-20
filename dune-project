@@ -72,10 +72,11 @@
     (ocaml (>= 4.07))
     (minisat (>= 0.5.3))
     (minicard (>= 0.1.0))
+    (odoc :with-doc))
+  (depopts
     (kissat (>= 0.1.0))
     (maple (>= 0.1.0))
-    (cadical (>= 0.1.0))
-    (odoc :with-doc))
+    (cadical (>= 0.1.0)))
   (conflicts
     (bigrapher (<= 1.6.1))))
 

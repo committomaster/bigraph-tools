@@ -1,5 +1,12 @@
 (* Solver type *)
-type solver_t = MSAT | MCARD | KSAT | MAPLE | CADICAL
+type solver_t =
+    MSAT
+  | MCARD
+#ifdef BIG_ALLSOLVERS
+  | KSAT
+  | MAPLE
+  | CADICAL
+#endif
 
 (* Solver type wrapper*)
 module type ST = sig
@@ -250,6 +257,7 @@ module MC_W : E = struct
     add_at_least s lits k
 end
 
+#ifdef BIG_ALLSOLVERS
 (* Wrapper for the Kissat module *)
 module KS_W : E = struct
   type var = Kissat.var
@@ -614,6 +622,7 @@ module CD_W : E = struct
       add_cmd_c3 s t;
       add_at_least_cmd s t)
 end
+#endif
 
 module type S = sig
   include ST
@@ -798,6 +807,7 @@ module MC =
     ((
     MC_W : E))
 
+#ifdef BIG_ALLSOLVERS
 (*Instance of Kissat solver *)
 module KS =
   Make
@@ -830,6 +840,7 @@ module CD =
     end)
     ((
     CD_W : E))
+#endif
 
 (* The type of a bigraph matching engine *)
 module type M = sig

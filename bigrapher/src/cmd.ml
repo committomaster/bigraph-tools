@@ -106,9 +106,11 @@ let string_of_format f =
 let string_of_solver_type = function
   | Bigraph.Solver.MSAT -> "MiniSAT"
   | Bigraph.Solver.MCARD -> "MiniCARD"
+  #ifdef BIG_ALLSOLVERS
   | Bigraph.Solver.KSAT -> "Kissat"
   | Bigraph.Solver.MAPLE -> "MapleLCMDiscChronoBT-DL-v3"
   | Bigraph.Solver.CADICAL -> "CaDiCaL"
+  #endif
 
 let string_of_file = function None -> "-" (* Not set *) | Some f -> f
 
@@ -130,9 +132,11 @@ let parse_formats s =
 let parse_solver_type = function
   | "MCARD" -> Bigraph.Solver.MCARD
   | "MSAT" -> Bigraph.Solver.MSAT
+  #ifdef BIG_ALLSOLVERS
   | "KSAT" -> Bigraph.Solver.KSAT
   | "MAPLE" -> Bigraph.Solver.MAPLE
   | "CADICAL" -> Bigraph.Solver.CADICAL
+  #endif
   | _ -> Bigraph.Solver.MSAT
 
 (* Defaults to MiniSAT *)
@@ -420,10 +424,15 @@ let copts_t =
   in
   let solver =
     let doc =
+      #ifdef BIG_ALLSOLVERS
       "Select solver for matching engine.\n\
       \               Supported solvers are `MSAT' (MiniSAT), `KSAT' \
        (Kissat), `MAPLE' (MapleLCMDiscChronoBT-DL-v3), `CADICAL' (CaDiCaL), \
        and `MCARD' (MiniCARD)."
+      #else
+      "Select solver for matching engine.\n\
+        \ Supported solvers are `MSAT' (MiniSAT) and `MCARD' (MiniCARD)."
+      #endif
     in
     let env = Arg.env_var "BIGSOLVER" ~doc in
     Arg.(value & opt string "MSAT" & info [ "solver" ] ~doc ~env)

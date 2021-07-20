@@ -6,9 +6,11 @@
 type solver_t =
   | MSAT  (** MiniSAT *)
   | MCARD  (** MiniCARD *)
+#ifdef BIG_ALLSOLVERS
   | KSAT  (** Kissat *)
   | MAPLE  (** MapleLCMDiscChronoBT-DL-v3 *)
   | CADICAL  (** CaDiCal *)
+#endif
 
 type stats = {
   v : int;  (** Number of variables. *)
@@ -125,6 +127,7 @@ module MS : S
 module MC : S
 (** Instance of MiniCARD solver. *)
 
+#ifdef BIG_ALLSOLVERS
 module KS : S
 (** Instance of Kissat solver. *)
 
@@ -133,6 +136,8 @@ module MP : S
 
 module CD : S
 (** Instance of CaDiCaL solver. *)
+#endif
+
 
 (** The type of a bigraph matching engine. *)
 module type M = sig

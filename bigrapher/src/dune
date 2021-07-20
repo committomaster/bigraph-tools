@@ -1,3 +1,13 @@
+(* -*- tuareg -*- *)
+
+open Jbuild_plugin.V1
+
+let get_def_options () =
+    match Sys.getenv_opt "BIG_ALLSOLVERS" with
+    | None -> ""
+    | Some _ -> "-D BIG_ALLSOLVERS"
+
+let () = send @@ {|
 (ocamllex
  (modules lexer))
 
@@ -12,8 +22,12 @@
  (modes exe)
  (ocamlopt_flags
   (:standard -O3 -inline 100 -ccopt -ffast-math))
- (libraries bigraph big_json utils cmdliner))
+ (libraries bigraph big_json utils cmdliner)
+ (preprocess (action (run %{bin:cppo} |}
+    ^ (get_def_options ())
+    ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
 
 (documentation
  (package bigrapher)
  (mld_files (:standard)))
+|}
