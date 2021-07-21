@@ -164,27 +164,24 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
     let chk_map =
       match map r with
       | None ->
-        let i, i' = (Big.inner lhs, Big.inner rhs) in
-        if Big.inter_equal i i' then true
-        else raise (NOT_VALID (Inter_eq_i (i, i')))
+          let i, i' = (Big.inner lhs, Big.inner rhs) in
+          if Big.inter_equal i i' then true
+          else raise (NOT_VALID (Inter_eq_i (i, i')))
       | Some eta ->
-        let s_lhs = lhs.Big.p.Place.s
-        and s_rhs = rhs.Big.p.Place.s in
-        Fun.is_total s_rhs eta && Fun.check_codom s_lhs eta
+          let s_lhs = lhs.Big.p.Place.s and s_rhs = rhs.Big.p.Place.s in
+          Fun.is_total s_rhs eta && Fun.check_codom s_lhs eta
     in
-    if not @@ Big.inter_equal i i' then raise (NOT_VALID (Inter_eq_o (i,i')));
+    if not @@ Big.inter_equal i i' then
+      raise (NOT_VALID (Inter_eq_o (i, i')));
     if not @@ (lhs.Big.p.Place.n > 0) then raise (NOT_VALID Lhs_nodes);
     if not @@ Big.is_solid lhs then raise (NOT_VALID Lhs_solid);
     if not @@ chk_map then raise (NOT_VALID Map_chk);
     if not @@ val_chk r then raise (NOT_VALID Val_chk);
     true
 
-  let is_valid r = try is_valid_exn r with | _ -> false
+  let is_valid r = try is_valid_exn r with _ -> false
 
-  let is_valid_err r =
-    try
-      Ok (is_valid_exn r)
-    with | NOT_VALID e -> Error e
+  let is_valid_err r = try Ok (is_valid_exn r) with NOT_VALID e -> Error e
 
   (* Merge isomorphic occurrences *)
   let filter_iso l =

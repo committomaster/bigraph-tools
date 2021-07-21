@@ -137,7 +137,9 @@ let parse_solver_type = function
   | "MAPLE" -> Bigraph.Solver.MAPLE
   | "CADICAL" -> Bigraph.Solver.CADICAL
   #endif
-  | _ -> Bigraph.Solver.MSAT
+  | x -> (fprintf err_formatter "@[<v>%s: %s@]%!"
+            (warn_opt defaults.colors) ("\"" ^ x ^"\" is not a recognised solver. Using MiniSAT instead.");
+         Bigraph.Solver.MSAT)
 
 (* Defaults to MiniSAT *)
 

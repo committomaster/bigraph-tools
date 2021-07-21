@@ -7,10 +7,10 @@
  (enabled_if
   (and
    (= %{profile} "allsolvers")
-  (and
-   (<> %{system} freebsd)
-   (<> %{system} netbsd)
-   (<> %{system} openbsd))))
+   (and
+    (<> %{system} freebsd)
+    (<> %{system} netbsd)
+    (<> %{system} openbsd))))
  (action
   (progn
    (chdir
@@ -54,7 +54,8 @@
  (c_library_flags
   (:include libs.sexp))
  (optional)
- (enabled_if (= %{profile} "allsolvers"))
+ (enabled_if
+  (= %{profile} "allsolvers"))
  (synopsis "OCaml bindings for the CaDiCaL SAT Solver"))
 
 (rule
@@ -63,7 +64,8 @@
   (:discover config/discover.exe)
   libcadical_c.a
   dllcadical_c.so)
- (enabled_if (= %{profile} "allsolvers"))
+ (enabled_if
+  (= %{profile} "allsolvers"))
  (action
   (run %{discover})))
 

@@ -1,10 +1,12 @@
 (executable
  (name test)
- (enabled_if (= %{profile} "allsolvers"))
+ (enabled_if
+  (= %{profile} "allsolvers"))
  (libraries maple))
 
 (cram
- (enabled_if (= %{profile} "allsolvers"))
+ (enabled_if
+  (= %{profile} "allsolvers"))
  (deps
   test.exe
   (glob_files *.formula)))

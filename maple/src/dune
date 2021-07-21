@@ -52,7 +52,8 @@
  (c_library_flags
   (:include libs.sexp))
  (optional)
- (enabled_if (= %{profile} "allsolvers"))
+ (enabled_if
+  (= %{profile} "allsolvers"))
  (synopsis "OCaml bindings for the MapleLCMDiscChronoBT-DL-v3 SAT solver"))
 
 (rule

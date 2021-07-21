@@ -147,7 +147,8 @@ module type RS = sig
     Fun.t option ->
     (react, string) result
   (** Same as {!val:Brs.parse_react} but returns [Error string] if it is
-      impossible to parse a valid reaction (with an error message), else Ok r. *)
+      impossible to parse a valid reaction (with an error message), else Ok
+      r. *)
 
   val string_of_limit : limit -> string
   (** String representation of a simulation limit. *)
