@@ -12,7 +12,7 @@ definitions:
           - opam repo set-url --all-switches default https://opam.ocaml.org/ && opam update && opam install -y dune dune-configurator menhir cmdliner jsonm cppo
           - eval $(opam env)
           - ocamlc --version
-          - dune runtest -j 4
+          - BIG_ALLSOLVERS=1 dune runtest  -j 4 --profile=allsolvers
 
 pipelines:
   default:
@@ -32,7 +32,7 @@ pipelines:
           - sudo apt-get -qy update && sudo apt-get -qy upgrade && sudo apt-get -qy install m4 zlib1g-dev graphviz
           - opam repo set-url --all-switches default https://opam.ocaml.org/ && opam update && opam install -y dune dune-configurator menhir cmdliner jsonm cppo odoc
           - eval $(opam env)
-          - dune runtest -j 4
+          - BIG_ALLSOLVERS=1 dune runtest  -j 4 --profile=allsolvers
           - dune build -j 4 --profile=static bigrapher/src/bigrapher.exe
           - ldd _build/default/bigrapher/src/bigrapher.exe || echo "OK"
           - dune build -j 4 @doc
