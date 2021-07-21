@@ -88,6 +88,8 @@ module type T = sig
 
   val is_valid_exn : t -> bool
 
+  val is_valid_err : t -> (bool, react_error) result
+
   val string_of_react_err : react_error -> string
 
   val is_enabled : Big.t -> t -> bool
@@ -156,38 +158,33 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
     ^ Big.to_string (rhs r)
     ^ match map r with None -> "" | Some eta -> "\n@ " ^ Fun.to_string eta
 
-  let is_valid r =
-    let lhs = lhs r and rhs = rhs r in
-    Big.inter_equal (Big.outer lhs) (Big.outer rhs)
-    && lhs.Big.p.Place.n > 0 && Big.is_solid lhs
-    && (match map r with
-       | None -> Big.inter_equal (Big.inner lhs) (Big.inner rhs)
-       | Some eta ->
-           let s_lhs = lhs.Big.p.Place.s and s_rhs = rhs.Big.p.Place.s in
-           Fun.is_total s_rhs eta && Fun.check_codom s_lhs eta)
-    && val_chk r
-
   let is_valid_exn r =
     let lhs = lhs r and rhs = rhs r in
     let i, i' = (Big.outer lhs, Big.outer rhs) in
-    if Big.inter_equal i i' then
-      if lhs.Big.p.Place.n > 0 then
-        if Big.is_solid lhs then
-          if
-            match map r with
-            | None ->
-                let i, i' = (Big.inner lhs, Big.inner rhs) in
-                if Big.inter_equal i i' then true
-                else raise (NOT_VALID (Inter_eq_i (i, i')))
-            | Some eta ->
-                let s_lhs = lhs.Big.p.Place.s
-                and s_rhs = rhs.Big.p.Place.s in
-                Fun.is_total s_rhs eta && Fun.check_codom s_lhs eta
-          then if val_chk r then true else raise (NOT_VALID Val_chk)
-          else raise (NOT_VALID Map_chk)
-        else raise (NOT_VALID Lhs_solid)
-      else raise (NOT_VALID Lhs_nodes)
-    else raise (NOT_VALID (Inter_eq_o (i, i')))
+    let chk_map =
+      match map r with
+      | None ->
+        let i, i' = (Big.inner lhs, Big.inner rhs) in
+        if Big.inter_equal i i' then true
+        else raise (NOT_VALID (Inter_eq_i (i, i')))
+      | Some eta ->
+        let s_lhs = lhs.Big.p.Place.s
+        and s_rhs = rhs.Big.p.Place.s in
+        Fun.is_total s_rhs eta && Fun.check_codom s_lhs eta
+    in
+    if not @@ Big.inter_equal i i' then raise (NOT_VALID (Inter_eq_o (i,i')));
+    if not @@ (lhs.Big.p.Place.n > 0) then raise (NOT_VALID Lhs_nodes);
+    if not @@ Big.is_solid lhs then raise (NOT_VALID Lhs_solid);
+    if not @@ chk_map then raise (NOT_VALID Map_chk);
+    if not @@ val_chk r then raise (NOT_VALID Val_chk);
+    true
+
+  let is_valid r = try is_valid_exn r with | _ -> false
+
+  let is_valid_err r =
+    try
+      Ok (is_valid_exn r)
+    with | NOT_VALID e -> Error e
 
   (* Merge isomorphic occurrences *)
   let filter_iso l =

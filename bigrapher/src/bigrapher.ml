@@ -199,7 +199,7 @@ module Run
         ?conds:AppCond.t list ->
         [ `E of unit | `F of float | `P of string * int * float ] ->
         Fun.t option ->
-        T.react option
+        (T.react, string) result
     end) (J : sig
       val f : ?minify:bool -> T.graph -> String.t
     end) =
@@ -535,7 +535,7 @@ let () =
                       end)
                       (struct
                         let parse_react name lhs rhs ?(conds = []) _ eta =
-                          BRS.parse_react ~name ~lhs ~rhs ~conds () eta
+                          BRS.parse_react_err ~name ~lhs ~rhs ~conds () eta
                       end)
                       (struct
                         let f = Big_json.ts_to_json
@@ -554,7 +554,7 @@ let () =
                         let parse_react name lhs rhs ?(conds = []) l eta =
                           match l with
                           | `F f ->
-                              PBRS.parse_react ~name ~lhs ~rhs ~conds f eta
+                              PBRS.parse_react_err ~name ~lhs ~rhs ~conds f eta
                           | _ -> assert false
                       end)
                       (struct
@@ -574,7 +574,7 @@ let () =
                         let parse_react name lhs rhs ?(conds = []) l eta =
                           match l with
                           | `F f ->
-                              SBRS.parse_react ~name ~lhs ~rhs ~conds f eta
+                              SBRS.parse_react_err ~name ~lhs ~rhs ~conds f eta
                           | _ -> assert false
                       end)
                       (struct
@@ -594,7 +594,7 @@ let () =
                         let parse_react name lhs rhs ?(conds = []) l eta =
                           match l with
                           | `P p ->
-                              NBRS.parse_react ~name ~lhs ~rhs ~conds p eta
+                              NBRS.parse_react_err ~name ~lhs ~rhs ~conds p eta
                           | _ -> assert false
                       end)
                       (struct
@@ -613,6 +613,7 @@ let () =
           | Bigraph.Solver.MCARD ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.MC)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
+          #ifdef BIG_ALLSOLVERS
           | Bigraph.Solver.KSAT ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.KS)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
@@ -622,6 +623,7 @@ let () =
           | Bigraph.Solver.CADICAL ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.CD)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
+          #endif
         with
         | Place.NOT_PRIME ->
             close_progress_bar ();

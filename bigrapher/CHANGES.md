@@ -1,3 +1,8 @@
+### 1.9.4 ###
+
+* Changed handling of solvers to enable trialling different SAT Solvers
+* Improved reaction rule error messages
+
 ###1.9.3-quickfix1 (2020-09-09) ###
 
 * Fix missing updates from merge

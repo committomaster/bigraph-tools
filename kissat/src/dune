@@ -6,9 +6,11 @@
  (targets libkissat_c.a dllkissat_c.so)
  (enabled_if
   (and
+   (= %{profile} "allsolvers")
+  (and
    (<> %{system} freebsd)
    (<> %{system} netbsd)
-   (<> %{system} openbsd)))
+   (<> %{system} openbsd))))
  (action
   (progn
    (chdir
@@ -24,10 +26,12 @@
   (source_tree kissat_c))
  (targets libkissat_c.a dllkissat_c.so)
  (enabled_if
-  (or
-   (= %{system} freebsd)
-   (= %{system} netbsd)
-   (= %{system} openbsd)))
+  (and
+   (= %{profile} "allsolvers")
+   (or
+    (= %{system} freebsd)
+    (= %{system} netbsd)
+    (= %{system} openbsd))))
  (action
   (progn
    (chdir
@@ -49,6 +53,8 @@
    (:include flags.sexp)))
  (c_library_flags
   (:include libs.sexp))
+ (optional)
+ (enabled_if (= %{profile} "allsolvers"))
  (synopsis "OCaml bindings for the Kissat SAT Solver"))
 
 (rule
@@ -57,6 +63,7 @@
   (:discover config/discover.exe)
   libkissat_c.a
   dllkissat_c.so)
+ (enabled_if (= %{profile} "allsolvers"))
  (action
   (run %{discover})))
 
