@@ -251,3 +251,13 @@ let list_rev_split_left l = List.fold_left (fun res (a, _) -> a :: res) [] l
 let rec fold_n acc n f =
   assert (n >= 0);
   if n >= 1 then fold_n (f (n - 1) acc) (n - 1) f else acc
+
+(* Iterate until you get a Some value. None if you never get a Some value *)
+let iter_till_some f ls =
+  let rec aux_ acc xs =
+    match acc with
+    | Some _ as r -> r
+    | None -> match xs with
+      | [] -> None
+      | (y :: ys) -> aux_ (f y) ys
+  in aux_ None ls
