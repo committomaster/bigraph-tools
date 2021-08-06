@@ -108,7 +108,7 @@ module type RS = sig
   (** The right-hand side (reactum) of a reaction rule. *)
 
   val label : react -> label
-  (** The right-hand side (reactum) of a reaction rule. *)
+  (** The label of a reaction rule. *)
 
   val conds : react -> ac list
   (** List of application conditions *)
@@ -147,8 +147,9 @@ module type RS = sig
     Fun.t option ->
     (react, string) result
   (** Same as {!val:Brs.parse_react} but returns [Error string] if it is
-      impossible to parse a valid reaction (with an error message), else Ok
-      r. *)
+      impossible to parse a valid reaction (with an error message), else
+      [Ok
+      react]. *)
 
   val string_of_limit : limit -> string
   (** String representation of a simulation limit. *)
@@ -218,16 +219,16 @@ module type RS = sig
     max:int ->
     (int -> Big.t -> unit) ->
     graph * stats
-  (** [bfs ~s0 ~priorities ~max iter_f] computes the transition system of the
-      reactive system specified by initial state [s0] and priority classes
-      [priorities]. Arguments [~max] and [iter_f] are the maximum number of
-      states of the transition system and a function to be applied whenever a
-      new state is discovered, respectively. Priority classes are assumed to
-      be sorted by priority, {e i.e.}, the first element in the list is the
-      class with the highest priority. List of predicates [~predicates] is
-      also checked for every state.
+  (** [bfs ~s0 ~priorities ~predicates ~max iter_f] computes the transition
+      system of the reactive system specified by initial state [s0] and
+      priority classes [priorities]. Arguments [~max] and [iter_f] are the
+      maximum number of states of the transition system and a function to be
+      applied whenever a new state is discovered, respectively. Priority
+      classes are assumed to be sorted by priority, {e i.e.}, the first
+      element in the list is the class with the highest priority. List of
+      predicates [~predicates] is also checked for every state.
 
-      @raise Brs.MAX when the maximum number of states is reached. *)
+      @raise MAX when the maximum number of states is reached. *)
 
   exception DEADLOCK of graph * stats * limit
   (** Raised when a simulation reaches a deadlock state. *)
@@ -249,7 +250,8 @@ module type RS = sig
       initial size of the state set and the simulation limit, respectively.
       Function [iter_f] is applied to every new state discovered during the
       simulation. Optional argument [seed] is used to initialise the random
-      generator with a specific seed.
+      generator with a specific seed. List of predicates [predicates] is also
+      checked for every state.
 
       @raise DEADLOCK when the simulation reaches a deadlock state.
       @raise LIMIT when the simulation limit is exceeded. *)
