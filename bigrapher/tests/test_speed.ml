@@ -30,18 +30,19 @@ let benchmark =
 let () =
   assert (Array.length Sys.argv = 2);
   let n = 10
-  and solver =
-    match Sys.getenv_opt "BIGSOLVER" with
-    | Some "MCARD" -> "MiniCARD"
-    | Some "KSAT" -> "Kissat"
-    | Some "MAPLE" -> "MapleLCMDistChronoBT-DL-v3"
-    | Some "CADICAL" -> "CaDiCaL"
-    | Some "MSAT" | Some _ | None -> "MiniSAT"
-  in
-  printf "test_speed (%d runs) -- %s\n" n solver;
-  let bin = Sys.argv.(1) ^ " full --running-time "
+  and bin = Sys.argv.(1) ^ " full --running-time "
   and f x = input_line x |> float_of_string in
-  List.iter
-    (fun (args, model) ->
-      printf "%s: %-3gs\n" model (avg n ~bin ~args:(args @ [ model ]) ~f))
-    benchmark
+  List.iter (fun s ->
+      printf "test_speed (%d runs) -- %s\n" n s;
+      List.iter
+        (fun (args, model) ->
+           printf "%s: %-3gs\n" model (avg n ~bin ~args:(("--solver=" ^ s)::args @ [ model ]) ~f))
+        benchmark)
+    [ "MSAT"
+    ; "MCARD"
+    #ifdef BIG_ALLSOLVERS
+    ; "KSAT"
+    ; "MAPLE"
+    ; "CADICAL"
+    #endif
+    ]

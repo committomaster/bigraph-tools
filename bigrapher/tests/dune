@@ -1,6 +1,19 @@
+(* -*- tuareg -*- *)
+
+open Jbuild_plugin.V1
+
+let get_def_options () =
+    match Sys.getenv_opt "BIG_ALLSOLVERS" with
+    | None -> ""
+    | Some _ -> "-D BIG_ALLSOLVERS"
+
+let () = send @@ {|
 (executable
  (name test_speed)
- (libraries bigraph unix))
+ (libraries bigraph unix)
+ (preprocess (action (run %{bin:cppo} |}
+    ^ (get_def_options ())
+    ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
 
 (cram
  (deps
@@ -21,24 +34,5 @@
  (deps
   (:exe test_speed.exe))
  (action
-  (progn
-   (setenv
-    BIGSOLVER
-    MSAT
-    (run %{exe} %{bin:bigrapher}))
-   (setenv
-    BIGSOLVER
-    MCARD
-    (run %{exe} %{bin:bigrapher}))
-   (setenv
-    BIGSOLVER
-    MAPLE
-    (run %{exe} %{bin:bigrapher}))
-   (setenv
-    BIGSOLVER
-    CADICAL
-    (run %{exe} %{bin:bigrapher}))
-   (setenv
-    BIGSOLVER
-    KSAT
-    (run %{exe} %{bin:bigrapher})))))
+  (run %{exe} %{bin:bigrapher})))
+|}
