@@ -26,7 +26,7 @@ val stats_descr : stats -> (string * string * bool) list
     [true] if the corresponsing property changes across executions, {e e.g.}
     build time. *)
 
-(** Input signature of the functor {!TsType.Make} representing a directed
+(** Input signature of the functor {!Rs.Make} representing a directed
     graph data structure. *)
 module type G = sig
   type t
@@ -111,7 +111,7 @@ module type RS = sig
   (** The label of a reaction rule. *)
 
   val conds : react -> ac list
-  (** List of application conditions *)
+  (** List of application conditions. *)
 
   val map : react -> Fun.t option
   (** The instantiation map of a reaction rule. *)
@@ -135,7 +135,7 @@ module type RS = sig
     label ->
     Fun.t option ->
     react option
-  (** Same as {!val:Brs.parse_react_unsafe} but returns [None] if it is
+  (** Same as {!parse_react_unsafe} but returns [None] if it is
       impossible to parse a valid reaction. *)
 
   val parse_react_err :
@@ -146,7 +146,7 @@ module type RS = sig
     label ->
     Fun.t option ->
     (react, string) result
-  (** Same as {!val:Brs.parse_react} but returns [Error string] if it is
+  (** Same as {!parse_react} but returns [Error string] if it is
       impossible to parse a valid reaction (with an error message), else
       [Ok
       react]. *)
