@@ -1,69 +1,24 @@
-(executables
- (names test_parser test_speed)
- (libraries bigraph CI_utils unix utils))
+(* -*- tuareg -*- *)
 
-(rule
- (alias runtest)
- (deps
-  (:exe test_parser.exe)
-  (glob_files ../examples/*.big)
-  (glob_files files/*.reference)
-  (:list files/parser.in))
- (action
-  (progn
-   (run %{bin:mkdir} -p %{project_root}/shippable/testresults)
-   (run %{exe} %{bin:bigrapher} %{list} %{project_root}/shippable/testresults
-     parser-junit.xml)
-   (setenv
-    BIGSOLVER
-    MCARD
-    (run %{exe} %{bin:bigrapher} %{list}
-      %{project_root}/shippable/testresults parser-junit-MCARD.xml)))))
+open Jbuild_plugin.V1
 
-(rule
- (deps
-  (:model ../examples/prob_wsn.big))
- (target prob_wsn.tra)
- (action
-  (run %{bin:bigrapher} full -q -p %{target} %{model})))
+let get_def_options () =
+    match Sys.getenv_opt "BIG_ALLSOLVERS" with
+    | None -> ""
+    | Some _ -> "-D BIG_ALLSOLVERS"
 
-(rule
- (alias runtest)
- (deps
-  (:ref files/prob_wsn.reference.tra)
-  (:out prob_wsn.tra))
- (action
-  (diff %{ref} %{out})))
+let () = send @@ {|
+(executable
+ (name test_speed)
+ (libraries bigraph unix)
+ (preprocess (action (run %{bin:cppo} |}
+    ^ (get_def_options ())
+    ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
 
-(rule
+(cram
  (deps
-  (:model ../examples/mdp_wsn.big))
- (target mdp_wsn.tra)
- (action
-  (run %{bin:bigrapher} full -q -p %{target} %{model})))
-
-(rule
- (alias runtest)
- (deps
-  (:ref files/mdp_wsn.reference.tra)
-  (:out mdp_wsn.tra))
- (action
-  (diff %{ref} %{out})))
-
-(rule
- (deps
-  (:model ../examples/stoch_occ.big))
- (target stoch_occ.tra)
- (action
-  (run %{bin:bigrapher} full -q -p %{target} %{model})))
-
-(rule
- (alias runtest)
- (deps
-  (:ref files/stoch_occ.reference.tra)
-  (:out stoch_occ.tra))
- (action
-  (diff %{ref} %{out})))
+  %{bin:bigrapher}
+  (glob_files ../examples/*.big)))
 
 (alias
  (name speed)
@@ -80,3 +35,4 @@
   (:exe test_speed.exe))
  (action
   (run %{exe} %{bin:bigrapher})))
+|}

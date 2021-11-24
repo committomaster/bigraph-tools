@@ -38,10 +38,10 @@ let pp =
 
 let to_string f =
   "{"
-  ^ ( to_list f
+  ^ (to_list f
     |> List.map (fun (i, j) ->
            "(" ^ string_of_int i ^ ", " ^ string_of_int j ^ ")")
-    |> String.concat ", " )
+    |> String.concat ", ")
   ^ "}"
 
 let transform ~iso_dom ~iso_codom f =
@@ -57,10 +57,7 @@ let apply f i = M_int.find i f
 (* Check if there is a binding for each 0 ... (n - 1) *)
 let is_total n f =
   assert (n >= 0);
-  let rec aux i f =
-    if i < 0 then true else if M_int.mem i f then aux (i - 1) f else false
-  in
-  aux (n - 1) f
+  IntSet.equal (dom f) (IntSet.of_int n)
 
 (* Check if f is surjective *)
 let is_surj n f =

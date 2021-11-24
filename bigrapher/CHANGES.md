@@ -1,6 +1,18 @@
-###1.9.3 (2020-02-10): ###
+### 1.9.4 ###
 
-* Add support for application conditions on reaction rules
+* Changed handling of solvers to enable trialling different SAT Solvers
+* Improved reaction rule error messages
+
+###1.9.3-quickfix1 (2020-09-09) ###
+
+* Fix missing updates from merge
+
+###1.9.3 (2020-09-07): ###
+
+* Allow RNG seeds to be specified
+* Support pseudo-boolean solver selection
+* Support for application conditions on reaction rules
+* Support "Action" BRS
 
 ###1.9.2 (2020-02-25): ###
 

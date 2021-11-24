@@ -24,6 +24,7 @@ type settings = {
   mutable model : string option;
   mutable out_format : format_op list;
   mutable quiet : bool;
+  mutable seed : int option;
   mutable steps : int;
   mutable steps_flag : bool;
   mutable time : float;
@@ -53,6 +54,7 @@ let defaults =
     model = None;
     out_format = default_formats;
     quiet = false;
+    seed = None;
     steps = 1000;
     steps_flag = false;
     time = 1000.0;
@@ -101,19 +103,62 @@ let string_of_format f =
     f
   |> String.concat ","
 
+let string_of_solver_type = function
+  | Bigraph.Solver.MSAT -> "MiniSAT"
+  | Bigraph.Solver.MCARD -> "MiniCARD"
+  #ifdef BIG_ALLSOLVERS
+  | Bigraph.Solver.KSAT -> "Kissat"
+  | Bigraph.Solver.MAPLE -> "MapleLCMDiscChronoBT-DL-v3"
+  | Bigraph.Solver.CADICAL -> "CaDiCaL"
+  #endif
+
 let string_of_file = function None -> "-" (* Not set *) | Some f -> f
+
+let parse_formats s =
+  String.split_on_char ',' s
+  |> List.fold_left
+       (fun acc s ->
+         match s with
+         | "dot" -> Dot :: acc
+         | "svg" -> Svg :: acc
+         | "txt" -> Txt :: acc
+         | "json" -> Json :: acc
+         | _ -> acc)
+       []
+  |> function
+  | [] -> default_formats
+  | x -> x
+
+let parse_solver_type = function
+  | "MCARD" -> Bigraph.Solver.MCARD
+  | "MSAT" -> Bigraph.Solver.MSAT
+  #ifdef BIG_ALLSOLVERS
+  | "KSAT" -> Bigraph.Solver.KSAT
+  | "MAPLE" -> Bigraph.Solver.MAPLE
+  | "CADICAL" -> Bigraph.Solver.CADICAL
+  #endif
+  | x -> (fprintf err_formatter "@[<v>%s: %s@]%!"
+            (warn_opt defaults.colors) ("\"" ^ x ^"\" is not a recognised solver. Using MiniSAT instead.");
+         Bigraph.Solver.MSAT)
+
+(* Defaults to MiniSAT *)
 
 let eval_config fmt () =
   let config_str fmt () =
     let conf =
       [
-        ("colors", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.colors);
+        ( "colors",
+          fun fmt () ->
+            (match Sys.getenv_opt "BIGNOCOLORS" with
+            | None -> ()
+            | Some _ -> defaults.colors <- false);
+            fprintf fmt "@[<hov>%b@]" defaults.colors );
         ( "consts",
           fun fmt () ->
             fprintf fmt "@[<hov>%s@]"
-              ( match Ast.string_of_consts defaults.consts with
+              (match Ast.string_of_consts defaults.consts with
               | "" -> "-"
-              | s -> s ) );
+              | s -> s) );
         ("debug", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.debug);
         ( "export_graph",
           fun fmt () ->
@@ -146,21 +191,39 @@ let eval_config fmt () =
           fun fmt () -> fprintf fmt "@[<hov>%d@]" defaults.max_states );
         ( "out_format",
           fun fmt () ->
+            (match Sys.getenv_opt "BIGFORMAT" with
+            | None -> ()
+            | Some x -> defaults.out_format <- parse_formats x);
             fprintf fmt "@[<hov>%s@]" (string_of_format defaults.out_format)
         );
-        ("quiet", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.quiet);
+        ( "quiet",
+          fun fmt () ->
+            (match Sys.getenv_opt "BIGQUIET" with
+            | None -> ()
+            | Some _ -> defaults.quiet <- true);
+            fprintf fmt "@[<hov>%b@]" defaults.quiet );
         ( "running_time",
           fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.running_time );
+        ( "seed",
+          fun fmt () ->
+            match defaults.seed with
+            | None -> fprintf fmt "@[<hov>%s@]" "-"
+            | Some x -> fprintf fmt "@[<hov>%d@]" x );
         ( "solver",
           fun fmt () ->
-            fprintf fmt "@[<hov>%s@]"
-              Bigraph.Solver.(
-                match defaults.solver with
-                | MSAT -> "MiniSAT"
-                | MCARD -> "MiniCARD") );
+            (match Sys.getenv_opt "BIGSOLVER" with
+            | None -> ()
+            | Some x -> defaults.solver <- parse_solver_type x);
+            fprintf fmt "@[<hov>%s@]" (string_of_solver_type defaults.solver)
+        );
         ("steps", fun fmt () -> fprintf fmt "@[<hov>%d@]" defaults.steps);
         ("time", fun fmt () -> fprintf fmt "@[<hov>%g@]" defaults.time);
-        ("verb", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.verb);
+        ( "verb",
+          fun fmt () ->
+            (match Sys.getenv_opt "BIGVERBOSE" with
+            | None -> ()
+            | Some _ -> defaults.verb <- true);
+            fprintf fmt "@[<hov>%b@]" defaults.verb );
       ]
     in
     print_table fmt conf (fun (x, _) -> x) (fun fmt (_, f) -> f fmt ())
@@ -192,7 +255,7 @@ let check_dot () =
       defaults.out_format <- default_formats;
       fprintf err_formatter "@[<v>%s Warning: %s@]"
         (warn_opt defaults.colors)
-        dot_msg )
+        dot_msg)
 
 let const_conv =
   let lexer = Genlex.make_lexer [ "=" ] in
@@ -228,7 +291,7 @@ let const_conv =
                    d_exp = EStr (Str_val (v, Loc.dummy_loc));
                    d_loc = Loc.dummy_loc;
                  })
-        | _ -> Error (`Msg "Could not parse assignment") )
+        | _ -> Error (`Msg "Could not parse assignment"))
     | _ -> Error (`Msg "Could not parse assignment")
   in
   let print_format pf = function
@@ -281,11 +344,7 @@ let copts consts debug ext graph lbls prism quiet states srew trew verbose
   defaults.verb <- verbose;
   defaults.colors <- not nocols;
   defaults.running_time <- rtime;
-  defaults.solver <-
-    ( match solver with
-    | "MiniCARD" -> Bigraph.Solver.MCARD
-    | "MiniSAT" -> Bigraph.Solver.MSAT
-    | _ -> Bigraph.Solver.MSAT (* Defaults to MiniSAT *) )
+  defaults.solver <- parse_solver_type solver
 
 let copts_t =
   let opt_str = Arg.opt (Arg.some Arg.string) None in
@@ -367,9 +426,15 @@ let copts_t =
   in
   let solver =
     let doc =
+      #ifdef BIG_ALLSOLVERS
       "Select solver for matching engine.\n\
-      \               Supported solvers are `MSAT' (MiniSAT) and `MCARD' \
-       (MiniCARD)."
+      \               Supported solvers are `MSAT' (MiniSAT), `KSAT' \
+       (Kissat), `MAPLE' (MapleLCMDiscChronoBT-DL-v3), `CADICAL' (CaDiCaL), \
+       and `MCARD' (MiniCARD)."
+      #else
+      "Select solver for matching engine.\n\
+        \ Supported solvers are `MSAT' (MiniSAT) and `MCARD' (MiniCARD)."
+      #endif
     in
     let env = Arg.env_var "BIGSOLVER" ~doc in
     Arg.(value & opt string "MSAT" & info [ "solver" ] ~doc ~env)
@@ -379,7 +444,8 @@ let copts_t =
     $ states $ srew $ trew $ verbose $ nocols $ rtime $ solver)
 
 (* Sim options *)
-let sim_opts time steps =
+let sim_opts time steps seed =
+  defaults.seed <- seed;
   match time with
   | Some t ->
       defaults.time_flag <- true;
@@ -390,7 +456,7 @@ let sim_opts time steps =
       | Some s ->
           defaults.steps_flag <- true;
           defaults.steps <- s
-      | None -> () )
+      | None -> ())
 
 let sim_opts_t =
   let time =
@@ -405,7 +471,7 @@ let sim_opts_t =
   in
   let steps =
     let doc =
-      "Set the maximum number of simulation steps.This option is valid\n\
+      "Set the maximum number of simulation steps. This option is valid\n\
       \               only for deterministic and probabilistic models."
     in
     Arg.(
@@ -413,7 +479,13 @@ let sim_opts_t =
       & opt (some int) None
       & info [ "S"; "simulation-steps" ] ~docv:"INT" ~doc)
   in
-  Term.(const sim_opts $ time $ steps)
+  let seed =
+    let doc =
+      "Initialise the pseudo-random number generator using $(docv) as seed."
+    in
+    Arg.(value & opt (some int) None & info [ "seed" ] ~docv:"INT" ~doc)
+  in
+  Term.(const sim_opts $ time $ steps $ seed)
 
 (* Full options *)
 let full_opts states = defaults.max_states <- states
@@ -430,7 +502,7 @@ let run f typ =
   check_dot ();
   if check_states () then (
     defaults.model <- f;
-    typ )
+    typ)
   else `exit
 
 let run_sim _copts _sopts f = run f `sim

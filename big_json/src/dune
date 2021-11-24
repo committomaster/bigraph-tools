@@ -1,8 +1,22 @@
-(library
- (name big_json)
- (public_name big_json)
- (libraries bigraph jsonm))
+(* -*- tuareg -*- *)
 
-(documentation
- (package big_json)
- (mld_files (:standard)))
+open Jbuild_plugin.V1
+
+let get_def_options () =
+    match Sys.getenv_opt "BIG_ALLSOLVERS" with
+    | None -> ""
+    | Some _ -> "-D BIG_ALLSOLVERS"
+
+    let () = send @@ {|
+    (library
+      (name big_json)
+      (public_name big_json)
+      (libraries bigraph jsonm)
+      (preprocess (action (run %{bin:cppo} |}
+                  ^ (get_def_options ())
+                  ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
+
+    (documentation
+      (package big_json)
+      (mld_files (:standard)))
+    |}

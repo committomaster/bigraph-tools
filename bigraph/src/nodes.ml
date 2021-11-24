@@ -44,47 +44,39 @@ let pp out s =
 
 let to_string s =
   "{"
-  ^ ( fold
-        (fun i c acc ->
-          acc @ [ "(" ^ string_of_int i ^ ", " ^ Ctrl.to_string c ^ ")" ])
-        s []
-    |> String.concat "," )
+  ^ (fold
+       (fun i c acc ->
+         acc @ [ "(" ^ string_of_int i ^ ", " ^ Ctrl.to_string c ^ ")" ])
+       s []
+    |> String.concat ",")
   ^ "}"
 
 let controls s =
-  M_int.bindings s.ctrl |> List.split |> snd |> List.fast_sort Ctrl.compare
-
-(* let sorts s =
- *   M_string.bindings s.sort
- *   |> List.split
- *   |> fst
- * 
- * let string_of_sorts s =
- *   "{"
- *   ^ (M_string.fold (fun c vs acc ->
- *       acc @ ["("
- *              ^ c
- *              ^ ", "
- *              ^ (IntSet.to_string vs)
- *              ^ ")"])
- *       s.sort []
- *      |> String.concat ",")
- *   ^ "}" *)
+  M_int.fold (fun _ c acc -> c :: acc) s.ctrl []
+  |> List.fast_sort Ctrl.compare
 
 let get_ctrl i s =
   assert (i >= 0);
   assert (i < s.size);
   M_int.find i s.ctrl
 
-let find_all c s =
+let find_all_sort c s =
   match M_string.find (Ctrl.name c) s.sort with
   | None -> IntSet.empty
   | Some s -> s
 
+let find_all c s =
+  find_all_sort c s
+  |> IntSet.filter (fun i -> Base.safe @@ get_ctrl i s |> Ctrl.equal c)
+
 let to_dot s =
+  let escape_quotes s =
+    let r = Str.regexp "\"" in
+    Str.global_replace r "" s
+  in
   fold
     (fun i c acc ->
-      let n = Ctrl.long_name c in
+      let n = escape_quotes (Ctrl.long_name c) in
       acc
       @ [
           Printf.sprintf

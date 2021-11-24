@@ -3,7 +3,14 @@
     @author Michele Sevegnani *)
 
 (** Solver type. *)
-type solver_t = MSAT  (** MiniSAT *) | MCARD  (** MiniCARD *)
+type solver_t =
+  | MSAT  (** MiniSAT *)
+  | MCARD  (** MiniCARD *)
+#ifdef BIG_ALLSOLVERS
+  | KSAT  (** Kissat *)
+  | MAPLE  (** MapleLCMDiscChronoBT-DL-v3 *)
+  | CADICAL  (** CaDiCal *)
+#endif
 
 type stats = {
   v : int;  (** Number of variables. *)
@@ -29,6 +36,9 @@ type occ = {
 }
 (** The type of occurrences. *)
 
+val pp_occ : Format.formatter -> occ -> unit
+(** Pretty printer *)
+
 (** External solver interface. *)
 module type E = sig
   type t
@@ -43,6 +53,16 @@ module type E = sig
 
   val add_clause : t -> lit list -> unit
 
+  val add_clause_empty : t -> unit
+
+  val add_clause_unit : t -> lit -> unit
+
+  val add_clause_binary : t -> lit -> lit -> unit
+
+  val add_clause_ternary : t -> lit -> lit -> lit -> unit
+
+  val add_clause_quaternary : t -> lit -> lit -> lit -> lit -> unit
+
   val add_at_most : t -> lit list -> int -> unit
 
   val add_at_least : t -> lit list -> int -> unit
@@ -54,6 +74,8 @@ module type E = sig
   val simplify : t -> unit
 
   val solve : t -> solution
+
+  val solve_all : t -> var list -> var list list
 
   val value_of : t -> var -> value
 
@@ -105,6 +127,18 @@ module MS : S
 module MC : S
 (** Instance of MiniCARD solver. *)
 
+#ifdef BIG_ALLSOLVERS
+module KS : S
+(** Instance of Kissat solver. *)
+
+module MP : S
+(** Instance of MapleLCMDiscChronoBT-DL-v3 solver. *)
+
+module CD : S
+(** Instance of CaDiCaL solver. *)
+#endif
+
+
 (** The type of a bigraph matching engine. *)
 module type M = sig
   exception NODE_FREE
@@ -122,7 +156,8 @@ module type M = sig
 
   val occurrence : target:Big.t -> pattern:Big.t -> occ option
   (** [occurrence ~target ~pattern] returns an occurrence if the [~pattern]
-      occurs in the [~target].
+      occurs in the [~target]. Different occurrences might be returned
+      depending on which external solver is used.
 
       @raise NODE_FREE when the [~pattern] has an empty node set. *)
 
@@ -131,14 +166,16 @@ module type M = sig
       each output pair are an automorphism over the place graph and an
       automorphism over the link graph, respectively. *)
 
-  val occurrence_memo :
-    target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
-  (** [occurrence ~target ~pattern trans] same as {!Solver.M.occurrence} with
-      argument [trans] the transitive closure of the induced graph of the
-      [~target]. *)
-
   val occurrences : target:Big.t -> pattern:Big.t -> occ list
-  (** [occurrences ~target ~pattern] returns a list of occurrences.
+  (** [occurrences ~target ~pattern] returns a list of occurrences. Each
+      occurrence is normalised by picking the smallest occurrence
+      (lexicographic ordering) in the symmetry group.
+
+      @raise NODE_FREE when the [~pattern] has an empty node set. *)
+
+  val occurrences_raw : target:Big.t -> pattern:Big.t -> occ list
+  (** Same as {!Solver.M.occurrences} but without filtering symmetric
+      occurrences out.
 
       @raise NODE_FREE when the [~pattern] has an empty node set. *)
 
@@ -146,10 +183,24 @@ module type M = sig
   (** [equal a b] returns [true] if bigraphs [a] and [b] are isomorphic,
       [false] otherwise. *)
 
-  val equal_key : Big.t -> Big.t -> bool
-  (** Same as {!Solver.M.equal} but with fewer checks prior to the solver
-      invocation. This function is intended to be used after equality over
-      keys has already failed. *)
+  (** Memoised interface. *)
+  module Memo : sig
+    val auto : Big.t -> Sparse.t -> (Iso.t * Iso.t) list
+
+    val occurs : target:Big.t -> pattern:Big.t -> Sparse.t -> bool
+
+    val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
+
+    val occurrences :
+      target:Big.t ->
+      pattern:Big.t ->
+      Sparse.t ->
+      (Iso.t * Iso.t) list ->
+      occ list
+
+    val occurrences_raw :
+      target:Big.t -> pattern:Big.t -> Sparse.t -> occ list
+  end
 end
 
 (** Bigraph matching engine based on solver [S] *)

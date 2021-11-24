@@ -65,6 +65,9 @@ val to_string : t -> string
 val pp : Format.formatter -> t -> unit
 (** Pretty printer. *)
 
+val is_singleton : t -> bool
+(** Test whether a set is a singleton or not. *)
+
 val of_list : int list -> t
 (** Return a set containing the elements of a list. *)
 
@@ -90,5 +93,11 @@ val merge : t list -> t list
 
 val disjoint : t -> t -> bool
 (** Test if two sets are disjoint, {e i.e.} if their intersection is empty. *)
+
+val iso_dom : Iso.t -> t
+(** Return the domain of an isomorphism. *)
+
+val iso_codom : Iso.t -> t
+(** Return the co-domain of an isomorphism. *)
 
 (**/**)

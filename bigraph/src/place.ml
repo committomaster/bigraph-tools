@@ -141,7 +141,7 @@ let compare_placing a b =
   assert (a.n = 0);
   assert (b.n = 0);
   match a.r - b.r with
-  | 0 -> ( match a.s - b.s with 0 -> Sparse.compare a.rs b.rs | x -> x )
+  | 0 -> ( match a.s - b.s with 0 -> Sparse.compare a.rs b.rs | x -> x)
   | x -> x
 
 (* Tensor product: A x B (indices in the right hand-side are increased) *)
@@ -242,7 +242,7 @@ let trans p = Sparse.trans p.nn
 let decomp ~target:t ~pattern:p iso =
   let trans_t_nn = trans t (* memoisation *)
   and iso' = Iso.inverse iso
-  and v_p' = IntSet.of_list (Iso.codom iso) in
+  and v_p' = IntSet.iso_codom iso in
   (* children of v_p' not in v_p' *)
   let v_d =
     IntSet.diff
@@ -253,15 +253,11 @@ let decomp ~target:t ~pattern:p iso =
   in
   let v_c = IntSet.diff (IntSet.of_int t.n) (IntSet.union v_d v_p') in
   (* fix numbering of nodes in c and d : t -> c and t -> d *)
-  let iso_v_c = IntSet.fix v_c
-  and iso_v_d = IntSet.fix v_d
-  (* IntSet of target's regions *)
-  and tr_set = IntSet.of_int t.r in
+  let iso_v_c = IntSet.fix v_c and iso_v_d = IntSet.fix v_d in
   (************************** Identity **************************)
   (* c regions to d nodes *)
   let edg_c_rs0, edg_d_rn0, s0 =
-    IntSet.fold
-      (fun r acc ->
+    Base.fold_n ([], [], 0) t.r (fun r acc ->
         IntSet.fold
           (fun c (acc_c, acc_d, j) ->
             if IntSet.mem c v_d then
@@ -270,17 +266,14 @@ let decomp ~target:t ~pattern:p iso =
                 j + 1 )
             else (acc_c, acc_d, j))
           (Sparse.chl t.rn r) acc)
-      tr_set ([], [], 0)
   in
   (* c regions to d sites *)
   let edg_c_rs1, edg_d_rs0, s1 =
-    IntSet.fold
-      (fun r acc ->
+    Base.fold_n ([], [], 0) t.r (fun r acc ->
         IntSet.fold
           (fun c (acc_c, acc_d, s) ->
             ((r, s + p.r + s0) :: acc_c, (s + p.s + s0, c) :: acc_d, s + 1))
           (Sparse.chl t.rs r) acc)
-      tr_set ([], [], 0)
   in
   (* c nodes to d nodes *)
   let edg_c_ns0, edg_d_rn1, s2 =
@@ -421,27 +414,23 @@ let get_dot p =
   in
   (* Region shapes *)
   let region_shapes =
-    IntSet.fold
-      (fun i buff ->
+    Base.fold_n "" p.r (fun i buff ->
         sprintf "%sr%d [ label=\"%d\", style=\"dashed\", %s ];\n" buff i i
           attr)
-      (IntSet.of_int p.r) ""
   (* Site shapes *)
   and site_shapes =
-    IntSet.fold
-      (fun i buff ->
+    Base.fold_n "" p.s (fun i buff ->
         sprintf
           "%ss%d [ label=\"%d\", style=\"filled,dashed\", \
            fillcolor=\"gray\", %s ];\n"
           buff i i attr)
-      (IntSet.of_int p.s) ""
   (* Ranks *)
   and ranks =
     List.fold_left
       (fun buff ns ->
         sprintf "%s{ rank=same; %s };\n" buff
-          ( IntSet.fold (fun i acc -> sprintf "v%d" i :: acc) ns []
-          |> String.concat "; " ))
+          (IntSet.fold (fun i acc -> sprintf "v%d" i :: acc) ns []
+          |> String.concat "; "))
       "" (Sparse.levels p.nn)
   (* Adjacency matrix *)
   and m_rn = Sparse.fold (arr 'r' 'v') p.rn ""
@@ -459,6 +448,26 @@ let edges m = Sparse.edges m
 let size p =
   Sparse.entries p.rn + Sparse.entries p.rs + Sparse.entries p.nn
   + Sparse.entries p.ns
+
+let deg_regions p =
+  Base.fold_n [] p.r (fun r acc ->
+      IntSet.cardinal (Sparse.chl p.rn r) :: acc)
+
+let deg_sites p =
+  Base.fold_n [] p.s (fun s acc ->
+      IntSet.cardinal (Sparse.prn p.ns s) :: acc)
+
+(* Compute the degree sequence (indeg, outdeg) of the nodes in a place graph *)
+let deg_seq p =
+  Base.fold_n [] p.n (fun n acc ->
+      ( IntSet.cardinal (Sparse.prn p.nn n)
+        + IntSet.cardinal (Sparse.prn p.rn n),
+        IntSet.cardinal (Sparse.chl p.nn n)
+        + IntSet.cardinal (Sparse.chl p.ns n) )
+      :: acc)
+  |> List.fast_sort Base.ints_compare
+
+(* Number of connected components -- make DAG undirected (symmetric) first! *)
 
 (* Compute the reachable set via Depth First Search. *)
 exception NOT_PRIME

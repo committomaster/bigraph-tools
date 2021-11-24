@@ -1,10 +1,38 @@
-(library
- (name bigraph)
- (public_name bigraph)
- (synopsis
-   "Library to programmatically manipulate bigraphs and Bigraphical Reactive Systems")
- (libraries unix str minisat minicard))
+(* -*- tuareg -*- *)
 
-(documentation
- (package bigraph)
- (mld_files (:standard)))
+open Jbuild_plugin.V1
+
+let get_additional_solvers () =
+    match Sys.getenv_opt "BIG_ALLSOLVERS" with
+    | None -> ""
+    | Some _ -> "kissat maple cadical"
+
+let get_def_options () =
+    match Sys.getenv_opt "BIG_ALLSOLVERS" with
+    | None -> ""
+    | Some _ -> "-D BIG_ALLSOLVERS"
+
+let () =
+  let dune_stanzas =
+ {|
+
+    (library
+    (name bigraph)
+    (public_name bigraph)
+    (synopsis
+    "Library to programmatically manipulate bigraphs and Bigraphical Reactive Systems")
+    (libraries unix str minisat minicard
+  |}
+  ^ (get_additional_solvers ()) ^
+  {|
+    )
+    (preprocess (action (run %{bin:cppo} |}
+               ^ (get_def_options ())
+               ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
+
+    (documentation
+    (package bigraph)
+    (mld_files (:standard)))
+  |}
+  in
+  send dune_stanzas

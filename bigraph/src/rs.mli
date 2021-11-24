@@ -26,7 +26,7 @@ val stats_descr : stats -> (string * string * bool) list
     [true] if the corresponsing property changes across executions, {e e.g.}
     build time. *)
 
-(** Input signature of the functor {!TsType.Make} representing a directed
+(** Input signature of the functor {!Rs.Make} representing a directed
     graph data structure. *)
 module type G = sig
   type t
@@ -108,10 +108,10 @@ module type RS = sig
   (** The right-hand side (reactum) of a reaction rule. *)
 
   val label : react -> label
-  (** The right-hand side (reactum) of a reaction rule. *)
+  (** The label of a reaction rule. *)
 
   val conds : react -> ac list
-  (** List of application conditions *)
+  (** List of application conditions. *)
 
   val map : react -> Fun.t option
   (** The instantiation map of a reaction rule. *)
@@ -135,8 +135,21 @@ module type RS = sig
     label ->
     Fun.t option ->
     react option
-  (** Same as {!val:Brs.parse_react_unsafe} but returns [None] if it is
+  (** Same as {!parse_react_unsafe} but returns [None] if it is
       impossible to parse a valid reaction. *)
+
+  val parse_react_err :
+    name:string ->
+    lhs:Big.t ->
+    rhs:Big.t ->
+    ?conds:ac list ->
+    label ->
+    Fun.t option ->
+    (react, string) result
+  (** Same as {!parse_react} but returns [Error string] if it is
+      impossible to parse a valid reaction (with an error message), else
+      [Ok
+      react]. *)
 
   val string_of_limit : limit -> string
   (** String representation of a simulation limit. *)
@@ -204,18 +217,18 @@ module type RS = sig
     priorities:p_class list ->
     predicates:(Base.Predicate.t * Big.t) list ->
     max:int ->
-    iter_f:(int -> Big.t -> unit) ->
+    (int -> Big.t -> unit) ->
     graph * stats
-  (** [bfs ~s0 ~priorities ~max ~iter_f] computes the transition system of
-      the reactive system specified by initial state [s0] and priority
-      classes [priorities]. Arguments [~max] and [~iter_f] are the maximum
-      number of states of the transition system and a function to be applied
-      whenever a new state is discovered, respectively. Priority classes are
-      assumed to be sorted by priority, {e i.e.}, the first element in the
-      list is the class with the highest priority. List of predicates
-      [~predicates] is also checked for every state.
+  (** [bfs ~s0 ~priorities ~predicates ~max iter_f] computes the transition
+      system of the reactive system specified by initial state [s0] and
+      priority classes [priorities]. Arguments [~max] and [iter_f] are the
+      maximum number of states of the transition system and a function to be
+      applied whenever a new state is discovered, respectively. Priority
+      classes are assumed to be sorted by priority, {e i.e.}, the first
+      element in the list is the class with the highest priority. List of
+      predicates [~predicates] is also checked for every state.
 
-      @raise Brs.MAX when the maximum number of states is reached. *)
+      @raise MAX when the maximum number of states is reached. *)
 
   exception DEADLOCK of graph * stats * limit
   (** Raised when a simulation reaches a deadlock state. *)
@@ -225,17 +238,20 @@ module type RS = sig
 
   val sim :
     s0:Big.t ->
+    ?seed:int ->
     priorities:p_class list ->
     predicates:(Base.Predicate.t * Big.t) list ->
     init_size:int ->
     stop:limit ->
-    iter_f:(int -> Big.t -> unit) ->
+    (int -> Big.t -> unit) ->
     graph * stats
   (** Simulate the raective system specified by initial state [s0] and
       priority classes [priorities]. Arguments [init_size] and [stop] are the
       initial size of the state set and the simulation limit, respectively.
       Function [iter_f] is applied to every new state discovered during the
-      simulation.
+      simulation. Optional argument [seed] is used to initialise the random
+      generator with a specific seed. List of predicates [predicates] is also
+      checked for every state.
 
       @raise DEADLOCK when the simulation reaches a deadlock state.
       @raise LIMIT when the simulation limit is exceeded. *)

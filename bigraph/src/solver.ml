@@ -1,5 +1,12 @@
 (* Solver type *)
-type solver_t = MSAT | MCARD
+type solver_t =
+    MSAT
+  | MCARD
+#ifdef BIG_ALLSOLVERS
+  | KSAT
+  | MAPLE
+  | CADICAL
+#endif
 
 (* Solver type wrapper*)
 module type ST = sig
@@ -22,6 +29,11 @@ let string_of_value = function
 
 type occ = { nodes : Iso.t; edges : Iso.t; hyper_edges : Fun.t }
 
+let pp_occ out { nodes; edges; hyper_edges } =
+  let open Format in
+  fprintf out "@[{@[<v>%a,@;%a,@;%a@]}@]" Iso.pp nodes Iso.pp edges Fun.pp
+    hyper_edges
+
 (* External solver interface *)
 module type E = sig
   type t
@@ -36,6 +48,16 @@ module type E = sig
 
   val add_clause : t -> lit list -> unit
 
+  val add_clause_empty : t -> unit
+
+  val add_clause_unit : t -> lit -> unit
+
+  val add_clause_binary : t -> lit -> lit -> unit
+
+  val add_clause_ternary : t -> lit -> lit -> lit -> unit
+
+  val add_clause_quaternary : t -> lit -> lit -> lit -> lit -> unit
+
   val add_at_most : t -> lit list -> int -> unit
 
   val add_at_least : t -> lit list -> int -> unit
@@ -47,6 +69,8 @@ module type E = sig
   val simplify : t -> unit
 
   val solve : t -> solution
+
+  val solve_all : t -> var list -> var list list
 
   val value_of : t -> var -> value
 
@@ -61,33 +85,45 @@ end
 
 (* Wrapper for the Minisat module *)
 module MS_W : E = struct
-  type t = Minisat.solver
+  type t = Minisat.t
 
   type var = Minisat.var
 
   type lit = Minisat.lit
 
-  let create () = Minisat.(new solver)
+  let create = Minisat.create
 
-  let set_verbosity s verb = s#set_verbosity verb
+  let set_verbosity = Minisat.set_verbosity
 
-  let add_clause s lits = s#add_clause lits
+  let add_clause = Minisat.add_clause
 
-  let new_var s = s#new_var
+  let add_clause_empty = Minisat.add_clause_empty
 
-  let simplify s = s#simplify
+  let add_clause_unit = Minisat.add_clause_unit
+
+  let add_clause_binary = Minisat.add_clause_binary
+
+  let add_clause_ternary = Minisat.add_clause_ternary
+
+  let add_clause_quaternary = Minisat.add_clause_quaternary
+
+  let new_var = Minisat.new_var
+
+  let simplify = Minisat.simplify
 
   let solve s =
-    match s#solve with Minisat.SAT -> SAT | Minisat.UNSAT -> UNSAT
+    match Minisat.solve s with Minisat.SAT -> SAT | Minisat.UNSAT -> UNSAT
+
+  let solve_all s vars = Minisat.get_models ~vars s
 
   let value_of s v =
-    match s#value_of v with
+    match Minisat.value_of s v with
     | Minisat.False -> False
     | Minisat.True -> True
     | Minisat.Unknown -> Unknown
 
   let get_stats s =
-    let x = s#get_stats in
+    let x = Minisat.get_stats s in
     {
       v = Minisat.(x.v);
       c = Minisat.(x.c);
@@ -95,143 +131,29 @@ module MS_W : E = struct
       cpu = Minisat.(x.cpu);
     }
 
-  let positive_lit = Minisat.(pos_lit)
+  let positive_lit = Minisat.pos_lit
 
-  let negative_lit = Minisat.(neg_lit)
+  let negative_lit = Minisat.neg_lit
 
-  let negate = Minisat.(negate)
+  let negate = Minisat.negate
 
-  (* Disjunctions (all possible pairs) of negative literals *)
-  let add_at_most_naive s l =
-    (* Boolean encoding of at most one TRUE. Most common cases are hard-coded *)
-    let rec _at_most acc = function
-      | [] | [ _ ] -> acc
-      | [ a; b ] -> (a, b) :: acc
-      | [ a; b; c ] -> (a, b) :: (a, c) :: (b, c) :: acc
-      | [ a; b; c; d ] ->
-          (a, b) :: (a, c) :: (a, d) :: (b, c) :: (b, d) :: (c, d) :: acc
-      | [ a; b; c; d; e ] ->
-          (a, b) :: (a, c) :: (a, d) :: (a, e) :: (b, c) :: (b, d) :: (b, e)
-          :: (c, d) :: (c, e) :: (d, e) :: acc
-      | [ a; b; c; d; e; f ] ->
-          (a, b) :: (a, c) :: (a, d) :: (a, e) :: (a, f) :: (b, c) :: (b, d)
-          :: (b, e) :: (b, f) :: (c, d) :: (c, e) :: (c, f) :: (d, e)
-          :: (d, f) :: (e, f) :: acc
-      | x :: rest -> _at_most (List.map (fun y -> (x, y)) rest @ acc) rest
-    in
-    List.iter
-      (fun (a, b) -> add_clause s [ negate a; negate b ])
-      (_at_most [] l)
+  module CMD = Cmd_encoding.Make (struct
+    type lit = Minisat.lit
 
-  (* ++++++++++++++++++++ Commander variable encoding ++++++++++++++++++++ *)
-  module CMD = struct
-    type group = lit list
+    type var = Minisat.var
 
-    type cmd_tree = Leaf of group | Node of (lit * cmd_tree) list
+    type solver = t
 
-    (* Parameters t and g are used for configure the commander-variable
-       encoding *)
-    type params = { t : int; g : int }
+    let add_clause = add_clause
 
-    let defaults = { t = 6; g = 3 }
+    let add_clause_binary = add_clause_binary
 
-    (* Return a list of groups of size at most g + 1. If [0;1;2] [3] then
-       [0;1] [2;3] to avoid singletons. Also if [0;1] [2] then [0;1;2] *)
-    let group l n g =
-      assert (g > 1);
-      assert (n >= g);
-      if List.length l <= n then None
-      else
-        let x, i, res =
-          List.fold_left
-            (fun (group, i, res) x ->
-              if i >= g then ([ x ], 1, group :: res)
-              else (x :: group, i + 1, res))
-            ([], 0, []) l
-        in
-        if i = 1 then
-          if g > 2 then
-            match res with
-            | (v :: vs) :: res -> Some ((x @ [ v ]) :: vs :: res)
-            | _ -> assert false
-          else
-            match res with
-            | v :: res -> Some ((x @ v) :: res)
-            | _ -> assert false
-        else Some (x :: res)
+    let negate = negate
 
-    (* Build a tree of commander variables. Input is a tree, output split the
-       root and add a level of variables. *)
-    let cmd_init l p s =
-      let rec _cmd_init n g t =
-        match t with
-        | Node cmd_l -> (
-            match group cmd_l n g with
-            | Some cmd_l' ->
-                Node
-                  (List.fold_left
-                     (fun acc g -> (positive_lit (new_var s), Node g) :: acc)
-                     [] cmd_l')
-                |> _cmd_init n g
-            (* Do not add an additional level of commander variables *)
-            | None -> t )
-        | Leaf vars -> (
-            match group vars n g with
-            | Some cmd_l ->
-                Node
-                  (List.fold_left
-                     (fun acc g -> (positive_lit (new_var s), Leaf g) :: acc)
-                     [] cmd_l)
-                |> _cmd_init n g
-            (* Do not add an additional level of commander variables *)
-            | None -> t )
-      in
-      _cmd_init p.t p.g (Leaf l)
+    let new_var = new_var
 
-    (* Scan the tree and add constraints:
-     *  1. at most one TRUE in every group
-     *  2. if commander variable is TRUE then at least one TRUE in its group
-     *  3. if commander variable is FALSE then no TRUE in its group 4. exactly
-     *     one commander variable is true. *)
-
-    (* [X0, X1, X2] -> [(!X0 or !X1), (!X0 or !X2), (!X1 or !X2)] *)
-    let rec add_cmd_c1 s = function
-      | Leaf g -> add_at_most_naive s g
-      | Node cmd_g ->
-          let cmd_vars, sub = List.split cmd_g in
-          add_at_most_naive s cmd_vars;
-          List.iter (fun t -> add_cmd_c1 s t) sub
-
-    (* (C, [X0, X1, X2]) -> [!C or X0 or X1 or X2] *)
-    let add_cmd_c2 s t =
-      let rec aux = function
-        | Leaf g -> g
-        | Node cmd_g ->
-            List.iter
-              (fun (cmd_v, sub) -> add_clause s (negate cmd_v :: aux sub))
-              cmd_g;
-            fst (List.split cmd_g)
-      in
-      aux t |> ignore
-
-    (* (C, [X0, X1, X2]) -> [(C or !X0), (C or !X1), (C or !X2)] *)
-    let add_cmd_c3 s t =
-      let rec aux = function
-        | Leaf g -> g
-        | Node cmd_g ->
-            List.iter
-              (fun (cmd_v, sub) ->
-                aux sub
-                |> List.iter (fun l -> add_clause s [ cmd_v; negate l ]))
-              cmd_g;
-            fst (List.split cmd_g)
-      in
-      aux t |> ignore
-
-    let add_at_least_cmd s = function
-      | Leaf g -> add_clause s g
-      | Node cmd_g -> add_clause s (fst (List.split cmd_g))
-  end
+    let positive_lit = positive_lit
+  end)
 
   (* Only base case implemented. *)
   let add_at_most s lits k =
@@ -260,33 +182,55 @@ end
 
 (* Wrapper for the Minicard module *)
 module MC_W : E = struct
-  type t = Minicard.solver
+  type t = Minicard.t
 
   type var = Minicard.var
 
   type lit = Minicard.lit
 
-  let create () = Minicard.(new solver)
+  let create () =
+    Minicard.(
+      let s = create () in
+      (* According to the authors of
+         https://sun.iwu.edu/~mliffito/publications/sat12_liffiton_minicard_poster.pdf,
+         disabling phase-saving corrects much of the poor variable ordering. *)
+      set_phase_saving s 0;
+      set_detect_clause s true;
+      s)
 
-  let set_verbosity s verb = s#set_verbosity verb
+  let set_verbosity = Minicard.set_verbosity
 
-  let add_clause s lits = s#add_clause lits
+  let add_clause = Minicard.add_clause
 
-  let new_var s = s#new_var
+  let add_clause_empty = Minicard.add_clause_empty
 
-  let simplify s = s#simplify
+  let add_clause_unit = Minicard.add_clause_unit
+
+  let add_clause_binary = Minicard.add_clause_binary
+
+  let add_clause_ternary = Minicard.add_clause_ternary
+
+  let add_clause_quaternary = Minicard.add_clause_quaternary
+
+  let new_var = Minicard.new_var
+
+  let simplify = Minicard.simplify
 
   let solve s =
-    match s#solve with Minicard.SAT -> SAT | Minicard.UNSAT -> UNSAT
+    match Minicard.solve s with
+    | Minicard.SAT -> SAT
+    | Minicard.UNSAT -> UNSAT
+
+  let solve_all s vars = Minicard.get_models ~vars s
 
   let value_of s v =
-    match s#value_of v with
+    match Minicard.value_of s v with
     | Minicard.False -> False
     | Minicard.True -> True
     | Minicard.Unknown -> Unknown
 
   let get_stats s =
-    let x = s#get_stats in
+    let x = Minicard.get_stats s in
     {
       v = Minicard.(x.v);
       c = Minicard.(x.c);
@@ -302,16 +246,383 @@ module MC_W : E = struct
 
   let add_at_most s lits k =
     assert (k >= 0);
-    s#add_at_most lits k
+    Minicard.add_at_most s lits k
 
   let add_at_least s lits k =
     assert (k >= 0);
-    s#add_at_least lits k
+    Minicard.add_at_least s lits k
 
   let add_exactly s lits k =
     add_at_most s lits k;
     add_at_least s lits k
 end
+
+#ifdef BIG_ALLSOLVERS
+(* Wrapper for the Kissat module *)
+module KS_W : E = struct
+  type var = Kissat.var
+
+  type lit = Kissat.lit
+
+  type w =
+    | Fresh of Kissat.t (* solve() has not been invoked yet *)
+    | Old of Kissat.t
+
+  (* solve() has been already invoked *)
+  and t = {
+    mutable solver : w;
+    mutable vars : int;
+    mutable clauses : lit list list;
+  }
+
+  let create () =
+    { solver = Fresh (Kissat.create ()); vars = 0; clauses = [] }
+
+  let set_verbosity _ _ = () (* Not implemented *)
+
+  let re_init_solver s =
+    match s.solver with
+    | Old _ ->
+        let _s = Kissat.create () in
+        List.iter (fun c -> Kissat.add_clause _s c) s.clauses;
+        (* optimise with proper function *)
+        s.solver <- Fresh _s;
+        _s
+    | Fresh _s -> _s
+
+  let add_clause s lits =
+    Kissat.add_clause (re_init_solver s) lits;
+    s.clauses <- lits :: s.clauses
+
+  let add_clause_empty s = Kissat.add_clause_empty (re_init_solver s)
+
+  let add_clause_unit s l =
+    Kissat.add_clause_unit (re_init_solver s) l;
+    s.clauses <- [ l ] :: s.clauses
+
+  let add_clause_binary s l0 l1 =
+    Kissat.add_clause_binary (re_init_solver s) l0 l1;
+    s.clauses <- [ l0; l1 ] :: s.clauses
+
+  let add_clause_ternary s l0 l1 l2 =
+    Kissat.add_clause_ternary (re_init_solver s) l0 l1 l2;
+    s.clauses <- [ l0; l1; l2 ] :: s.clauses
+
+  let add_clause_quaternary s l0 l1 l2 l3 =
+    Kissat.add_clause_quaternary (re_init_solver s) l0 l1 l2 l3;
+    s.clauses <- [ l0; l1; l2; l3 ] :: s.clauses
+
+  let new_var s =
+    s.vars <- s.vars + 1;
+    Kissat.var_of_int s.vars
+
+  let simplify _ = ()
+
+  (* Kissat does not support incremental solving *)
+  let solve s =
+    let _s = re_init_solver s in
+    s.solver <- Old _s;
+    Kissat.solve _s |> function
+    | Ok Kissat.SAT -> SAT
+    | Ok Kissat.UNSAT -> UNSAT
+    | Error _ -> failwith "Kissat internal error"
+
+  let value_of s v =
+    match s.solver with
+    | Fresh _s | Old _s -> (
+        match Kissat.value_of _s v with
+        | Kissat.False -> False
+        | Kissat.True -> True
+        | Kissat.Unknown -> Unknown)
+
+  let positive_lit = Kissat.pos_lit
+
+  let negative_lit = Kissat.neg_lit
+
+  let negate = Kissat.negate
+
+  let solve_all s vars =
+    let rec build_solution s i res =
+      if i <= 0 then res
+      else
+        let var_i = Kissat.var_of_int i in
+        match value_of s var_i with
+        | True -> build_solution s (i - 1) (var_i :: res)
+        | False | Unknown -> build_solution s (i - 1) res
+    and blocking_clause =
+      List.fold_left
+        (fun res v ->
+          match value_of s v with
+          | True -> negative_lit v :: res
+          | False -> positive_lit v :: res
+          | Unknown -> assert false)
+        []
+    in
+    let rec solve_loop res =
+      match solve s with
+      | SAT ->
+          let solution = build_solution s s.vars [] in
+          blocking_clause vars |> add_clause s;
+          solve_loop (solution :: res)
+      | UNSAT -> res
+    in
+    solve_loop []
+
+  let get_stats s =
+    {
+      v = s.vars;
+      c = List.length s.clauses;
+      mem = nan;
+      (* Not supported *)
+      cpu = nan (* Not supported *);
+    }
+
+  module CMD = Cmd_encoding.Make (struct
+    type lit = Kissat.lit
+
+    type var = Kissat.var
+
+    type solver = t
+
+    let add_clause = add_clause
+
+    let add_clause_binary = add_clause_binary
+
+    let negate = negate
+
+    let new_var = new_var
+
+    let positive_lit = positive_lit
+  end)
+
+  (* Only base case implemented. *)
+  let add_at_most s lits k =
+    assert (k = 1);
+    CMD.(
+      cmd_init lits defaults s |> fun t ->
+      add_cmd_c1 s t;
+      add_cmd_c2 s t;
+      add_cmd_c3 s t)
+
+  (* Only base case implemented. *)
+  let add_at_least s lits k =
+    assert (k = 1);
+    CMD.(cmd_init lits defaults s |> add_at_least_cmd s)
+
+  (* Only base case implemented. *)
+  let add_exactly s lits k =
+    assert (k = 1);
+    CMD.(
+      cmd_init lits defaults s |> fun t ->
+      add_cmd_c1 s t;
+      add_cmd_c2 s t;
+      add_cmd_c3 s t;
+      add_at_least_cmd s t)
+end
+
+(* Wrapper for the Maple module *)
+module MP_W : E = struct
+  type t = Maple.t
+
+  type var = Maple.var
+
+  type lit = Maple.lit
+
+  let create = Maple.create
+
+  let set_verbosity = Maple.set_verbosity
+
+  let add_clause = Maple.add_clause
+
+  let add_clause_empty = Maple.add_clause_empty
+
+  let add_clause_unit = Maple.add_clause_unit
+
+  let add_clause_binary = Maple.add_clause_binary
+
+  let add_clause_ternary = Maple.add_clause_ternary
+
+  let add_clause_quaternary = Maple.add_clause_quaternary
+
+  let new_var = Maple.new_var
+
+  let simplify = Maple.simplify
+
+  let solve s =
+    match Maple.solve s with Maple.SAT -> SAT | Maple.UNSAT -> UNSAT
+
+  let solve_all s vars = Maple.get_models ~vars s
+
+  let value_of s v =
+    match Maple.value_of s v with
+    | Maple.False -> False
+    | Maple.True -> True
+    | Maple.Unknown -> Unknown
+
+  let get_stats s =
+    let x = Maple.get_stats s in
+    {
+      v = Maple.(x.v);
+      c = Maple.(x.c);
+      mem = Maple.(x.mem);
+      cpu = Maple.(x.cpu);
+    }
+
+  let positive_lit = Maple.pos_lit
+
+  let negative_lit = Maple.neg_lit
+
+  let negate = Maple.negate
+
+  module CMD = Cmd_encoding.Make (struct
+    type lit = Maple.lit
+
+    type var = Maple.var
+
+    type solver = t
+
+    let add_clause = add_clause
+
+    let add_clause_binary = add_clause_binary
+
+    let negate = negate
+
+    let new_var = new_var
+
+    let positive_lit = positive_lit
+  end)
+
+  (* Only base case implemented. *)
+  let add_at_most s lits k =
+    assert (k = 1);
+    CMD.(
+      cmd_init lits defaults s |> fun t ->
+      add_cmd_c1 s t;
+      add_cmd_c2 s t;
+      add_cmd_c3 s t)
+
+  (* Only base case implemented. *)
+  let add_at_least s lits k =
+    assert (k = 1);
+    CMD.(cmd_init lits defaults s |> add_at_least_cmd s)
+
+  (* Only base case implemented. *)
+  let add_exactly s lits k =
+    assert (k = 1);
+    CMD.(
+      cmd_init lits defaults s |> fun t ->
+      add_cmd_c1 s t;
+      add_cmd_c2 s t;
+      add_cmd_c3 s t;
+      add_at_least_cmd s t)
+end
+
+(* Wrapper for the Cadical module *)
+module CD_W : E = struct
+  type var = Cadical.var
+
+  type lit = Cadical.lit
+
+  type t = { solver : Cadical.t; mutable vars : int }
+
+  let create () = { solver = Cadical.create (); vars = 0 }
+
+  let set_verbosity _ _ = () (* Not implemented *)
+
+  let add_clause s lits = Cadical.add_clause s.solver lits
+
+  let add_clause_empty s = Cadical.add_clause_empty s.solver
+
+  let add_clause_unit s l = Cadical.add_clause_unit s.solver l
+
+  let add_clause_binary s l0 l1 = Cadical.add_clause_binary s.solver l0 l1
+
+  let add_clause_ternary s l0 l1 l2 =
+    Cadical.add_clause_ternary s.solver l0 l1 l2
+
+  let add_clause_quaternary s l0 l1 l2 l3 =
+    Cadical.add_clause_quaternary s.solver l0 l1 l2 l3
+
+  let new_var s =
+    s.vars <- s.vars + 1;
+    Cadical.var_of_int s.vars
+
+  let simplify s = Cadical.simplify s.solver
+
+  let solve s =
+    match Cadical.solve s.solver with
+    | Ok Cadical.SAT -> SAT
+    | Ok Cadical.UNSAT -> UNSAT
+    | Error _ -> failwith "CaDiCaL internal error"
+
+  let value_of s v =
+    match Cadical.value_of s.solver v with
+    | Cadical.False -> False
+    | Cadical.True -> True
+    | Cadical.Unknown -> Unknown
+
+  let positive_lit = Cadical.pos_lit
+
+  let negative_lit = Cadical.neg_lit
+
+  let negate = Cadical.negate
+
+  let solve_all s vars = Cadical.get_models ~vars s.solver
+
+  let get_stats s =
+    {
+      v = s.vars;
+      c =
+        Int64.add (Cadical.irredundant s.solver) (Cadical.redundant s.solver)
+        |> Int64.to_int;
+      mem = nan;
+      (* Not supported *)
+      cpu = nan (* Not supported *);
+    }
+
+  module CMD = Cmd_encoding.Make (struct
+    type lit = Cadical.lit
+
+    type var = Cadical.var
+
+    type solver = t
+
+    let add_clause = add_clause
+
+    let add_clause_binary = add_clause_binary
+
+    let negate = negate
+
+    let new_var = new_var
+
+    let positive_lit = positive_lit
+  end)
+
+  (* Only base case implemented. *)
+  let add_at_most s lits k =
+    assert (k = 1);
+    CMD.(
+      cmd_init lits defaults s |> fun t ->
+      add_cmd_c1 s t;
+      add_cmd_c2 s t;
+      add_cmd_c3 s t)
+
+  (* Only base case implemented. *)
+  let add_at_least s lits k =
+    assert (k = 1);
+    CMD.(cmd_init lits defaults s |> add_at_least_cmd s)
+
+  (* Only base case implemented. *)
+  let add_exactly s lits k =
+    assert (k = 1);
+    CMD.(
+      cmd_init lits defaults s |> fun t ->
+      add_cmd_c1 s t;
+      add_cmd_c2 s t;
+      add_cmd_c3 s t;
+      add_at_least_cmd s t)
+end
+#endif
 
 module type S = sig
   include ST
@@ -349,94 +660,104 @@ module Make (ST : ST) (E : E) : S = struct
 
   let new_var_vector s n =
     assert (n >= 0);
-    Base.list_n [] n (fun _ -> new_var s) |> Array.of_list
+    Array.init n (fun _ -> new_var s)
 
   let new_var_matrix s m n =
     assert (m >= 0);
     assert (n >= 0);
-    Base.list_n [] m (fun _ -> new_var_vector s n) |> Array.of_list
+    Array.init m (fun _ -> new_var_vector s n)
 
   let add_clauses s = List.iter (fun c -> add_clause s c)
 
   (* Add x => (C && C && ...) *)
   let add_implication s x = List.iter (fun c -> add_clause s (negate x :: c))
+  (* can be optimised ifc'length is < 3*)
 
   (* Add x <=> (C && C && ...) *)
   let add_iff s x clauses =
-    List.flatten clauses |> List.iter (fun l -> add_clause s [ x; negate l ]);
+    List.iter (List.iter (fun l -> add_clause_binary s x (negate l))) clauses;
     add_implication s x clauses
 
   (* Add (a && b) || (c && d) || ... via tseitin transformation *)
   (* Return auxiliary vars? *)
   let add_conj_pairs s = function
     | [] -> ()
-    | [ (x, y) ] -> add_clauses s [ [ x ]; [ y ] ]
+    | [ (x, y) ] ->
+        add_clause_unit s x;
+        add_clause_unit s y
     | [ (x, y); (w, z) ] ->
-        add_clauses s [ [ x; w ]; [ x; z ]; [ y; w ]; [ y; z ] ]
+        add_clause_binary s x w;
+        add_clause_binary s x z;
+        add_clause_binary s y w;
+        add_clause_binary s y z
     | [ (x, y); (w, z); (h, k) ] ->
         let a0, a1, a2 = (new_var s, new_var s, new_var s) in
-        add_clauses s
-          [
-            [ positive_lit a0; positive_lit a1; positive_lit a2 ];
-            [ negative_lit a0; x ];
-            [ negative_lit a0; y ];
-            [ negative_lit a1; w ];
-            [ negative_lit a1; z ];
-            [ negative_lit a2; h ];
-            [ negative_lit a2; k ];
-          ]
+        add_clause_ternary s (positive_lit a0) (positive_lit a1)
+          (positive_lit a2);
+        add_clause_binary s (negative_lit a0) x;
+        add_clause_binary s (negative_lit a0) y;
+        add_clause_binary s (negative_lit a1) w;
+        add_clause_binary s (negative_lit a1) z;
+        add_clause_binary s (negative_lit a2) h;
+        add_clause_binary s (negative_lit a2) k
     | [ (x, y); (w, z); (h, k); (u, v) ] ->
         let a0, a1, a2, a3 = (new_var s, new_var s, new_var s, new_var s) in
-        add_clauses s
-          [
-            [
-              positive_lit a0;
-              positive_lit a1;
-              positive_lit a2;
-              positive_lit a3;
-            ];
-            [ negative_lit a0; x ];
-            [ negative_lit a0; y ];
-            [ negative_lit a1; w ];
-            [ negative_lit a1; z ];
-            [ negative_lit a2; h ];
-            [ negative_lit a2; k ];
-            [ negative_lit a3; u ];
-            [ negative_lit a3; v ];
-          ]
+        add_clause_quaternary s (positive_lit a0) (positive_lit a1)
+          (positive_lit a2) (positive_lit a3);
+        add_clause_binary s (negative_lit a0) x;
+        add_clause_binary s (negative_lit a0) y;
+        add_clause_binary s (negative_lit a1) w;
+        add_clause_binary s (negative_lit a1) z;
+        add_clause_binary s (negative_lit a2) h;
+        add_clause_binary s (negative_lit a2) k;
+        add_clause_binary s (negative_lit a3) u;
+        add_clause_binary s (negative_lit a3) v
     | l ->
-        let a, clauses =
-          List.fold_left
-            (fun (acc_a, acc) (x, y) ->
-              let a = new_var s in
-              ( positive_lit a :: acc_a,
-                [ negative_lit a; x ] :: [ negative_lit a; y ] :: acc ))
-            ([], []) l
-        in
-        add_clauses s (a :: clauses)
+        List.fold_left
+          (fun acc (x, y) ->
+            let a = new_var s in
+            add_clause_binary s (negative_lit a) x;
+            add_clause_binary s (negative_lit a) y;
+            positive_lit a :: acc)
+          [] l
+        |> add_clause s
 
   (* One true per row *)
   let add_fun s m =
-    Base.list_of_rows m
-    |> List.iter (fun c -> add_exactly s (List.map positive_lit c) 1)
+    Array.iter
+      (fun c ->
+        add_exactly s
+          (Array.fold_left (fun acc v -> positive_lit v :: acc) [] c)
+          1)
+      m
 
   (* 1. One true per row
    * 2. At most one true per column *)
   let add_injection s m =
     add_fun s m;
-    Base.list_of_cols m
-    |> List.iter (fun c -> add_at_most s (List.map positive_lit c) 1)
+    let cols_m = if Array.length m > 0 then Array.length m.(0) - 1 else -1 in
+    for j = 0 to cols_m do
+      add_at_most s
+        (Base.fold_n [] (Array.length m) (fun i acc ->
+             positive_lit m.(i).(j) :: acc))
+        1
+    done
 
   (* 1. One true per row
    * 2. One true per column *)
   let add_bijection s m =
     assert (Base.is_square_matrix m);
     add_fun s m;
-    Base.list_of_cols m
-    |> List.iter (fun c -> add_exactly s (List.map positive_lit c) 1)
+    let cols_m = if Array.length m > 0 then Array.length m.(0) - 1 else -1 in
+    for j = 0 to cols_m do
+      add_exactly s
+        (Base.fold_n [] (Array.length m) (fun i acc ->
+             positive_lit m.(i).(j) :: acc))
+        1
+    done
 
   let ban s vars =
-    List.map
+    List.rev_map
       (fun v ->
         match value_of s v with
         | True -> negative_lit v
@@ -447,21 +768,21 @@ module Make (ST : ST) (E : E) : S = struct
 
   (* Generate an iso from a matrix of assignments *)
   let get_iso s m =
-    Base.fold_matrix m
+    Base.fold_matrix
       (fun iso i j x ->
         match value_of s x with
         | True -> Iso.add i j iso
         | False | Unknown -> iso)
-      Iso.empty
+      m Iso.empty
 
   (* Generate a function from a matrix of assignments *)
   let get_fun s m =
-    Base.fold_matrix m
+    Base.fold_matrix
       (fun f i j x ->
         match value_of s x with
         | True -> Fun.add i j f
         | False | Unknown -> f)
-      Fun.empty
+      m Fun.empty
 end
 
 (* Instance of MiniSat solver *)
@@ -473,7 +794,7 @@ module MS =
       let string_of_solver_t = "MiniSAT"
     end)
     ((
-    MS_W : E ))
+    MS_W : E))
 
 (*Instance of MiniCARD solver *)
 module MC =
@@ -484,7 +805,42 @@ module MC =
       let string_of_solver_t = "MiniCARD"
     end)
     ((
-    MC_W : E ))
+    MC_W : E))
+
+#ifdef BIG_ALLSOLVERS
+(*Instance of Kissat solver *)
+module KS =
+  Make
+    (struct
+      let solver_type = KSAT
+
+      let string_of_solver_t = "Kissat"
+    end)
+    ((
+    KS_W : E))
+
+(* Instance of MapleLCMDiscChronoBT-DL-v3 solver *)
+module MP =
+  Make
+    (struct
+      let solver_type = MAPLE
+
+      let string_of_solver_t = "MapleLCMDiscChronoBT-DL-v3"
+    end)
+    ((
+    MP_W : E))
+
+(*Instance of CaDiCaL solver *)
+module CD =
+  Make
+    (struct
+      let solver_type = CADICAL
+
+      let string_of_solver_t = "CaDiCaL"
+    end)
+    ((
+    CD_W : E))
+#endif
 
 (* The type of a bigraph matching engine *)
 module type M = sig
@@ -500,14 +856,30 @@ module type M = sig
 
   val auto : Big.t -> (Iso.t * Iso.t) list
 
-  val occurrence_memo :
-    target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
-
   val occurrences : target:Big.t -> pattern:Big.t -> occ list
+
+  val occurrences_raw : target:Big.t -> pattern:Big.t -> occ list
 
   val equal : Big.t -> Big.t -> bool
 
-  val equal_key : Big.t -> Big.t -> bool
+  (* Memoised interface *)
+  module Memo : sig
+    val auto : Big.t -> Sparse.t -> (Iso.t * Iso.t) list
+
+    val occurs : target:Big.t -> pattern:Big.t -> Sparse.t -> bool
+
+    val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
+
+    val occurrences :
+      target:Big.t ->
+      pattern:Big.t ->
+      Sparse.t ->
+      (Iso.t * Iso.t) list ->
+      occ list
+
+    val occurrences_raw :
+      target:Big.t -> pattern:Big.t -> Sparse.t -> occ list
+  end
 end
 
 (* Bigraph mathing engine based on solver S *)
@@ -535,18 +907,18 @@ module Make_SAT (S : S) : M = struct
   let _print_dump solver vars =
     let aux s m descr =
       descr ^ "\n"
-      ^ ( Array.map
-            (fun row ->
-              Array.map
-                (fun x ->
-                  match S.value_of s x with
-                  | True -> "t"
-                  | False -> "f"
-                  | Unknown -> "-")
-                row
-              |> Array.to_list |> String.concat "")
-            m
-        |> Array.to_list |> String.concat "\n" )
+      ^ (Array.map
+           (fun row ->
+             Array.map
+               (fun x ->
+                 match S.value_of s x with
+                 | True -> "t"
+                 | False -> "f"
+                 | Unknown -> "-")
+               row
+             |> Array.to_list |> String.concat "")
+           m
+        |> Array.to_list |> String.concat "\n")
       |> print_endline
     in
     let stats = S.get_stats solver in
@@ -567,7 +939,7 @@ module Make_SAT (S : S) : M = struct
     IntSet.iter
       (fun j ->
         Array.iteri
-          (fun i _ -> S.add_clause solver [ S.negative_lit m.(i).(j) ])
+          (fun i _ -> S.add_clause_unit solver (S.negative_lit m.(i).(j)))
           m)
       unmatch_js
 
@@ -616,8 +988,8 @@ module Make_SAT (S : S) : M = struct
     (* true if the degrees are compatible *)
     let compat_deg t p =
       match p with
-      | V d -> ( match t with V d' -> d = d' | S _ -> false )
-      | S d -> ( match t with V d' -> d' >= d | S d' -> d' >= d )
+      | V d -> ( match t with V d' -> d = d' | S _ -> false)
+      | S d -> ( match t with V d' -> d' >= d | S d' -> d' >= d)
 
     (* Match nodes in compatible DAG edges *)
     let match_cmp ~target:t ~pattern:p ~n_t ~n_p cmp s m =
@@ -639,7 +1011,7 @@ module Make_SAT (S : S) : M = struct
               (* No compatible edges found, break out from fold *)
               raise_notrace NOT_TOTAL
           | t_edges ->
-              List.map
+              List.rev_map
                 (fun (i', j') ->
                   (S.positive_lit m.(i).(i'), S.positive_lit m.(j).(j')))
                 t_edges
@@ -671,7 +1043,7 @@ module Make_SAT (S : S) : M = struct
                 (fun j acc -> S.positive_lit m.(i).(j) :: acc)
                 compat_t []
               |> S.add_clause s;
-              IntSet.union acc_c compat_t ))
+              IntSet.union acc_c compat_t))
           l_p acc
       in
       aux (leaves p) (leaves t) IntSet.empty |> aux (orphans p) (orphans t)
@@ -717,8 +1089,9 @@ module Make_SAT (S : S) : M = struct
             (fun i ->
               IntSet.iter
                 (fun j ->
-                  S.add_clause s
-                    [ S.negative_lit m.(i).(i'); S.negative_lit m.(j).(j') ])
+                  S.add_clause_binary s
+                    (S.negative_lit m.(i).(i'))
+                    (S.negative_lit m.(j).(j')))
                 n_r')
             n_s')
         t.nn
@@ -738,12 +1111,10 @@ module Make_SAT (S : S) : M = struct
           let prn_c = IntSet.inter v_p' (Sparse.prn t.nn c) in
           (* Construct a candidate set of sites *)
           let candidate =
-            IntSet.fold
-              (fun s acc ->
+            Base.fold_n IntSet.empty p.s (fun s acc ->
                 let prn_s = IntSet.apply iso (Sparse.prn p.ns s) in
                 if IntSet.subset prn_s prn_c then IntSet.union prn_s acc
                 else acc)
-              (IntSet.of_int p.s) IntSet.empty
           in
           (* Equality test *)
           IntSet.equal candidate prn_c)
@@ -754,12 +1125,10 @@ module Make_SAT (S : S) : M = struct
           let prn_s = IntSet.inter v_p' (Sparse.prn t.ns s) in
           (* Construct a candidate set of sites *)
           let candidate =
-            IntSet.fold
-              (fun s acc ->
+            Base.fold_n IntSet.empty p.s (fun s acc ->
                 let prn_s' = IntSet.apply iso (Sparse.prn p.ns s) in
                 if IntSet.subset prn_s' prn_s then IntSet.union prn_s' acc
                 else acc)
-              (IntSet.of_int p.s) IntSet.empty
           in
           (* Equality test *)
           IntSet.equal candidate prn_s)
@@ -787,12 +1156,10 @@ module Make_SAT (S : S) : M = struct
           let chl_p = IntSet.inter v_p' (Sparse.chl t.nn x) in
           (* Construct a candidate set of regions *)
           let candidate =
-            IntSet.fold
-              (fun r acc ->
+            Base.fold_n IntSet.empty p.r (fun r acc ->
                 let chl_r = IntSet.apply iso (Sparse.chl p.rn r) in
                 if IntSet.subset chl_r chl_p then IntSet.union chl_r acc
                 else acc)
-              (IntSet.of_int p.r) IntSet.empty
           in
           (* Equality test *)
           IntSet.equal candidate chl_p)
@@ -803,12 +1170,10 @@ module Make_SAT (S : S) : M = struct
           let chl_r = IntSet.inter v_p' (Sparse.chl t.rn x) in
           (* Construct a candidate set of regions *)
           let candidate =
-            IntSet.fold
-              (fun r acc ->
+            Base.fold_n IntSet.empty p.r (fun r acc ->
                 let chl_r' = IntSet.apply iso (Sparse.chl p.rn r) in
                 if IntSet.subset chl_r' chl_r then IntSet.union chl_r' acc
                 else acc)
-              (IntSet.of_int p.r) IntSet.empty
           in
           (* Equality test *)
           IntSet.equal candidate chl_r)
@@ -845,7 +1210,7 @@ module Make_SAT (S : S) : M = struct
 
     (* Check if iso i : p -> t is valid *)
     let check_match ~target:t ~pattern:p t_trans iso =
-      let v_p' = IntSet.of_list (Iso.codom iso) in
+      let v_p' = IntSet.iso_codom iso in
       let c_set =
         IntSet.fold
           (fun j acc ->
@@ -859,17 +1224,6 @@ module Make_SAT (S : S) : M = struct
 
     (* ++++++++++++++++++++++ Equality functions ++++++++++++++++++++++ *)
 
-    let deg_regions p =
-      IntSet.fold
-        (fun r acc -> IntSet.cardinal (Sparse.chl p.rn r) :: acc)
-        (IntSet.of_int p.r) []
-
-    let deg_sites p =
-      IntSet.fold
-        (fun s acc -> IntSet.cardinal (Sparse.prn p.ns s) :: acc)
-        (IntSet.of_int p.s) []
-
-    (* match_list_eq *)
     let add_c4_eq a b n_a n_b s m =
       ignore (match_cmp ~target:b ~pattern:a ~n_t:n_b ~n_p:n_a eq s m)
 
@@ -888,7 +1242,7 @@ module Make_SAT (S : S) : M = struct
           |> S.add_clause s)
         a.rn
 
-    (*Dual*)
+    (* Dual *)
     let add_nodes_sites a b n_a n_b solver m =
       Sparse.iter
         (fun i s ->
@@ -909,8 +1263,7 @@ module Make_SAT (S : S) : M = struct
   module L = struct
     open Link
 
-    let comp_multi (c, n) (c', n') =
-      match Ctrl.compare c c' with 0 -> Base.int_compare n n' | x -> x
+    let comp_multi = Base.pair_compare Ctrl.compare Base.int_compare
 
     let ports_type p n =
       Ports.fold
@@ -938,7 +1291,27 @@ module Make_SAT (S : S) : M = struct
 
     (* Two edges are compatible if they have the same number of ports with
        equal control. *)
-    let compat_edges e_p e_t n_t n_p = equal_types (e_p.p, n_p) (e_t.p, n_t)
+    let compat_edges ~e_t ~e_p ~n_t ~n_p =
+      equal_types (e_p.p, n_p) (e_t.p, n_t)
+
+    (* Two link graphs are iso iff their edge types sequences are the same *)
+    let iso_edges ~a ~b ~n_a ~n_b =
+      let link_seq l n =
+        Link.Lg.fold (fun e acc -> (e.i, e.o, ports_type e.p n) :: acc) l []
+        |> List.fast_sort (fun (i, o, typ) (i', o', typ') ->
+               Base.pair_compare
+                 (Base.pair_compare Face.compare Face.compare)
+                 compare
+                 ((i, o), typ)
+                 ((i', o'), typ'))
+      in
+      Base.list_equal
+        (fun (i, o, typ) (i', o', typ') ->
+          Face.equal i i' && Face.equal o o'
+          && Base.list_equal
+               (fun (c, n) (c', n') -> Ctrl.equal c c' && n = n')
+               typ typ')
+        (link_seq a n_a) (link_seq b n_b)
 
     (* Closed edges in p are matched to closed edges in t. Controls are
        checked to exclude incompatible pairs. Return blocking pairs and
@@ -950,7 +1323,7 @@ module Make_SAT (S : S) : M = struct
             let clause, js, b, _ =
               Lg.fold
                 (fun e_t (acc, js, b, j) ->
-                  if compat_edges e_p e_t n_t n_p then
+                  if compat_edges ~e_t ~e_p ~n_t ~n_p then
                     ((i, j) :: acc, j :: js, b, j + 1)
                   else (acc, js, (i, j) :: b, j + 1))
                 target ([], [], [], 0)
@@ -970,10 +1343,13 @@ module Make_SAT (S : S) : M = struct
       let clauses, b_cols, b_pairs =
         match_edges ~target ~pattern ~n_t ~n_p
       in
-      List.map (List.map (fun (i, j) -> S.positive_lit w.(i).(j))) clauses
+      List.rev_map
+        (List.rev_map (fun (i, j) -> S.positive_lit w.(i).(j)))
+        clauses
       |> S.add_clauses s;
-      List.map (fun (i, j) -> [ S.negative_lit w.(i).(j) ]) b_pairs
-      |> S.add_clauses s;
+      List.iter
+        (fun (i, j) -> S.add_clause_unit s (S.negative_lit w.(i).(j)))
+        b_pairs;
       add_c11 b_cols s w;
       clauses
 
@@ -983,16 +1359,13 @@ module Make_SAT (S : S) : M = struct
         (fun i acc ->
           let ar_i = Base.safe @@ Ports.arity a i
           and c_i = Base.safe @@ Nodes.get_ctrl i n_a in
-          let pairs =
-            IntSet.filter
+          ( IntSet.filter
               (fun j ->
                 ar_i = Base.safe @@ Ports.arity b j
                 && Ctrl.equal c_i (Base.safe @@ Nodes.get_ctrl j n_b))
               i_b
-            |> IntSet.elements
-            |> List.map (fun j -> (i, j))
-          in
-          pairs :: acc)
+          |> fun s -> IntSet.fold (fun j acc -> (i, j) :: acc) s [] )
+          |> fun x -> x :: acc)
         i_a []
 
     (* Nodes of matched edges are isomorphic. Indexes in clauses are for
@@ -1004,12 +1377,12 @@ module Make_SAT (S : S) : M = struct
         Lg.elements pattern |> List.map (fun e -> e.p) |> Array.of_list
       in
       List.iter
-        (fun (e_i, e_j) ->
-          compat_list a_p.(e_i) a_t.(e_j) n_p n_t
-          |> (fun c ->
-               List.map (List.map (fun (i, j) -> S.positive_lit v.(i).(j))) c)
-          |> S.add_implication solver (S.positive_lit w.(e_i).(e_j)))
-        (List.flatten clauses)
+        (List.iter (fun (e_i, e_j) ->
+             compat_list a_p.(e_i) a_t.(e_j) n_p n_t
+             |> List.rev_map
+                  (List.rev_map (fun (i, j) -> S.positive_lit v.(i).(j)))
+             |> S.add_implication solver (S.positive_lit w.(e_i).(e_j))))
+        clauses
 
     (* Is p sub-hyperedge of t? *)
     let sub_edge p t n_t n_p =
@@ -1134,7 +1507,7 @@ module Make_SAT (S : S) : M = struct
               (fun e_t (j, acc) ->
                 if sub_edge e_p.p e_t.p n_t n_p then (
                   Base.H_int.add f_e j i;
-                  (j + 1, IntSet.add j acc) )
+                  (j + 1, IntSet.add j acc))
                 else (j + 1, acc))
               non_empty_t (0, IntSet.empty)
           in
@@ -1143,21 +1516,22 @@ module Make_SAT (S : S) : M = struct
           else (
             (* Blockig pairs *)
             IntSet.iter
-              (fun j -> S.add_clause solver [ S.negative_lit w.(i).(j) ])
+              (fun j -> S.add_clause_unit solver (S.negative_lit w.(i).(j)))
               (IntSet.diff c_s compat_t);
             (* Generate possible node matches for every edge assignment. *)
             List.iter
               (fun ((l0, l1), r) ->
-                List.map
-                  (List.map (fun (a, b) -> S.positive_lit v.(a).(b)))
+                List.rev_map
+                  (List.rev_map (fun (a, b) -> S.positive_lit v.(a).(b)))
                   r
                 |> S.add_implication solver (S.positive_lit w.(l0).(l1)))
               (compat_clauses e_p i compat_t h n_t n_p);
-            i + 1 ))
+            i + 1))
         open_p 0
       |> ignore;
       compat_sub open_p non_empty_t f_e n_t n_p
-      |> List.map (List.map (fun (i, j) -> S.negative_lit w.(i).(j)))
+      |> List.rev_map (List.rev_map (fun (i, j) -> S.negative_lit w.(i).(j)))
+      (* add_unit -- not sure *)
       |> S.add_clauses solver;
       (w, iso_p, iso_open)
 
@@ -1173,14 +1547,12 @@ module Make_SAT (S : S) : M = struct
              (fun (i, acc) _ -> (i + 1, S.negative_lit m.(i).(j) :: acc))
              (0, []) m)
       in
-      let cols_w = Iso.dom iso_w in
-      List.iter
-        (fun j ->
-          let vars_w = vars_of_col j w in
-          let vars_w' = vars_of_col (convert_j j) w' in
-          Base.cartesian vars_w vars_w'
-          |> List.iter (fun (j, j') -> S.add_clause solver [ j; j' ]))
-        cols_w
+      IntSet.iso_dom iso_w
+      |> IntSet.iter (fun j ->
+             let vars_w = vars_of_col j w in
+             let vars_w' = vars_of_col (convert_j j) w' in
+             Base.cartesian vars_w vars_w'
+             |> List.iter (fun (j, j') -> S.add_clause_binary solver j j'))
 
     let edg_iso a b n_a n_b =
       Face.equal a.i b.i && Face.equal a.o b.o
@@ -1236,45 +1608,21 @@ module Make_SAT (S : S) : M = struct
             | _ -> (clause :: acc, block, i + 1))
           p ([], [], 0)
       in
-      S.add_clauses solver
-        ( List.map
-            (List.map (fun (i, j) -> S.positive_lit v_l.(i).(j)))
-            clauses
-        @ block_rows b v_l );
+      List.rev_map
+        (List.rev_map (fun (i, j) -> S.positive_lit v_l.(i).(j)))
+        (* add_unit -- not sure *)
+        clauses
+      |> S.add_clauses solver;
+      block_rows b v_l |> S.add_clauses solver;
       clauses
-
-    let match_ports_eq p t n_p n_t solver v w clauses =
-      (* replace with add_c8 *)
-      let a_t = Lg.elements t |> List.map (fun e -> e.p) |> Array.of_list
-      and a_p = Lg.elements p |> List.map (fun e -> e.p) |> Array.of_list in
-      List.iter
-        (fun (e_i, e_j) ->
-          compat_list a_p.(e_i) a_t.(e_j) n_p n_t
-          |> List.map (List.map (fun (i, j) -> S.positive_lit v.(i).(j)))
-          |> S.add_implication solver (S.positive_lit w.(e_i).(e_j)))
-        (List.flatten clauses)
   end
 
   let ban_solution solver vars =
-    let aux m = Array.to_list m |> List.map Array.to_list |> List.flatten in
+    let aux m = Base.fold_matrix (fun acc _ _ x -> x :: acc) m [] in
     aux vars.nodes @ aux vars.edges |> S.ban solver
 
-  let rec filter_loop solver t p vars t_trans =
-    S.simplify solver;
-    match S.solve solver with
-    | UNSAT -> raise_notrace NO_MATCH
-    | SAT ->
-        if
-          Big.(
-            P.check_match ~target:t.p ~pattern:p.p t_trans
-              (S.get_iso solver vars.nodes))
-        then (solver, vars)
-        else (
-          ban_solution solver vars;
-          filter_loop solver t p vars t_trans )
-
-  (* Compute isos from nodes in the pattern to nodes in the target *)
-  let aux_match t p t_trans =
+  (* Set up solver *)
+  let solver_setup t p =
     Big.(
       try
         let solver = S.create ()
@@ -1325,7 +1673,7 @@ module Make_SAT (S : S) : M = struct
           (IntSet.diff (IntSet.of_int m)
              (IntSet.union_list [ js0; js1; js2 ]))
           solver v;
-        let vars =
+        ( solver,
           {
             nodes = v;
             edges = w;
@@ -1334,10 +1682,138 @@ module Make_SAT (S : S) : M = struct
             hyp = w';
             map_hyp_r = iso_w'_r;
             map_hyp_c = iso_w'_c;
-          }
-        in
-        filter_loop solver t p vars t_trans
+          } )
       with NOT_TOTAL -> raise_notrace NO_MATCH)
+
+  (* Find first valid solution *)
+  let rec filter_solve t p t_trans (solver, vars) =
+    S.simplify solver;
+    match S.solve solver with
+    | UNSAT -> raise_notrace NO_MATCH
+    | SAT ->
+        if
+          Big.(
+            P.check_match ~target:t.p ~pattern:p.p t_trans
+              (S.get_iso solver vars.nodes))
+        then (solver, vars)
+        else (
+          ban_solution solver vars;
+          filter_solve t p t_trans (solver, vars))
+
+  (* Mapping solver variables to matching variables *)
+  module Lookup = struct
+    type var_m = N of int * int | E of int * int | H of int * int
+
+    let wrap_ij_N i j = N (i, j)
+
+    let wrap_ij_E i j = E (i, j)
+
+    let wrap_ij_H i j = H (i, j)
+
+    let create vars =
+      Hashtbl.create
+        (Base.size_matrix vars.nodes
+        + Base.size_matrix vars.nodes
+        + Base.size_matrix vars.hyp)
+
+    let fill wrap_f m t =
+      Base.iter_matrix (fun i j x -> Hashtbl.add t x (wrap_f i j)) m
+  end
+
+  (* Sets of occurrences *)
+  module O = struct
+    include
+      Base.S_opt
+        (Set.Make (struct
+          type t = occ
+
+          let compare { nodes = n0; edges = e0; hyper_edges = h0 }
+              { nodes = n1; edges = e1; hyper_edges = h1 } =
+            Base.(
+              pair_compare Iso.compare
+                (pair_compare Iso.compare Fun.compare)
+                (n0, (e0, h0))
+                (n1, (e1, h1)))
+        end))
+        (struct
+          type t = occ
+
+          let pp = pp_occ
+        end)
+
+    exception Result of occ
+
+    (* Find the first element in s satisfying p avoiding a full scan of s *)
+    let scan_first p s =
+      try
+        fold
+          (fun o res -> if p o then raise_notrace (Result o) else res)
+          s None
+      with Result o -> Some o
+  end
+
+  let occ_of_vars s vars =
+    {
+      nodes = S.get_iso s vars.nodes;
+      edges =
+        S.get_iso s vars.edges
+        |> Iso.transform ~iso_dom:vars.map_edges_r
+             ~iso_codom:vars.map_edges_c;
+      hyper_edges =
+        S.get_fun s vars.hyp
+        |> Fun.transform ~iso_dom:vars.map_hyp_r ~iso_codom:vars.map_hyp_c;
+    }
+
+  let occ_of_model model t vars =
+    (* model is a list of true variables *)
+    List.fold_left
+      (fun (res : occ) (v : S.var) ->
+        match Hashtbl.find_opt t v with
+        | Some Lookup.(N (i, j)) ->
+            { res with nodes = Iso.add i j res.nodes }
+        | Some Lookup.(E (i, j)) ->
+            {
+              res with
+              edges =
+                Iso.add
+                  (Base.safe @@ Iso.apply vars.map_edges_r i)
+                  (Base.safe @@ Iso.apply vars.map_edges_c j)
+                  res.edges;
+            }
+        | Some Lookup.(H (i, j)) ->
+            {
+              res with
+              hyper_edges =
+                Fun.add
+                  (Base.safe @@ Iso.apply vars.map_hyp_r i)
+                  (Base.safe @@ Iso.apply vars.map_hyp_c j)
+                  res.hyper_edges;
+            }
+        | None -> res)
+      { nodes = Iso.empty; edges = Iso.empty; hyper_edges = Fun.empty }
+      model
+
+  let filter_solve_all t p t_trans (solver, vars) =
+    S.simplify solver;
+    Lookup.(
+      let h = create vars in
+      fill wrap_ij_N vars.nodes h;
+      fill wrap_ij_E vars.edges h;
+      fill wrap_ij_H vars.hyp h;
+      Base.elements_matrix vars.edges
+      |> List.rev_append (Base.elements_matrix vars.nodes)
+      |> S.solve_all solver
+      |> List.fold_left
+           (fun acc model ->
+             let o = occ_of_model model h vars in
+             if
+               P.check_match
+                 ~target:Big.(t.p)
+                 ~pattern:Big.(p.p)
+                 t_trans o.nodes
+             then O.add o acc
+             else acc)
+           O.empty)
 
   (* True when p is not a match *)
   let quick_unsat t p =
@@ -1352,95 +1828,122 @@ module Make_SAT (S : S) : M = struct
       || Link.closed_edges p.l > Link.closed_edges t.l
       || Link.max_ports p.l > Link.max_ports t.l)
 
-  let occurs ~target:t ~pattern:p =
-    Big.(
-      try
-        if Nodes.size p.n = 0 then true
-        else if quick_unsat t p then false
-        else (
-          ignore (aux_match t p (Place.trans t.p));
-          true )
-      with NO_MATCH -> false)
+  (* Memoised interface *)
+  module Memo : sig
+    val auto : Big.t -> Sparse.t -> (Iso.t * Iso.t) list
 
-  let occ_of_vars s vars =
-    {
-      nodes = S.get_iso s vars.nodes;
-      edges =
-        S.get_iso s vars.edges
-        |> Iso.transform ~iso_dom:vars.map_edges_r
-             ~iso_codom:vars.map_edges_c;
-      hyper_edges =
-        S.get_fun s vars.hyp
-        |> Fun.transform ~iso_dom:vars.map_hyp_r ~iso_codom:vars.map_hyp_c;
-    }
+    val occurs : target:Big.t -> pattern:Big.t -> Sparse.t -> bool
 
-  let occurrence_memo ~target:t ~pattern:p trans =
-    Big.(
-      if Nodes.size p.n = 0 then raise NODE_FREE
-      else if quick_unsat t p then None
-      else
+    val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
+
+    val occurrences :
+      target:Big.t ->
+      pattern:Big.t ->
+      Sparse.t ->
+      (Iso.t * Iso.t) list ->
+      occ list
+
+    val occurrences_raw :
+      target:Big.t -> pattern:Big.t -> Sparse.t -> occ list
+  end = struct
+    let auto b b_trans =
+      (try
+         solver_setup b b |> filter_solve_all b b b_trans |> fun occs ->
+         O.fold (fun o acc -> (o.nodes, o.edges) :: acc) occs []
+       with NO_MATCH -> [])
+      |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
+
+    let occurs ~target:t ~pattern:p t_trans =
+      Big.(
         try
-          let s, vars = aux_match t p trans in
-          Some (occ_of_vars s vars)
-        with NO_MATCH -> None)
+          if Nodes.size p.n = 0 then true
+          else if quick_unsat t p then false
+          else (
+            ignore (solver_setup t p |> filter_solve t p t_trans);
+            true)
+        with NO_MATCH -> false)
+
+    let occurrence ~target:t ~pattern:p t_trans =
+      Big.(
+        if Nodes.size p.n = 0 then raise NODE_FREE
+        else if quick_unsat t p then None
+        else
+          try
+            Some
+              ( solver_setup t p |> filter_solve t p t_trans
+              |> fun (s, vars) -> occ_of_vars s vars )
+          with NO_MATCH -> None)
+
+    (* Compute all the occurrences, including isomorphic ones *)
+    let occurrences_raw_aux ~target:t ~pattern:p t_trans =
+      Big.(
+        if Nodes.size p.n = 0 then raise NODE_FREE
+        else if quick_unsat t p then O.empty
+        else
+          try solver_setup t p |> filter_solve_all t p t_trans
+          with NO_MATCH -> O.empty)
+
+    let occurrences ~target:t ~pattern:p t_trans p_autos =
+      let rec filter_iso_occs p_autos (res : O.t) (occs : O.t) =
+        match O.min_elt occs with
+        | None -> res
+        | Some min_occ ->
+            let apply_auto iso auto =
+              Iso.(
+                fold
+                  (fun i j iso' ->
+                    match apply auto i with
+                    | None -> iso'
+                    | Some i' -> add i' j iso')
+                  iso empty)
+            in
+            (* Occurrences isomorphic to min_occ *)
+            List.rev_map
+              (fun (auto_n, auto_e) ->
+                ( apply_auto min_occ.nodes auto_n,
+                  apply_auto min_occ.edges auto_e ))
+              p_autos
+            (* Remove from occs all the isomorphic occurrences *)
+            |> List.fold_left
+                 (fun res (iso_n, iso_e) ->
+                   let eq_occ =
+                     O.scan_first
+                       (fun o ->
+                         Iso.equal o.nodes iso_n && Iso.equal o.edges iso_e)
+                       res
+                     |> Base.safe
+                   in
+                   O.remove eq_occ res)
+                 occs
+            |> O.remove min_occ
+            |> filter_iso_occs p_autos (O.add min_occ res)
+      in
+      occurrences_raw_aux ~target:t ~pattern:p t_trans
+      |> filter_iso_occs p_autos O.empty
+      |> O.elements
+
+    let occurrences_raw ~target ~pattern t_trans =
+      occurrences_raw_aux ~target ~pattern t_trans |> O.elements
+  end
+
+  let occurs ~target ~pattern =
+    Memo.occurs ~target ~pattern (Place.trans target.p)
+
+  let auto b = Memo.auto b (Place.trans b.p)
 
   let occurrence ~target ~pattern =
-    occurrence_memo ~target ~pattern (Place.trans target.p)
+    Memo.occurrence ~target ~pattern (Place.trans target.p)
 
-  let clause_of_iso iso m =
-    Base.fold_matrix m
-      (fun acc i j v ->
-        if Base.safe (Iso.apply iso i) = j then S.negative_lit v :: acc
-        else S.positive_lit v :: acc)
-      []
-
-  let auto b =
+  let occurrences ~target ~pattern =
     Big.(
-      let b_trans = Place.trans b.p
-      and rem_id res =
-        List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e)) res
-      in
-      ( try
-          let s, vars = aux_match b b b_trans in
-          let rec loop_occur res =
-            ban_solution s vars;
-            try
-              ignore (filter_loop s b b vars b_trans);
-              loop_occur
-                ((S.get_iso s vars.nodes, S.get_iso s vars.edges) :: res)
-            with NO_MATCH -> res
-          in
-          loop_occur [ (S.get_iso s vars.nodes, S.get_iso s vars.edges) ]
-        with NO_MATCH -> [] )
-      |> rem_id)
-
-  let occurrences ~target:t ~pattern:p =
-    Big.(
-      if Nodes.size p.n = 0 then raise NODE_FREE
-      else if quick_unsat t p then []
+      if Nodes.size pattern.n = 0 then raise NODE_FREE
+      else if quick_unsat target pattern then []
       else
-        try
-          let t_trans = Place.trans t.p in
-          let s, vars = aux_match t p t_trans in
-          let autos = auto p in
-          let rec loop_occur res =
-            ban_solution s vars;
-            (*********************** AUTOMORPHISMS ***********************)
-            List.combine
-              (Iso.gen_isos (S.get_iso s vars.nodes) (List.map fst autos))
-              (Iso.gen_isos (S.get_iso s vars.edges) (List.map snd autos))
-            |> List.iter (fun (iso_i, iso_e) ->
-                   S.add_clause s
-                     ( clause_of_iso iso_i vars.nodes
-                     @ clause_of_iso iso_e vars.edges ));
-            (*************************************************************)
-            try
-              ignore (filter_loop s t p vars t_trans);
-              loop_occur (occ_of_vars s vars :: res)
-            with NO_MATCH -> res
-          in
-          loop_occur [ occ_of_vars s vars ]
-        with NO_MATCH -> [])
+        Memo.occurrences ~target ~pattern (Place.trans target.p)
+          (auto pattern))
+
+  let occurrences_raw ~target ~pattern =
+    Memo.occurrences_raw ~target ~pattern (Place.trans target.p)
 
   let equal_SAT a b =
     Big.(
@@ -1459,35 +1962,29 @@ module Make_SAT (S : S) : M = struct
         P.add_nodes_sites a.p b.p a.n b.n solver v_n;
         (* Link graph *)
         L.match_list_eq a.l b.l a.n b.n solver v_l
-        |> L.match_ports_eq a.l b.l a.n b.n solver v_n v_l;
+        |> L.add_c8 ~target:b.l ~pattern:a.l ~n_t:b.n ~n_p:a.n solver v_n v_l;
         S.simplify solver;
         match S.solve solver with UNSAT -> false | SAT -> true
-      with
-      | NOT_TOTAL -> false
-      | NO_MATCH -> false)
+      with NOT_TOTAL | NO_MATCH -> false)
 
   let equal a b =
     Big.(
-      Link.Lg.cardinal a.l = Link.Lg.cardinal b.l
+      Nodes.equal a.n b.n
+      && Place.size a.p = Place.size b.p
+      && Link.Lg.cardinal a.l = Link.Lg.cardinal b.l
       && inter_equal (inner a) (inner b)
       && inter_equal (outer a) (outer b)
-      && Place.size a.p = Place.size b.p
-      && P.deg_regions a.p = P.deg_regions b.p
-      && P.deg_sites a.p = P.deg_sites b.p
-      && Nodes.equal a.n b.n
+      && Base.list_equal Base.int_equal (Place.deg_regions a.p)
+           (Place.deg_regions b.p)
+      && Base.list_equal Base.int_equal (Place.deg_sites a.p)
+           (Place.deg_sites b.p)
+      && Base.list_equal
+           (fun (a, b) (a', b') ->
+             Base.int_equal a a' && Base.int_equal b b')
+           (Place.deg_seq a.p) (Place.deg_seq b.p)
       && Sparse.equal a.p.Place.rs b.p.Place.rs
-      &&
-      (* Placing or wiring *)
-      if Nodes.size b.n = 0 then
-        Place.equal_placing a.p b.p && Link.Lg.equal a.l b.l
-      else equal_SAT a b)
-
-  (* Comparison over keys already performed and failed *)
-  let equal_key a b =
-    Big.(
-      P.deg_regions a.p = P.deg_regions b.p
-      && P.deg_sites a.p = P.deg_sites b.p
-      && Sparse.equal a.p.Place.rs b.p.Place.rs
+      && L.iso_edges ~a:a.l ~b:b.l ~n_a:a.n ~n_b:b.n
+      (* Check number of connected components? *)
       &&
       (* Placing or wiring *)
       if Nodes.size b.n = 0 then

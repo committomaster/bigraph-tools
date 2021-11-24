@@ -90,13 +90,19 @@ let print_header fmt () =
         display = true;
       };
       {
+        descr = ("Solver:", `blue);
+        value = `s Cmd.(string_of_solver_type defaults.solver);
+        pp_val = pp_string;
+        display = true;
+      };
+      {
         descr = ("Command line:", `blue);
         value = `s (String.concat " " (Array.to_list Sys.argv));
         pp_val = pp_string;
         display = true;
       };
     ]
-    |> print_table fmt )
+    |> print_table fmt)
 
 let print_max fmt =
   print_table fmt
@@ -109,27 +115,35 @@ let print_max fmt =
       };
     ]
 
-let print_max_sim fmt = function
+let print_max_sim fmt typ seed =
+  (match typ with
   | Rs.BRS | Rs.PBRS | Rs.NBRS ->
-      print_table fmt
-        [
-          {
-            descr = ("Max sim steps:", `cyan);
-            value = `i Cmd.(defaults.steps);
-            pp_val = pp_int;
-            display = not Cmd.defaults.running_time;
-          };
-        ]
+      {
+        descr = ("Max sim steps:", `cyan);
+        value = `i Cmd.(defaults.steps);
+        pp_val = pp_int;
+        display = not Cmd.defaults.running_time;
+      }
   | Rs.SBRS ->
-      print_table fmt
-        [
-          {
-            descr = ("Max sim time:", `cyan);
-            value = `f Cmd.(defaults.time);
-            pp_val = pp_float "";
-            display = not Cmd.defaults.running_time;
-          };
-        ]
+      {
+        descr = ("Max sim time:", `cyan);
+        value = `f Cmd.(defaults.time);
+        pp_val = pp_float "";
+        display = not Cmd.defaults.running_time;
+      })
+  ::
+  (match seed with
+  | None -> []
+  | Some x ->
+      [
+        {
+          descr = ("Seed:", `cyan);
+          value = `i x;
+          pp_val = pp_int;
+          display = not Cmd.defaults.running_time;
+        };
+      ])
+  |> print_table fmt
 
 let open_progress_bar () =
   if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
@@ -185,7 +199,7 @@ module Run
         ?conds:AppCond.t list ->
         [ `E of unit | `F of float | `P of string * int * float ] ->
         Fun.t option ->
-        T.react option
+        (T.react, string) result
     end) (J : sig
       val f : ?minify:bool -> T.graph -> String.t
     end) =
@@ -216,7 +230,7 @@ struct
             pp_print_flush fmt ();
             fprintf err_formatter "@[<v>@[%s: %s@]@."
               (Utils.err_opt Cmd.(defaults.colors))
-              e) )
+              e))
 
   let export_csl fmt f =
     match Cmd.(defaults.export_lab) with
@@ -231,7 +245,7 @@ struct
             pp_print_flush fmt ();
             fprintf err_formatter "@[<v>@[%s: %s@]@."
               (Utils.err_opt Cmd.(defaults.colors))
-              e) )
+              e))
 
   let export_states fmt f g =
     if Cmd.(defaults.export_states_flag) then
@@ -341,16 +355,16 @@ struct
     export_prism
       Cmd.(defaults.export_state_rewards)
       fmt
-      ( "Exporting the state rewards of "
+      ("Exporting the state rewards of "
       ^ Rs.string_of_rs_type T.typ
-      ^ " in PRISM format to " )
+      ^ " in PRISM format to ")
       (E.write_state_rewards graph);
     export_prism
       Cmd.(defaults.export_transition_rewards)
       fmt
-      ( "Exporting the transition rewards of "
+      ("Exporting the transition rewards of "
       ^ Rs.string_of_rs_type T.typ
-      ^ " in PRISM format to " )
+      ^ " in PRISM format to ")
       (E.write_transition_rewards graph);
     export_csl fmt (E.write_lab graph);
     Format.(pp_print_flush err_formatter ());
@@ -362,11 +376,17 @@ struct
       | SBRS -> "stochastic simulation"
     in
     print_msg fmt `yellow ("Starting " ^ sim_type T.typ ^ " ...");
-    print_max_sim fmt T.typ;
+    print_max_sim fmt T.typ Cmd.defaults.seed;
     open_progress_bar ();
-    T.sim ~s0 ~priorities ~predicates:preds
-      ~init_size:Cmd.(defaults.max_states)
-      ~stop:L.stop ~iter_f:print_loop
+    (match Cmd.defaults.seed with
+    | None ->
+        T.sim ~s0 ~priorities ~predicates:preds
+          ~init_size:Cmd.(defaults.max_states)
+          ~stop:L.stop print_loop
+    | Some x ->
+        T.sim ~s0 ~seed:x ~priorities ~predicates:preds
+          ~init_size:Cmd.(defaults.max_states)
+          ~stop:L.stop print_loop)
     |> after fmt close_progress_bar
 
   let full fmt s0 priorities preds =
@@ -381,7 +401,7 @@ struct
     open_progress_bar ();
     T.bfs ~s0 ~priorities ~predicates:preds
       ~max:Cmd.(defaults.max_states)
-      ~iter_f:print_loop
+      print_loop
     |> after fmt close_progress_bar
 
   let set_trap fmt =
@@ -417,9 +437,9 @@ struct
                   | SBRS -> "time"
                 in
                 print_msg fmt `yellow
-                  ( "Deadlock state reached at " ^ limit_type T.typ ^ " "
-                  ^ T.string_of_limit limit ^ "." ))
-              (graph, stats) )
+                  ("Deadlock state reached at " ^ limit_type T.typ ^ " "
+                 ^ T.string_of_limit limit ^ "."))
+              (graph, stats))
     | `full -> (
         set_trap fmt;
         try full fmt s0 priorities preds
@@ -428,7 +448,7 @@ struct
             (fun () ->
               close_progress_bar ();
               print_msg fmt `yellow "Maximum number of states reached.")
-            (graph, stats) )
+            (graph, stats))
     | `check -> check fmt
     | `exit -> ()
 
@@ -472,7 +492,7 @@ let ignore_flags () =
     if defaults.quiet then defaults.verb <- false;
     if defaults.debug then (
       defaults.running_time <- false;
-      defaults.colors <- false );
+      defaults.colors <- false);
     if defaults.running_time then defaults.colors <- false)
 
 let set_output_ch () =
@@ -489,11 +509,11 @@ let () =
         let fmt = set_output_ch () in
         print_header fmt ();
         print_msg fmt `yellow
-          ( "Parsing model file "
-          ^ ( match Cmd.(defaults.model) with
+          ("Parsing model file "
+          ^ (match Cmd.(defaults.model) with
             | None -> "stdin"
-            | Some name -> name )
-          ^ " ..." );
+            | Some name -> name)
+          ^ " ...");
         let lexbuf, file = open_lex Cmd.(defaults.model) in
         try
           let m = Parser.model Lexer.token lexbuf in
@@ -515,7 +535,7 @@ let () =
                       end)
                       (struct
                         let parse_react name lhs rhs ?(conds = []) _ eta =
-                          BRS.parse_react ~name ~lhs ~rhs ~conds () eta
+                          BRS.parse_react_err ~name ~lhs ~rhs ~conds () eta
                       end)
                       (struct
                         let f = Big_json.ts_to_json
@@ -534,7 +554,7 @@ let () =
                         let parse_react name lhs rhs ?(conds = []) l eta =
                           match l with
                           | `F f ->
-                              PBRS.parse_react ~name ~lhs ~rhs ~conds f eta
+                              PBRS.parse_react_err ~name ~lhs ~rhs ~conds f eta
                           | _ -> assert false
                       end)
                       (struct
@@ -554,7 +574,7 @@ let () =
                         let parse_react name lhs rhs ?(conds = []) l eta =
                           match l with
                           | `F f ->
-                              SBRS.parse_react ~name ~lhs ~rhs ~conds f eta
+                              SBRS.parse_react_err ~name ~lhs ~rhs ~conds f eta
                           | _ -> assert false
                       end)
                       (struct
@@ -574,7 +594,7 @@ let () =
                         let parse_react name lhs rhs ?(conds = []) l eta =
                           match l with
                           | `P p ->
-                              NBRS.parse_react ~name ~lhs ~rhs ~conds p eta
+                              NBRS.parse_react_err ~name ~lhs ~rhs ~conds p eta
                           | _ -> assert false
                       end)
                       (struct
@@ -593,6 +613,17 @@ let () =
           | Bigraph.Solver.MCARD ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.MC)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
+          #ifdef BIG_ALLSOLVERS
+          | Bigraph.Solver.KSAT ->
+              let module S = Selector (T) (Solver.Make_SAT (Solver.KS)) in
+              S.run fmt Cmd.(defaults.colors) m exec_type
+          | Bigraph.Solver.MAPLE ->
+              let module S = Selector (T) (Solver.Make_SAT (Solver.MP)) in
+              S.run fmt Cmd.(defaults.colors) m exec_type
+          | Bigraph.Solver.CADICAL ->
+              let module S = Selector (T) (Solver.Make_SAT (Solver.CD)) in
+              S.run fmt Cmd.(defaults.colors) m exec_type
+          #endif
         with
         | Place.NOT_PRIME ->
             close_progress_bar ();
@@ -636,4 +667,4 @@ let () =
           Format.(
             fprintf err_formatter "@[%s@,%s@]@." (Printexc.to_string e)
               (Printexc.get_backtrace ());
-            exit 1) )
+            exit 1))

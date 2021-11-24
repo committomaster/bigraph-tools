@@ -1,0 +1,30 @@
+image: nixos/nix
+
+definitions:
+  steps:
+    - step: &build-test
+        name: Build and test
+        script:
+          - nix-shell --command 'BIG_ALLSOLVERS=1 dune runtest  -j 4 --profile=allsolvers'
+
+pipelines:
+  default:
+    - step:
+          <<: *build-test
+          name: Build and test - latest
+  tags:
+    'v*':
+      - step:
+          name: Static build
+          script:
+            - nix-build static.nix
+            - tar -czvf bigrapher-$BITBUCKET_TAG.tar.gz result/bin/bigrapher
+          artifacts:
+            - bigrapher-$BITBUCKET_TAG.tar.gz
+      - step:
+          script:
+            - pipe: atlassian/bitbucket-upload-file:0.3.2
+              variables:
+                BITBUCKET_USERNAME: $BITBUCKET_USERNAME
+                BITBUCKET_APP_PASSWORD: $BITBUCKET_APP_PASSWORD
+                FILENAME: 'bigrapher-$BITBUCKET_TAG.tar.gz'

@@ -50,6 +50,8 @@ let inter = S.inter
 
 let is_empty = S.is_empty
 
+let is_singleton = S.is_singleton
+
 let iter = S.iter
 
 let max_elt = S.max_elt
@@ -109,3 +111,7 @@ let rec merge = function
 
 (* Check if the intersection of two sets is empty *)
 let disjoint a b = is_empty (inter a b)
+
+let iso_dom i = Iso.fold (fun i _ acc -> add i acc) i empty
+
+let iso_codom i = Iso.fold (fun _ j acc -> add j acc) i empty

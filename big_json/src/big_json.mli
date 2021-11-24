@@ -221,7 +221,7 @@ val sreact_to_json : ?minify:bool -> Bigraph.Sbrs.react -> String.t
 (** [occs_to_json minify occs] encodes set of occurrences [occs] to a string
     in JSON format. Note [occs] is the set of reachable states obtained by
     applying some reaction rules to an initial bigraph (typically via
-    {!val:Bigraph.Brs.step}). Below is an example output:
+    {!val:Bigraph.Rs.RS.step}). Below is an example output:
 
     {[
       [
@@ -376,7 +376,7 @@ val nreact_of_json :
 (** Similar to {!val:Big_json.big_of_json} but for non-deterministic reaction
     rules. *)
 
-(** {2:match Interface to the matching engine} *)
+(** {2:match Matching engine} *)
 
 val step :
   ?encoding:Jsonm.encoding ->
@@ -413,12 +413,11 @@ val step :
       }
     ]}
 
-    Refer to {!val:Bigraph.Brs.step}, {!val:Bigraph.Pbrs.step} and
-    {!val:Bigraph.Sbrs.step} for more details on how reachable states are
+    Refer to {!val:Bigraph.Rs.RS.step} for more details on how reachable states are
     computed. *)
 
 val big_match :
   ?minify:bool -> ?solver:String.t -> in_channel -> out_channel -> unit
-(** Similar to {!val:Big_json.step} but input and output are channels. *)
+(** Similar to {!step} but input and output are channels. *)
 
 (**/**)

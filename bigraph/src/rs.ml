@@ -103,11 +103,11 @@ module MakeE (G : G) = struct
           if vertex1 <> !previous_vertex then (
             previous_vertex := vertex1;
             previous_action := "!";
-            previous_number := -1 );
+            previous_number := -1);
           if action <> !previous_action then (
             previous_action := action;
             previous_number := !previous_number + 1;
-            choices := !choices + 1 );
+            choices := !choices + 1);
           ( vertex1,
             vertex2,
             string_of_int !previous_number,
@@ -224,7 +224,7 @@ module MakeE (G : G) = struct
                 !next_id action
                 (generate_reward_html reward)
                 vertex1 action vertex1 !next_id
-              :: acc ))
+              :: acc))
           (G.edges g) []
       in
       (String.concat "" nodes, mapping)
@@ -243,8 +243,11 @@ module MakeE (G : G) = struct
     in
     if Base.S_predicate.is_empty relevant_preds then string_of_int i
     else
-      Base.S_predicate.elements relevant_preds
-      |> List.split |> fst |> String.concat ", "
+      let print_predicates =
+        Base.S_predicate.elements relevant_preds
+        |> List.split |> fst |> String.concat ", "
+      in
+      string_of_int i ^ " -- " ^ print_predicates
 
   let to_dot g ~path ~name =
     let rank = "{ rank=source; 0 };\n" in
@@ -302,11 +305,11 @@ module MakeE (G : G) = struct
     let labs =
       Base.S_predicate.fold
         (fun (p, r) acc ->
-          ( match Base.H_predicate.find_all h (p, r) with
+          (match Base.H_predicate.find_all h (p, r) with
           | [] -> "false"
           | xs ->
               List.map (fun s -> "x = " ^ string_of_int s) xs
-              |> String.concat " | " )
+              |> String.concat " | ")
           |> fun s ->
           "label \"" ^ sanitise p ^ "\" = " ^ s |> fun s -> s :: acc)
         preds []
@@ -375,6 +378,15 @@ module type RS = sig
     Fun.t option ->
     react option
 
+  val parse_react_err :
+    name:string ->
+    lhs:Big.t ->
+    rhs:Big.t ->
+    ?conds:ac list ->
+    label ->
+    Fun.t option ->
+    (react, string) result
+
   val string_of_limit : limit -> string
 
   val is_valid_react : react -> bool
@@ -411,7 +423,7 @@ module type RS = sig
     priorities:p_class list ->
     predicates:(Base.Predicate.t * Big.t) list ->
     max:int ->
-    iter_f:(int -> Big.t -> unit) ->
+    (int -> Big.t -> unit) ->
     graph * stats
 
   exception DEADLOCK of graph * stats * limit
@@ -420,11 +432,12 @@ module type RS = sig
 
   val sim :
     s0:Big.t ->
+    ?seed:int ->
     priorities:p_class list ->
     predicates:(Base.Predicate.t * Big.t) list ->
     init_size:int ->
     stop:limit ->
-    iter_f:(int -> Big.t -> unit) ->
+    (int -> Big.t -> unit) ->
     graph * stats
 
   val to_prism : graph -> string
@@ -485,6 +498,12 @@ struct
     let r = R.make ~name ~lhs ~rhs ~conds:c l f in
     if R.is_valid r then Some r else None
 
+  let parse_react_err ~name ~lhs ~rhs ?conds:(c = []) l f =
+    let r = R.make ~name ~lhs ~rhs ~conds:c l f in
+    match R.is_valid_err r with
+    | Ok _ -> Ok r
+    | Error e -> Error (R.string_of_react_err e)
+
   let string_of_limit = L.to_string
 
   let is_valid_react = R.is_valid
@@ -527,7 +546,7 @@ struct
   let is_new b v =
     let k_buket = Base.H_int.find_all v (Big.key b) in
     try
-      let old, _ = List.find (fun (_, b') -> S.equal_key b b') k_buket in
+      let old, _ = List.find (fun (_, b') -> S.equal b b') k_buket in
       Some old
     with Not_found -> None
 
@@ -546,21 +565,24 @@ struct
 
   (* Add labels for predicates *)
   let check (i, s) (_, h) =
+    let t_trans = Big.(Place.trans s.p) in
     List.iter (fun (id, p) ->
-        if S.occurs ~target:s ~pattern:p then Base.H_predicate.add h id i)
+        if S.Memo.occurs ~target:s ~pattern:p t_trans then
+          Base.H_predicate.add h id i)
 
   (* Number of states in a graph *)
   let size_s g = Base.H_int.length (G.states g)
 
-  (* NUmber of edges in a graph. *)
+  (* Number of edges in a graph. *)
   let size_t g = Base.H_int.length (G.edges g)
 
   (* Turns a list of reaction rules into a string of names, sorting
      lexicographically and removing duplicates. *)
   let string_of_reaction_rules r =
-    List.map name r |> List.sort_uniq compare |> String.concat " | "
+    List.rev_map name r |> List.sort_uniq compare |> String.concat " | "
 
-  let rec _bfs g q i m t0 priorities predicates max iter_f =
+  let rec _bfs g q i m t0 (priorities : P.Memo.t list) predicates max iter_f
+      =
     if not (Queue.is_empty q) then (
       if i > max then
         raise
@@ -569,8 +591,8 @@ struct
       else
         let v, curr = Queue.pop q in
         let (new_s, old_s, i'), m' =
-          P.scan (curr, i) ~part_f:(partition g i iter_f)
-            ~const_pri:priorities priorities
+          P.Memo.scan (curr, i) (Place.trans curr.p)
+            ~part_f:(partition g i iter_f) priorities
         in
         List.iter
           (fun (i, (b, l, r)) ->
@@ -589,22 +611,24 @@ struct
             Base.H_int.add (G.edges g) v (a, b, string_of_reaction_rules c))
           old_s;
         (* recursive call *)
-        _bfs g q i' (m + m') t0 priorities predicates max iter_f )
+        _bfs g q i' (m + m') t0 priorities predicates max iter_f)
     else (g, stats_init ~t0 ~states:(size_s g) ~trans:(size_t g) ~occs:m)
 
-  let bfs ~s0 ~priorities ~predicates ~max ~iter_f =
-    let q = Queue.create () in
+  let bfs ~s0 ~priorities ~predicates ~max iter_f =
+    (* Preprocess priorities to include automorphisms *)
+    let priorities' = P.Memo.init priorities and q = Queue.create () in
     (* Apply rewriting to s0 *)
-    let s0', m = P.rewrite s0 priorities
+    let s0', m = P.Memo.rewrite s0 (Place.trans s0.p) priorities'
     and g = List.map (fun (id, _) -> id) predicates |> G.init max in
     Queue.push (0, s0') q;
     (* Add initial state *)
     iter_f 0 s0';
     Base.H_int.add (G.states g) (Big.key s0') (0, s0');
     check (0, s0') (G.label g) predicates;
-    _bfs g q 0 m (Unix.gettimeofday ()) priorities predicates max iter_f
+    _bfs g q 0 m (Unix.gettimeofday ()) priorities' predicates max iter_f
 
-  let rec _sim trace s i t_sim m t0 priorities predicates t_max iter_f =
+  let rec _sim trace s i t_sim m t0 (priorities : P.Memo.t list) predicates
+      t_max iter_f =
     if L.is_greater t_sim t_max then
       raise
         (LIMIT
@@ -612,7 +636,7 @@ struct
              stats_init ~t0 ~states:(size_s trace) ~trans:(size_t trace)
                ~occs:m ))
     else
-      match P.scan_sim s ~const_pri:priorities priorities with
+      match P.Memo.scan_sim s (Place.trans s.p) priorities with
       | None, m' ->
           raise
             (DEADLOCK
@@ -621,7 +645,6 @@ struct
                    ~occs:(m + m'),
                  t_sim ))
       | Some (s', l, r), m' ->
-          (*let s' = R.big_of_occ o in*)
           iter_f (i + 1) s';
           Base.H_int.add (G.states trace) (Big.key s') (i + 1, s');
           check (i + 1, s') (G.label trace) predicates;
@@ -630,10 +653,12 @@ struct
           _sim trace s' (i + 1) (L.increment t_sim l) (m + m') t0 priorities
             predicates t_max iter_f
 
-  let sim ~s0 ~priorities ~predicates ~init_size ~stop ~iter_f =
-    Random.self_init ();
+  let sim ~s0 ?seed ~priorities ~predicates ~init_size ~stop iter_f =
+    (* Preprocess priorities to inlclude automorphisms *)
+    let priorities' = P.Memo.init priorities in
+    (match seed with None -> Random.self_init () | Some x -> Random.init x);
     (* Apply rewriting to s0 *)
-    let s0', m = P.rewrite s0 priorities
+    let s0', m = P.Memo.rewrite s0 (Place.trans s0.p) priorities'
     and trace =
       List.map (fun (id, _) -> id) predicates |> G.init init_size
     in
@@ -641,7 +666,7 @@ struct
     iter_f 0 s0';
     Base.H_int.add (G.states trace) (Big.key s0') (0, s0');
     check (0, s0') (G.label trace) predicates;
-    _sim trace s0' 0 L.init m (Unix.gettimeofday ()) priorities predicates
+    _sim trace s0' 0 L.init m (Unix.gettimeofday ()) priorities' predicates
       stop iter_f
 
   include MakeE (G)
