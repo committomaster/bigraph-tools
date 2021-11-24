@@ -3,7 +3,16 @@
  (name big_decomp)
  (public_name big_decomp)
  (modes exe)
+ (modules big_decomp)
  (libraries bigraph))
+
+(executable
+ (package big_utils)
+ (name matcher)
+ (public_name big_matcher)
+ (modes exe)
+ (modules matcher)
+ (libraries bigraph mtime mtime.clock.os))
 
 (documentation
  (package big_utils)
