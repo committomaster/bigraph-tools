@@ -123,4 +123,5 @@ exported to probabilistic model checker PRISM.")
   (depends
     (dune (and :build (>= 2.0.0)))
     (bigraph (>= 1.3.3))
+    (mtime (>= 1.2.0))
     (odoc :with-doc)))

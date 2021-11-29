@@ -14,10 +14,10 @@ RUN sudo apt-get -qy update && \
     sudo rm -rf /var/lib/apt/lists/*
 
 # Install OCaml dependencies
-RUN rm -rf opam-repository && \
-    opam switch list -s | head -8 | xargs opam switch remove
+# RUN rm -rf opam-repository && \
+#     opam switch list -s | head -8 | xargs opam switch remove
 RUN opam repo set-url --all-switches default https://opam.ocaml.org/ && \
-    opam install -y dune dune-configurator jsonm menhir cmdliner && \
+    opam install -y dune dune-configurator jsonm menhir cmdliner mtime cppo && \
     opam clean -acr
 
 # Build bigrapher
