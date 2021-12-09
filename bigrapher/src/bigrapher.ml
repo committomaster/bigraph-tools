@@ -199,6 +199,7 @@ module Run
         ?conds:AppCond.t list ->
         [ `E of unit | `F of float | `P of string * int * float ] ->
         Fun.t option ->
+        Loc.t ->
         (T.react, string) result
     end) (J : sig
       val f : ?minify:bool -> T.graph -> String.t
@@ -498,6 +499,15 @@ let ignore_flags () =
 let set_output_ch () =
   if Cmd.(defaults.quiet) then Format.str_formatter else Format.std_formatter
 
+let report_invalid_arrow name loc =
+  Format.fprintf Format.err_formatter
+    "@[%s: Invalid or missing arrow expression for rule `%s' at `%s'@]@."
+    (Utils.err_opt Cmd.(defaults.colors))
+    (name)
+    (Loc.string_of_pos loc);
+  exit 1
+
+
 let () =
   let exec_type = Cmd.parse_cmds in
   (* Allow early exit, e.g. when the config is to be printed *)
@@ -534,7 +544,7 @@ let () =
                         let stop = Cmd.(defaults.steps)
                       end)
                       (struct
-                        let parse_react name lhs rhs ?(conds = []) _ eta =
+                        let parse_react name lhs rhs ?(conds = []) _ eta _ =
                           BRS.parse_react_err ~name ~lhs ~rhs ~conds () eta
                       end)
                       (struct
@@ -551,11 +561,11 @@ let () =
                         let stop = Cmd.(defaults.steps)
                       end)
                       (struct
-                        let parse_react name lhs rhs ?(conds = []) l eta =
+                        let parse_react name lhs rhs ?(conds = []) l eta loc =
                           match l with
                           | `F f ->
                               PBRS.parse_react_err ~name ~lhs ~rhs ~conds f eta
-                          | _ -> assert false
+                          | _ -> report_invalid_arrow name loc
                       end)
                       (struct
                         let f = Big_json.dtmc_to_json
@@ -571,11 +581,11 @@ let () =
                         let stop = Cmd.(defaults.time)
                       end)
                       (struct
-                        let parse_react name lhs rhs ?(conds = []) l eta =
+                        let parse_react name lhs rhs ?(conds = []) l eta loc =
                           match l with
                           | `F f ->
                               SBRS.parse_react_err ~name ~lhs ~rhs ~conds f eta
-                          | _ -> assert false
+                          | _ -> report_invalid_arrow name loc
                       end)
                       (struct
                         let f = Big_json.ctmc_to_json
@@ -591,11 +601,11 @@ let () =
                         let stop = Cmd.(defaults.steps)
                       end)
                       (struct
-                        let parse_react name lhs rhs ?(conds = []) l eta =
+                        let parse_react name lhs rhs ?(conds = []) l eta loc =
                           match l with
                           | `P p ->
                               NBRS.parse_react_err ~name ~lhs ~rhs ~conds p eta
-                          | _ -> assert false
+                          | _ -> report_invalid_arrow name loc
                       end)
                       (struct
                         let f = Big_json.mdp_to_json

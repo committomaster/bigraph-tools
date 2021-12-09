@@ -12,6 +12,7 @@ module Make
         ?conds:AppCond.t list ->
         [ `E of unit | `F of float | `P of string * int * float ] ->
         Fun.t option ->
+        Loc.t ->
         (T.react, string) result
     end) =
 struct
@@ -772,7 +773,7 @@ struct
               `F (as_float (eval_exp f_exp scope env) p)
             else `P (action, reward, as_float (eval_exp f_exp scope env) p)
         | None -> `E ())
-        eta
+        eta p
     with
     | Error e -> raise (ERROR (Reaction e, p))
     | Ok r -> (r, env_t')
