@@ -47,8 +47,8 @@ let print_sol res t =
   in
   print_endline (String.concat "\n" str)
 
-module SAT_SOL = Solver.Make_SAT (Solver.MS)
-module PB_SOL = Solver.Make_SAT (Solver.MC)
+module SAT_SOL = Solver.Make_SAT (Solver.BasicInstances.MS)
+module PB_SOL = Solver.Make_SAT (Solver.BasicInstances.MC)
 
 let () =
   let () = if Array.length Sys.argv != 4 then

@@ -2,7 +2,7 @@
 open Printf
 open Bigraph
 module IO = CI_utils.Io
-module S = Solver.Make_SAT (Solver.MS)
+module S = Solver.Make_SAT (Solver.BasicInstances.MS)
 
 type test = {
   target : Big.t;

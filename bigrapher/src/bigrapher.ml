@@ -618,10 +618,10 @@ let () =
           end in
           match Cmd.(defaults.solver) with
           | Bigraph.Solver.MSAT ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.MS)) in
+              let module S = Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MS)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
           | Bigraph.Solver.MCARD ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.MC)) in
+              let module S = Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MC)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
           #ifdef BIG_ALLSOLVERS
           | Bigraph.Solver.KSAT ->

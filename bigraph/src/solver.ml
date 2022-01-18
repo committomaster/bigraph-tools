@@ -1,12 +1,12 @@
+[%%import "solver_config.h"]
+
 (* Solver type *)
 type solver_t =
     MSAT
   | MCARD
-#ifdef BIG_ALLSOLVERS
-  | KSAT
-  | MAPLE
-  | CADICAL
-#endif
+  | KSAT [@if defined(BIG_ALL_SOLVERS)]
+  | MAPLE [@if defined(BIG_ALL_SOLVERS)]
+  | CADICAL [@if defined(BIG_ALL_SOLVERS)]
 
 (* Solver type wrapper*)
 module type ST = sig
@@ -257,7 +257,7 @@ module MC_W : E = struct
     add_at_least s lits k
 end
 
-#ifdef BIG_ALLSOLVERS
+[%%if defined(BIG_ALL_SOLVERS)]
 (* Wrapper for the Kissat module *)
 module KS_W : E = struct
   type var = Kissat.var
@@ -419,7 +419,9 @@ module KS_W : E = struct
       add_cmd_c3 s t;
       add_at_least_cmd s t)
 end
+[%%endif]
 
+[%%if defined(BIG_ALL_SOLVERS)]
 (* Wrapper for the Maple module *)
 module MP_W : E = struct
   type t = Maple.t
@@ -516,7 +518,9 @@ module MP_W : E = struct
       add_cmd_c3 s t;
       add_at_least_cmd s t)
 end
+[%%endif]
 
+[%%if defined(BIG_ALL_SOLVERS)]
 (* Wrapper for the Cadical module *)
 module CD_W : E = struct
   type var = Cadical.var
@@ -622,7 +626,7 @@ module CD_W : E = struct
       add_cmd_c3 s t;
       add_at_least_cmd s t)
 end
-#endif
+[%%endif]
 
 module type S = sig
   include ST
@@ -785,62 +789,74 @@ module Make (ST : ST) (E : E) : S = struct
       m Fun.empty
 end
 
-(* Instance of MiniSat solver *)
-module MS =
-  Make
-    (struct
-      let solver_type = MSAT
-
-      let string_of_solver_t = "MiniSAT"
-    end)
-    ((
-    MS_W : E))
-
-(*Instance of MiniCARD solver *)
-module MC =
-  Make
-    (struct
-      let solver_type = MCARD
-
-      let string_of_solver_t = "MiniCARD"
-    end)
-    ((
-    MC_W : E))
-
-#ifdef BIG_ALLSOLVERS
 (*Instance of Kissat solver *)
-module KS =
-  Make
-    (struct
-      let solver_type = KSAT
+module BasicInstances : sig
+  module MS : S
+  module MC : S
+end = struct
+  (* Instance of MiniSat solver *)
+  module MS =
+    Make
+      (struct
+        let solver_type = MSAT
 
-      let string_of_solver_t = "Kissat"
-    end)
-    ((
-    KS_W : E))
+        let string_of_solver_t = "MiniSAT"
+      end)
+      ((
+        MS_W : E))
 
-(* Instance of MapleLCMDiscChronoBT-DL-v3 solver *)
-module MP =
-  Make
-    (struct
-      let solver_type = MAPLE
+  (*Instance of MiniCARD solver *)
+  module MC =
+    Make
+      (struct
+        let solver_type = MCARD
 
-      let string_of_solver_t = "MapleLCMDiscChronoBT-DL-v3"
-    end)
-    ((
-    MP_W : E))
+        let string_of_solver_t = "MiniCARD"
+      end)
+      ((
+        MC_W : E))
+end
 
-(*Instance of CaDiCaL solver *)
-module CD =
-  Make
-    (struct
-      let solver_type = CADICAL
+[%%if defined(BIG_ALL_SOLVERS)]
+module ExtraInstances : sig
+  module KS : S
+  module MP : S
+  module CD : S
+end = struct
 
-      let string_of_solver_t = "CaDiCaL"
-    end)
-    ((
-    CD_W : E))
-#endif
+  module KS =
+    Make
+      (struct
+        let solver_type = KSAT
+
+        let string_of_solver_t = "Kissat"
+      end)
+      ((
+        KS_W : E))
+
+  (* Instance of MapleLCMDiscChronoBT-DL-v3 solver *)
+  module MP =
+    Make
+      (struct
+        let solver_type = MAPLE
+
+        let string_of_solver_t = "MapleLCMDiscChronoBT-DL-v3"
+      end)
+      ((
+        MP_W : E))
+
+  (*Instance of CaDiCaL solver *)
+  module CD =
+    Make
+      (struct
+        let solver_type = CADICAL
+
+        let string_of_solver_t = "CaDiCaL"
+      end)
+      ((
+        CD_W : E))
+end
+[%%endif]
 
 (* The type of a bigraph matching engine *)
 module type M = sig

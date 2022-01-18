@@ -3,7 +3,7 @@ open Big_json
 open Bigraph
 
 (* Using MiniSAT *)
-module Default_S = Solver.Make_SAT (Solver.MS)
+module Default_S = Solver.Make_SAT (Solver.BasicInstances.MS)
 
 let s_type = "MSAT"
 

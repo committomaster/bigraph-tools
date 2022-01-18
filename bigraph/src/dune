@@ -7,10 +7,26 @@ let get_additional_solvers () =
     | None -> ""
     | Some _ -> "kissat maple cadical"
 
-let get_def_options () =
-    match Sys.getenv_opt "BIG_ALLSOLVERS" with
-    | None -> ""
-    | Some _ -> "-D BIG_ALLSOLVERS"
+let config_defined_text =
+  "\"#ifndef SOLVER_CONFIG_H_\n#define SOLVER_CONFIG_H_\n#define BIG_ALL_SOLVERS\n#endif\n\""
+
+let config_undefined_text =
+  "\"#ifndef SOLVER_CONFIG_H_\n#define SOLVER_CONFIG_H_\n#undef BIG_ALL_SOLVERS\n#endif\n\""
+
+let write_include_rule =
+  match Sys.getenv_opt "BIG_ALLSOLVERS" with
+  | None -> begin
+      {| (rule (target solver_config.h)
+         (action (write-file "solver_config.h" |}
+      ^ config_undefined_text
+      ^ ")))"
+    end
+  | Some _ -> begin
+      {| (rule (target solver_config.h)
+         (action (write-file "solver_config.h" |}
+      ^ config_defined_text
+      ^ ")))"
+    end
 
 let () =
   let dune_stanzas =
@@ -21,18 +37,17 @@ let () =
     (public_name bigraph)
     (synopsis
     "Library to programmatically manipulate bigraphs and Bigraphical Reactive Systems")
-    (libraries unix str minisat minicard
+    (libraries unix str minisat minicard ppx_optcomp
   |}
   ^ (get_additional_solvers ()) ^
   {|
     )
-    (preprocess (action (run %{bin:cppo} |}
-               ^ (get_def_options ())
-               ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
-
+    (preprocess (pps ppx_optcomp)))
     (documentation
     (package bigraph)
     (mld_files (:standard)))
   |}
+  ^
+  write_include_rule
   in
   send dune_stanzas

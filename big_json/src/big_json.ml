@@ -1,5 +1,5 @@
 open Bigraph
-module Default_S = Solver.Make_SAT (Solver.MS) (* Minisat *)
+module Default_S = Solver.Make_SAT (Solver.BasicInstances.MS) (* Minisat *)
 
 module BRS = Brs.Make (Default_S)
 module SBRS = Sbrs.Make (Default_S)
@@ -683,12 +683,12 @@ let aux_step minify solver (b, reacts) =
       match solver_t with
       | Solver.MSAT ->
           let open struct
-            module BRS = Brs.Make (Solver.Make_SAT (Solver.MS))
+            module BRS = Brs.Make (Solver.Make_SAT (Solver.BasicInstances.MS))
           end in
           aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
       | Solver.MCARD ->
           let open struct
-            module BRS = Brs.Make (Solver.Make_SAT (Solver.MC))
+            module BRS = Brs.Make (Solver.Make_SAT (Solver.BasicInstances.MC))
           end in
           aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
       #ifdef BIG_ALLSOLVERS
@@ -713,12 +713,12 @@ let aux_step minify solver (b, reacts) =
       match solver_t with
       | Solver.MSAT ->
           let open struct
-            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.MS))
+            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MS))
           end in
           aux PBRS.step (wrapper (p_occs_to_json ~minify)) b rs
       | Solver.MCARD ->
           let open struct
-            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.MC))
+            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MC))
           end in
           aux PBRS.step (wrapper1 (occs_to_json ~minify)) b rs
       #ifdef BIG_ALLSOLVERS
@@ -743,12 +743,12 @@ let aux_step minify solver (b, reacts) =
       match solver_t with
       | Solver.MSAT ->
           let open struct
-            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.MS))
+            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MS))
           end in
           aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
       | Solver.MCARD ->
           let open struct
-            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.MC))
+            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MC))
           end in
           aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
       #ifdef BIG_ALLSOLVERS
@@ -773,12 +773,12 @@ let aux_step minify solver (b, reacts) =
       match solver_t with
       | Solver.MSAT ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.MS))
+            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MS))
           end in
           aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
       | Solver.MCARD ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.MC))
+            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MC))
           end in
           aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
       #ifdef BIG_ALLSOLVERS
