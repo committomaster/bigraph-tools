@@ -175,14 +175,14 @@ let parse_vectors adj rows =
 let chl m i =
   assert (i >= 0);
   assert (i < m.r);
-  match M_int.find i m.r_major with None -> IntSet.empty | Some s -> s
+  try M_int.find_exn i m.r_major with Not_found -> IntSet.empty
 
 let mem m i j = chl m i |> IntSet.mem j
 
 let prn m j =
   assert (j >= 0);
   assert (j < m.c);
-  match M_int.find j m.c_major with None -> IntSet.empty | Some s -> s
+  try M_int.find_exn j m.c_major with Not_found -> IntSet.empty
 
 let mul a b =
   assert (a.c = b.r);

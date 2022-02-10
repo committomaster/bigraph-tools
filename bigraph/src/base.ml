@@ -20,6 +20,8 @@ let pp_print_pair ~open_b ~first ~last ~sep a b out p =
 module M_opt (M_lib : Map.S) (P : Pp with type t = M_lib.key) = struct
   include M_lib
 
+  let find_exn = find
+
   let find = find_opt
 
   let choose = choose_opt
