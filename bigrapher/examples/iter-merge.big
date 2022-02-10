@@ -8,7 +8,8 @@ fun big a(n) = ppar(n, /x A{x} | B );
 # B | B | ... | B
 fun big b(n) = par(n, B);
 
-big c = a(7) || C.(b(7));
+# b(0) = 1 and a(0) = id_eps
+big c = a(7) || C.(b(7) | b(0)) || a(0);
 
 react r = A{x} --> A{x};
 react s = B --> B;

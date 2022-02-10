@@ -1,9 +1,9 @@
-diff --git a/minisat/utils/System.cc b/minisat/utils/System.cc
-index 21aa4ff..01a38f1 100644
---- a/minisat/utils/System.cc
-+++ b/minisat/utils/System.cc
-@@ -97,12 +97,12 @@ double Minisat::memUsedPeak() { return 0; }
- 
+diff --git a/minisat/src/minisat_c/utils/System.cc b/minisat/src/minisat_c/utils/System.cc
+index 992be1c..e20f98e 100644
+--- a/minisat/src/minisat_c/utils/System.cc
++++ b/minisat/src/minisat_c/utils/System.cc
+@@ -97,12 +97,12 @@ double Minisat::memUsedPeak(bool) { return 0; }
+
  void Minisat::setX86FPUPrecision()
  {
 -#if defined(__linux__) && defined(_FPU_EXTENDED) && defined(_FPU_DOUBLE) && defined(_FPU_GETCW)
@@ -19,22 +19,21 @@ index 21aa4ff..01a38f1 100644
 +//     printf("WARNING: for repeatability, setting FPU to use double precision\n");
 +// #endif
  }
- 
- 
-diff --git a/minisat/utils/System.h b/minisat/utils/System.h
-index a51d4c2..87b0f71 100644
---- a/minisat/utils/System.h
-+++ b/minisat/utils/System.h
+
+
+diff --git a/minisat/src/minisat_c/utils/System.h b/minisat/src/minisat_c/utils/System.h
+index 2e24b15..5d3df3a 100644
+--- a/minisat/src/minisat_c/utils/System.h
++++ b/minisat/src/minisat_c/utils/System.h
 @@ -21,9 +21,9 @@ OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWA
  #ifndef Minisat_System_h
  #define Minisat_System_h
- 
+
 -#if defined(__linux__)
 -#include <fpu_control.h>
 -#endif
-+/* #if defined(__linux__) */
-+/* #include <fpu_control.h> */
-+/* #endif */
- 
- #include "minisat/mtl/IntTypes.h"
- 
++// #if defined(__linux__)
++// #include <fpu_control.h>
++// #endif
+
+ #include "mtl/IntTypes.h"

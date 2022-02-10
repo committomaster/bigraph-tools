@@ -1,0 +1,12 @@
+(executable
+ (name test)
+ (enabled_if
+  (= %{profile} "allsolvers"))
+ (libraries kissat))
+
+(cram
+ (enabled_if
+  (= %{profile} "allsolvers"))
+ (deps
+  test.exe
+  (glob_files *.formula)))

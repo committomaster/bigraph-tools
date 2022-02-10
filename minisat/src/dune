@@ -1,5 +1,42 @@
+(data_only_dirs minisat_c)
+
+(rule
+ (deps
+  (source_tree minisat_c))
+ (targets libminisat_c.a dllminisat_c.so)
+ (enabled_if
+  (and
+   (<> %{system} freebsd)
+   (<> %{system} netbsd)
+   (<> %{system} openbsd)))
+ (action
+  (progn
+   (chdir
+    minisat_c
+    (run make lr lsh))
+   (run cp minisat_c/build/release/lib/libminisat.a libminisat_c.a)
+   (run cp minisat_c/build/dynamic/lib/libminisat.so dllminisat_c.so))))
+
+(rule
+ (deps
+  (source_tree minisat_c))
+ (targets libminisat_c.a dllminisat_c.so)
+ (enabled_if
+  (or
+   (= %{system} freebsd)
+   (= %{system} netbsd)
+   (= %{system} openbsd)))
+ (action
+  (progn
+   (chdir
+    minisat_c
+    (run gmake lr lsh))
+   (run cp minisat_c/build/release/lib/libminisat.a libminisat_c.a)
+   (run cp minisat_c/build/dynamic/lib/libminisat.so dllminisat_c.so))))
+
 (library
  (name minisat)
+ (foreign_archives minisat_c)
  (public_name minisat)
  (foreign_stubs
   (language cxx)
@@ -8,12 +45,14 @@
    (:include flags.sexp)))
  (c_library_flags
   (:include libs.sexp))
- (synopsis "OCaml bindings for the MiniSAT SAT solver"))
+ (synopsis "OCaml bindings for the MiniSAT solver"))
 
 (rule
  (targets flags.sexp libs.sexp)
  (deps
-  (:discover config/discover.exe))
+  (:discover config/discover.exe)
+  libminisat_c.a
+  dllminisat_c.so)
  (action
   (run %{discover})))
 

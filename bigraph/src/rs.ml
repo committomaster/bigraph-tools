@@ -103,11 +103,11 @@ module MakeE (G : G) = struct
           if vertex1 <> !previous_vertex then (
             previous_vertex := vertex1;
             previous_action := "!";
-            previous_number := -1 );
+            previous_number := -1);
           if action <> !previous_action then (
             previous_action := action;
             previous_number := !previous_number + 1;
-            choices := !choices + 1 );
+            choices := !choices + 1);
           ( vertex1,
             vertex2,
             string_of_int !previous_number,
@@ -224,7 +224,7 @@ module MakeE (G : G) = struct
                 !next_id action
                 (generate_reward_html reward)
                 vertex1 action vertex1 !next_id
-              :: acc ))
+              :: acc))
           (G.edges g) []
       in
       (String.concat "" nodes, mapping)
@@ -243,8 +243,11 @@ module MakeE (G : G) = struct
     in
     if Base.S_predicate.is_empty relevant_preds then string_of_int i
     else
-      Base.S_predicate.elements relevant_preds
-      |> List.split |> fst |> String.concat ", "
+      let print_predicates =
+        Base.S_predicate.elements relevant_preds
+        |> List.split |> fst |> String.concat ", "
+      in
+      string_of_int i ^ " -- " ^ print_predicates
 
   let to_dot g ~path ~name =
     let rank = "{ rank=source; 0 };\n" in
@@ -302,11 +305,11 @@ module MakeE (G : G) = struct
     let labs =
       Base.S_predicate.fold
         (fun (p, r) acc ->
-          ( match Base.H_predicate.find_all h (p, r) with
+          (match Base.H_predicate.find_all h (p, r) with
           | [] -> "false"
           | xs ->
               List.map (fun s -> "x = " ^ string_of_int s) xs
-              |> String.concat " | " )
+              |> String.concat " | ")
           |> fun s ->
           "label \"" ^ sanitise p ^ "\" = " ^ s |> fun s -> s :: acc)
         preds []
@@ -374,6 +377,15 @@ module type RS = sig
     label ->
     Fun.t option ->
     react option
+
+  val parse_react_err :
+    name:string ->
+    lhs:Big.t ->
+    rhs:Big.t ->
+    ?conds:ac list ->
+    label ->
+    Fun.t option ->
+    (react, string) result
 
   val string_of_limit : limit -> string
 
@@ -486,6 +498,12 @@ struct
     let r = R.make ~name ~lhs ~rhs ~conds:c l f in
     if R.is_valid r then Some r else None
 
+  let parse_react_err ~name ~lhs ~rhs ?conds:(c = []) l f =
+    let r = R.make ~name ~lhs ~rhs ~conds:c l f in
+    match R.is_valid_err r with
+    | Ok _ -> Ok r
+    | Error e -> Error (R.string_of_react_err e)
+
   let string_of_limit = L.to_string
 
   let is_valid_react = R.is_valid
@@ -528,7 +546,7 @@ struct
   let is_new b v =
     let k_buket = Base.H_int.find_all v (Big.key b) in
     try
-      let old, _ = List.find (fun (_, b') -> S.equal_key b b') k_buket in
+      let old, _ = List.find (fun (_, b') -> S.equal b b') k_buket in
       Some old
     with Not_found -> None
 
@@ -593,7 +611,7 @@ struct
             Base.H_int.add (G.edges g) v (a, b, string_of_reaction_rules c))
           old_s;
         (* recursive call *)
-        _bfs g q i' (m + m') t0 priorities predicates max iter_f )
+        _bfs g q i' (m + m') t0 priorities predicates max iter_f)
     else (g, stats_init ~t0 ~states:(size_s g) ~trans:(size_t g) ~occs:m)
 
   let bfs ~s0 ~priorities ~predicates ~max iter_f =

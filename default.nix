@@ -1,26 +1,45 @@
-{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/20.03.tar.gz")
-  {
-    overlays = [ (import ./nix/dune_2_5_overlay.nix) ];
-  }
-}:
+{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/21.05.tar.gz") {}}:
 
 with pkgs;
 
-stdenv.mkDerivation rec {
-  name = "bigrapher-${version}";
-  version = "1.9.3";
+let self = rec {
+  bigrapher = stdenv.mkDerivation rec {
+    name = "bigrapher-${version}";
+    version = "1.9.4";
 
-  src = lib.cleanSource ./.;
+    src = lib.cleanSource ./.;
 
-  buildInputs = with ocamlPackages; [ pkgs.minisat zlib jsonm cmdliner ];
-  nativeBuildInputs = with ocamlPackages; [ dune_2 ocaml findlib dune-configurator menhir ];
+    buildInputs = with ocamlPackages; [ pkgs.minisat
+                                        zlib
+                                        jsonm
+                                        cmdliner
+                                        mtime
+                                      ];
+    nativeBuildInputs = with ocamlPackages; [ dune_2
+                                              ocaml
+                                              findlib
+                                              dune-configurator
+                                              menhir
+                                              cppo ];
 
-  buildPhase = ''
-      dune build @install --profile=release
-    '';
+    buildPhase = ''
+        dune build @install --profile=release
+      '';
 
-  installPhase = ''
-      dune install --profile=release --prefix=$out
-    '';
+    installPhase = ''
+        dune install --profile=release --prefix=$out
+      '';
+    };
 
-}
+  bigrapher_full = bigrapher.overrideAttrs (o: rec {
+    buildPhase = ''
+        BIG_ALLSOLVERS=1 dune build @install --profile=allsolvers
+      '';
+
+    installPhase = ''
+        BIG_ALLSOLVERS=1 dune install --profile=allsolvers --prefix=$out
+      '';
+    });
+  };
+in
+self

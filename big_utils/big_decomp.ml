@@ -35,8 +35,12 @@ let () =
     S.occurrences ~target:(Big.of_string bigraph)
       ~pattern:(Big.of_string match_)
   in
-  if List.length occs > 0 then (
-    let o = List.hd occs in
+  match occs with
+  | [] ->
+    close_in !b_in_ch;
+    close_in !m_in_ch;
+    print_endline "No match found in bigraph"
+  | o :: _ ->
     let c, d, id_ =
       Big.decomp ~target:(Big.of_string bigraph)
         ~pattern:(Big.of_string match_) ~i_n:o.nodes ~i_e:o.edges
@@ -49,8 +53,4 @@ let () =
     write_dot (Big.of_string match_) "match";
     close_in !b_in_ch;
     close_in !m_in_ch;
-    print_endline "Decomposition outputted" )
-  else (
-    close_in !b_in_ch;
-    close_in !m_in_ch;
-    print_endline "No match found in bigraph" )
+    print_endline "Decomposition outputted"

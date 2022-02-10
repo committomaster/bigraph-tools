@@ -1,3 +1,10 @@
+### 1.3.4 ###
+
+* Performance improvements
+* Changed handling of solvers to enable trialling different SAT Solvers
+* Improved reaction rule error messages
+* Output state number alongside predicates in svg's
+
 ###1.3.3 (2020-09-07): ###
 
 * Performance improvements

@@ -203,7 +203,7 @@ let par a b =
 
 let par_of_list = List.fold_left (fun acc b -> par acc b) id_eps
 
-let par_seq ~start ~stop f = fold start stop par f id_eps
+let par_seq ~start ~stop f = fold start stop par f one
 
 let nest a b =
   let idx = id (Inter (0, face_of_inter (outer b))) in

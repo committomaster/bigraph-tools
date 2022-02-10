@@ -1,4 +1,4 @@
-(lang dune 2.5)
+(lang dune 2.7)
 (source (uri https://bitbucket.org/uog-bigraph/bigraph-tools/))
 (license BSD-3-Clause)
 (authors "Michele Sevegnani" "Blair Archibald")
@@ -8,6 +8,7 @@
 (generate_opam_files true)
 
 (using menhir 1.0)
+(cram enable)
 
 (package
   (name minisat)
@@ -30,6 +31,36 @@
     (odoc :with-doc)))
 
 (package
+  (name kissat)
+  (version 0.1.0)
+  (synopsis "Bindings for the Kissat SAT solver")
+  (tags ("SAT solver" "org:dcs"))
+  (depends
+    (dune (and :build (>= 2.0.0)))
+    (dune-configurator :build)
+    (odoc :with-doc)))
+
+(package
+  (name maple)
+  (version 0.1.0)
+  (synopsis "Bindings for the SAT solver MapleLCMDistChronoBT-DL-v3")
+  (tags ("SAT solver" "org:dcs"))
+  (depends
+    (dune (and :build (>= 2.0.0)))
+    (dune-configurator :build)
+    (odoc :with-doc)))
+
+(package
+  (name cadical)
+  (version 0.1.0)
+  (synopsis "Bindings for the CaDiCaL simplified satisfiability solver")
+  (tags ("SAT solver" "org:dcs"))
+  (depends
+    (dune (and :build (>= 2.0.0)))
+    (dune-configurator :build)
+    (odoc :with-doc)))
+
+(package
   (name bigraph)
   (version 1.3.3)
   (authors "Michele Sevegnani" "Blair Archibald" "Paulius Dilkas")
@@ -39,9 +70,14 @@
   (depends
     (dune (and :build (>= 2.0.0)))
     (ocaml (>= 4.07))
+    (cppo :build)
     (minisat (>= 0.5.3))
     (minicard (>= 0.1.0))
     (odoc :with-doc))
+  (depopts
+    (kissat (>= 0.1.0))
+    (maple (>= 0.1.0))
+    (cadical (>= 0.1.0)))
   (conflicts
     (bigrapher (<= 1.6.1))))
 
@@ -56,6 +92,7 @@ the big_match command line tool.")
   (tags ("bigraphs" "json" "codec" "org:dcs"))
   (depends
     (dune (and :build (>= 2.0.0)))
+    (cppo :build)
     (jsonm (>= 1.0.1))
     (bigraph (>= 1.3.1))
     (odoc :with-doc)))
@@ -72,6 +109,7 @@ exported to probabilistic model checker PRISM.")
   (depends
     (dune (and :build (>= 2.0.0)))
     (menhir :build)
+    (cppo :build)
     (bigraph (>= 1.3.3))
     (big_json (>= 0.2.1))
     (cmdliner (>= 1.0.4))
@@ -85,4 +123,5 @@ exported to probabilistic model checker PRISM.")
   (depends
     (dune (and :build (>= 2.0.0)))
     (bigraph (>= 1.3.3))
+    (mtime (>= 1.2.0))
     (odoc :with-doc)))
