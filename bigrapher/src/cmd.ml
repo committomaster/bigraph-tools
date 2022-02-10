@@ -62,7 +62,7 @@ let defaults =
     verb = false;
     colors = true;
     running_time = false;
-    solver = Bigraph.Solver.MSAT (* MiniSAT *);
+    solver = Bigraph.Solver.MCARD (* MiniCARD *);
   }
 
 type cmd_t = [ `check | `full | `sim | `exit ]
@@ -138,10 +138,9 @@ let parse_solver_type = function
   | "CADICAL" -> Bigraph.Solver.CADICAL
   #endif
   | x -> (fprintf err_formatter "@[<v>%s: %s@]%!"
-            (warn_opt defaults.colors) ("\"" ^ x ^"\" is not a recognised solver. Using MiniSAT instead.");
-         Bigraph.Solver.MSAT)
-
-(* Defaults to MiniSAT *)
+            (warn_opt defaults.colors) ("\"" ^ x ^"\" is not a recognised solver. Using MiniCARD instead.");
+         Bigraph.Solver.MCARD)
+(* Defaults to MiniCARD *)
 
 let eval_config fmt () =
   let config_str fmt () =
@@ -437,7 +436,7 @@ let copts_t =
       #endif
     in
     let env = Arg.env_var "BIGSOLVER" ~doc in
-    Arg.(value & opt string "MSAT" & info [ "solver" ] ~doc ~env)
+    Arg.(value & opt string "MCARD" & info [ "solver" ] ~doc ~env)
   in
   Term.(
     const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ quiet
