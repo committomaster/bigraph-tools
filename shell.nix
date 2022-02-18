@@ -5,6 +5,7 @@ mkShell {
   buildInputs = [
     zlib
     minisat
+    boost
 
     ocaml
     ocamlformat

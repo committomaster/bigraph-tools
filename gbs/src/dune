@@ -1,0 +1,43 @@
+(data_only_dirs glasgow_subgraph_solver)
+
+(rule
+ (deps
+  (source_tree glasgow_subgraph_solver))
+ ;(targets libglasgow_bigraph.a dllglasgow_bigraph.so)
+ (targets libglasgow_bigraph.a)
+ (enabled_if
+  (and
+   (<> %{system} freebsd)
+   (<> %{system} netbsd)
+   (<> %{system} openbsd)))
+ (action
+  (progn
+   (chdir
+    glasgow_subgraph_solver
+    (run make -j4))
+   (run cp glasgow_subgraph_solver/glasgow_bigraph.a libglasgow_bigraph.a))))
+   ; (run cp glasgow_subgraph_solver/glasgow_bigraph.so dllglasgow_bigraph.so))))
+
+
+
+(library
+ (name gbs)
+ (foreign_archives glasgow_bigraph)
+ (public_name gbs)
+ (foreign_stubs
+  (language cxx)
+  (names stubs)
+  (flags
+   (:include flags.sexp)))
+ (c_library_flags
+  (:include libs.sexp))
+ (synopsis "OCaml bindings for the Glasgow Bigraph Solver"))
+
+(rule
+ (targets flags.sexp libs.sexp)
+ (deps
+  (:discover config/discover.exe)
+   libglasgow_bigraph.a)
+   ; dllglasgow_bigraph.so)
+ (action
+  (run %{discover})))
