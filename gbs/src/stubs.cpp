@@ -55,18 +55,6 @@ static inline CAMLprim value append(value hd, value tl) {
   CAMLreturn(result);
 }
 
-static inline CAMLprim value camlOfIntSet(const std::set<int> & vs) {
-  CAMLparam0();
-  CAMLlocal1(ls);
-
-  ls = Val_emptylist;
-  for (const int i : vs) {
-    ls = append(Val_int(i), ls);
-  }
-
-  CAMLreturn(ls);
-}
-
 CAMLprim value gbs_res_to_ocaml(VertexToVertexMapping m) {
   CAMLparam0();
   CAMLlocal3(nds, edgs, hyp);
@@ -77,7 +65,7 @@ CAMLprim value gbs_res_to_ocaml(VertexToVertexMapping m) {
   if (!m.empty()) {
     std::map<int, int> nodes = gbs_getNodes(m);
     std::map<int, int> edges = gbs_getEdges(m);
-    std::map<int, std::set<int>> hedges = gbs_getHyp(m);
+    auto hedges = gbs_getHyp(m);
 
     for (const auto& n : nodes) {
       nds = append(tuple(Val_int(n.first), Val_int(n.second)), nds);
@@ -88,7 +76,7 @@ CAMLprim value gbs_res_to_ocaml(VertexToVertexMapping m) {
     }
 
     for (const auto& h : hedges) {
-      hyp = append(tuple(Val_int(h.first), camlOfIntSet(h.second)), hyp);
+      hyp = append(tuple(Val_int(h.first), Val_int(h.second)), hyp);
     }
   }
   CAMLreturn(triple(nds, edgs, hyp));
@@ -96,11 +84,15 @@ CAMLprim value gbs_res_to_ocaml(VertexToVertexMapping m) {
 
 CAMLprim value ocaml_gbs_match_one(value pat, value tar) {
   CAMLparam2(pat, tar);
+  CAMLlocal1(ls);
+  ls = Val_emptylist;
 
   gbs_match_one(String_val(pat), String_val(tar));
 
   VertexToVertexMapping res = gbs_nextsol();
-  CAMLreturn(gbs_res_to_ocaml(res));
+  ls = append(gbs_res_to_ocaml(res), ls);
+
+  CAMLreturn(ls);
 }
 
 CAMLprim value ocaml_gbs_match_all(value pat, value tar) {
@@ -123,14 +115,7 @@ CAMLprim value ocaml_gbs_equal(value pat, value tar) {
   CAMLparam2(pat, tar);
   CAMLlocal1(res);
 
-  res = Val_emptylist;
-
-  gbs_equal(String_val(pat), String_val(tar));
-  VertexToVertexMapping sol = gbs_nextsol();
-  while (!sol.empty()) {
-    res = append(gbs_res_to_ocaml(sol), res);
-    sol = gbs_nextsol();
-  }
+  res = Val_bool(gbs_equal(String_val(pat), String_val(tar)));
 
   CAMLreturn(res);
 }

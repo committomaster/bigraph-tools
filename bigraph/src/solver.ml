@@ -2029,20 +2029,14 @@ module MSIP : M = struct
 
 
   let solver_sol_to_occ (nodes, edges, hyp) =
-    (* is this the right way to do hyper edges? CHECK *)
-    let hs = List.map (fun (i, xs) -> List.map (fun x -> (i,x)) xs) hyp
-             |> List.concat
-    in
     { nodes = Iso.of_list nodes;
       edges = Iso.of_list edges;
-      hyper_edges = Fun.of_list hs }
+      hyper_edges = Fun.of_list hyp}
 
   let solver_sols_to_occs sols = List.map solver_sol_to_occ sols
 
   (** Memoised interface  *)
   module Memo = struct
-    exception SIP_PARSE_FAILED
-
     let quick_unsat t p =
       Big.(
         Nodes.size p.n > Nodes.size t.n
@@ -2108,16 +2102,11 @@ module MSIP : M = struct
   let occurrences_raw ~(target:Big.t) ~pattern =
     Memo.occurrences_raw ~target ~pattern (Sparse.make 0 0)
 
-  (* Need to get real equality in the solver *)
-  let equal_SIP a b =
-    let module S = Make_SAT(MC) in
-    S.equal a b
-  (* Need to get real equality in the solver *)
   (* let equal_SIP a b = *)
-  (*   Gbs.equal (Big.to_string a) (Big.to_string b) *)
-  (*   |> solver_sols_to_occs *)
-  (*   |> List.filter (fun occ -> Fun.is_id occ.hyper_edges) *)
-  (*   |> fun x -> List.length x >= 1 *)
+  (*   let module S = Make_SAT(MC) in *)
+  (*   S.equal a b *)
+  let equal_SIP a b =
+    Gbs.equal (Big.to_string a) (Big.to_string b)
 
   include Equal (struct let equal_solver = equal_SIP end)
 end
