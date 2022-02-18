@@ -2027,109 +2027,21 @@ module MSIP : M = struct
   let solver_type = MSIP
   let string_of_solver_t = "SIP"
 
+
+  let solver_sol_to_occ (nodes, edges, hyp) =
+    (* is this the right way to do hyper edges? CHECK *)
+    let hs = List.map (fun (i, xs) -> List.map (fun x -> (i,x)) xs) hyp
+             |> List.concat
+    in
+    { nodes = Iso.of_list nodes;
+      edges = Iso.of_list edges;
+      hyper_edges = Fun.of_list hs }
+
+  let solver_sols_to_occs sols = List.map solver_sol_to_occ sols
+
   (** Memoised interface  *)
   module Memo = struct
     exception SIP_PARSE_FAILED
-
-    (* Format:
-     * S
-     * N 1 2
-     * N 1 2
-     * E 3 5
-     * H 1 2 3
-     * D
-     * S
-     * N 12
-     * ...
-     * D
-     * X
-    *)
-
-    let read_solutions ?(hyper_only = false) (ic : in_channel) : occ list =
-      let rec read_sol occ =
-        let parse_pairs s =
-          let s = String.sub s 2 (String.length s - 2) in
-          String.trim s
-          |> String.split_on_char ' '
-          |> List.map int_of_string
-          |> fun xs -> match xs with
-          | [i;j] -> (i,j)
-          | _ -> raise SIP_PARSE_FAILED
-        in
-        try let line = input_line ic in
-          let tag = String.sub line 0 1 in
-          match tag with
-          | "N" -> (
-              if hyper_only then read_sol occ
-              else
-                let ns =
-                  let (i,j) = parse_pairs line in Iso.add i j occ.nodes
-                in read_sol { occ with nodes = ns }
-            )
-          | "E" -> (
-              if hyper_only then read_sol occ
-              else
-                let es =
-                  let (i,j) = parse_pairs line in Iso.add i j occ.edges
-                in read_sol { occ with edges = es }
-            )
-          | "H" -> (
-              let hs =
-                let (i,j) = parse_pairs line in Fun.add i j occ.hyper_edges
-              in read_sol { occ with hyper_edges = hs }
-            )
-          | "D" -> occ
-          | _ -> raise SIP_PARSE_FAILED
-        with End_of_file -> raise SIP_PARSE_FAILED
-      in
-      let sols = ref [] in
-      begin
-        let running = ref true in
-        while !running; do
-          let line = input_line ic in
-          let tag = String.sub line 0 1 in
-          match tag with
-          | "S" -> sols := read_sol { nodes = Iso.empty; edges = Iso.empty; hyper_edges = Fun.empty } :: !sols
-          | "X" -> running := false
-          | _ -> ()
-        done
-      end;
-      !sols
-
-    let read_solutions_hyper_only = read_solutions ~hyper_only:true
-
-    type solver_interface = {
-      sin : in_channel;
-      sout : out_channel;
-      pfile : string;
-      tfile : string
-    }
-
-    let solver_ic : solver_interface option ref = ref None
-
-    let call_solver t p args cont =
-      let call_solver_aux i =
-        let toc = open_out i.tfile in
-        let poc = open_out i.pfile in
-        Printf.fprintf toc "%s" (Big.to_string t);
-        Printf.fprintf poc "%s" (Big.to_string p);
-        close_out toc; close_out poc;
-        Printf.fprintf i.sout "%s %s %s\n" i.pfile i.tfile args;
-        flush i.sout;
-        cont i.sin
-      in
-      match !solver_ic with
-      | Some i -> call_solver_aux i
-      | None -> begin
-          let tf = Filename.temp_file "sip" "big" in
-          let pf = Filename.temp_file "sip" "big" in
-          let (ic, oc) = Unix.open_process "glasgow_bigraph_solver" in
-          let i = { sin = ic; sout = oc; pfile = pf; tfile = tf } in
-          solver_ic := Some i;
-          call_solver_aux  i
-        end
-    (* TODO: really need to close the process once we are done,
-     *  but there's not an easy place to do so... *)
 
     let quick_unsat t p =
       Big.(
@@ -2147,17 +2059,19 @@ module MSIP : M = struct
       Big.(
         if Nodes.size p.n = 0 then raise NODE_FREE
         else if quick_unsat t p then false
-        else List.length (call_solver t p "single" read_solutions) > 0)
+        else List.length (Gbs.match_one (Big.to_string p) (Big.to_string t)) > 0)
 
     let occurrence ~target:t ~pattern:p _trans =
       let sols = Big.(
           if Nodes.size p.n = 0 then raise NODE_FREE
           else if quick_unsat t p then []
-          else call_solver t p "single" read_solutions)
+          else Gbs.match_one (Big.to_string p) (Big.to_string t)
+               |> solver_sols_to_occs)
       in
       if List.length sols >= 1 then Some (List.hd sols) else None
 
-    let auto b _trans = call_solver b b "all" read_solutions
+    let auto b _trans = Gbs.match_all (Big.to_string b) (Big.to_string b)
+                        |> solver_sols_to_occs
                         |> List.map (fun o -> (o.nodes, o.edges))
                         |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
@@ -2165,16 +2079,18 @@ module MSIP : M = struct
       Big.(
         if Nodes.size p.n = 0 then raise NODE_FREE
         else if quick_unsat t p then []
-        else call_solver t p "all" read_solutions)
-      |> O.of_list
-      |> O.filter_iso_occs autos O.empty
-      |> O.elements
+        else Gbs.match_all (Big.to_string p) (Big.to_string t)
+             |> solver_sols_to_occs
+             |> O.of_list
+             |> O.filter_iso_occs autos O.empty
+             |> O.elements)
 
     let occurrences_raw ~target:t ~pattern:p _trans =
       Big.(
         if Nodes.size p.n = 0 then raise NODE_FREE
         else if quick_unsat t p then []
-        else call_solver t p "all" read_solutions)
+        else Gbs.match_all (Big.to_string p) (Big.to_string t)
+             |> solver_sols_to_occs)
 
   end
 
@@ -2192,12 +2108,16 @@ module MSIP : M = struct
   let occurrences_raw ~(target:Big.t) ~pattern =
     Memo.occurrences_raw ~target ~pattern (Sparse.make 0 0)
 
+  (* Need to get real equality in the solver *)
   let equal_SIP a b =
-    Memo.call_solver a b "equal" Memo.read_solutions_hyper_only
-    (* Disallow renamings on interfaces -- not sure the constraints for this
-       yet in SIP, so filter after the fact for now *)
-    |> List.filter (fun occ -> Fun.is_id occ.hyper_edges)
-    |> fun x -> List.length x >= 1
+    let module S = Make_SAT(MC) in
+    S.equal a b
+  (* Need to get real equality in the solver *)
+  (* let equal_SIP a b = *)
+  (*   Gbs.equal (Big.to_string a) (Big.to_string b) *)
+  (*   |> solver_sols_to_occs *)
+  (*   |> List.filter (fun occ -> Fun.is_id occ.hyper_edges) *)
+  (*   |> fun x -> List.length x >= 1 *)
 
   include Equal (struct let equal_solver = equal_SIP end)
 end

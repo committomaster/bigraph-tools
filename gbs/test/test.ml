@@ -171,7 +171,7 @@ let tar =
 ({}, {}, {(2, 1)})
 |}
 
-let () =
-  Printf.printf "Match: %s\n" (match_one pat tar);
-  Printf.printf "Match ALL: %s\n" (match_all pat tar);
-  Printf.printf "Equal: %s\n" (equal pat tar);
+(* let () = *)
+(*   Printf.printf "Match: %s\n" (match_one pat tar); *)
+(*   Printf.printf "Match ALL: %s\n" (match_all pat tar); *)
+(*   Printf.printf "Equal: %s\n" (equal pat tar); *)

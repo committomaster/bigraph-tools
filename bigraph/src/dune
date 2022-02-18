@@ -5,7 +5,7 @@ open Jbuild_plugin.V1
 let get_additional_solvers () =
     match Sys.getenv_opt "BIG_ALLSOLVERS" with
     | None -> ""
-    | Some _ -> "kissat maple cadical"
+    | Some _ -> "kissat maple cadical gbs"
 
 let get_def_options () =
     match Sys.getenv_opt "BIG_ALLSOLVERS" with
