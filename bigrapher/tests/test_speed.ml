@@ -41,6 +41,7 @@ let () =
     [ "MSAT"
     ; "MCARD"
     #ifdef BIG_ALLSOLVERS
+    ; "MSIP"
     ; "KSAT"
     ; "MAPLE"
     ; "CADICAL"

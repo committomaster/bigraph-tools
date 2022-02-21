@@ -57,7 +57,7 @@ static inline CAMLprim value append(value hd, value tl) {
 
 CAMLprim value gbs_res_to_ocaml(VertexToVertexMapping m) {
   CAMLparam0();
-  CAMLlocal3(nds, edgs, hyp);
+  CAMLlocal5(nds, edgs, hyp, res, tup);
   nds = Val_emptylist;
   edgs = Val_emptylist;
   hyp = Val_emptylist;
@@ -68,43 +68,50 @@ CAMLprim value gbs_res_to_ocaml(VertexToVertexMapping m) {
     auto hedges = gbs_getHyp(m);
 
     for (const auto& n : nodes) {
-      nds = append(tuple(Val_int(n.first), Val_int(n.second)), nds);
+      tup = tuple(Val_int(n.first), Val_int(n.second));
+      nds = append(tup, nds);
     }
 
     for (const auto& e : edges) {
-      edgs = append(tuple(Val_int(e.first), Val_int(e.second)), edgs);
+      tup = tuple(Val_int(e.first), Val_int(e.second));
+      edgs = append(tup, edgs);
     }
 
     for (const auto& h : hedges) {
-      hyp = append(tuple(Val_int(h.first), Val_int(h.second)), hyp);
+      tup = tuple(Val_int(h.first), Val_int(h.second));
+      hyp = append(tup, hyp);
     }
   }
-  CAMLreturn(triple(nds, edgs, hyp));
+  res = triple(nds, edgs, hyp);
+  CAMLreturn(res);
 }
 
 CAMLprim value ocaml_gbs_match_one(value pat, value tar) {
   CAMLparam2(pat, tar);
-  CAMLlocal1(ls);
+  CAMLlocal2(ls, occs);
   ls = Val_emptylist;
 
   gbs_match_one(String_val(pat), String_val(tar));
 
   VertexToVertexMapping res = gbs_nextsol();
-  ls = append(gbs_res_to_ocaml(res), ls);
+
+  occs = gbs_res_to_ocaml(res);
+  ls = append(occs, ls);
 
   CAMLreturn(ls);
 }
 
 CAMLprim value ocaml_gbs_match_all(value pat, value tar) {
   CAMLparam2(pat, tar);
-  CAMLlocal1(res);
+  CAMLlocal2(res, occs);
 
   res = Val_emptylist;
 
   gbs_match_all(String_val(pat), String_val(tar));
   VertexToVertexMapping sol = gbs_nextsol();
   while (!sol.empty()) {
-    res = append(gbs_res_to_ocaml(sol), res);
+    occs = gbs_res_to_ocaml(sol);
+    res = append(occs, res);
     sol = gbs_nextsol();
   }
 
@@ -115,7 +122,8 @@ CAMLprim value ocaml_gbs_equal(value pat, value tar) {
   CAMLparam2(pat, tar);
   CAMLlocal1(res);
 
-  res = Val_bool(gbs_equal(String_val(pat), String_val(tar)));
+  bool eq = gbs_equal(String_val(pat), String_val(tar));
+  res = Val_bool(eq);
 
   CAMLreturn(res);
 }
