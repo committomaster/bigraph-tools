@@ -4,10 +4,9 @@ in with pkgs;
 mkShell {
   buildInputs = [
     zlib
-    minisat
-
     ocaml
     ocamlformat
+    ocamlPackages.mtime
     ocamlPackages.dune_2
     ocamlPackages.cppo
     ocamlPackages.findlib
