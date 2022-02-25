@@ -94,9 +94,10 @@ CAMLprim value ocaml_gbs_match_one(value pat, value tar) {
   gbs_match_one(String_val(pat), String_val(tar));
 
   VertexToVertexMapping res = gbs_nextsol();
-
-  occs = gbs_res_to_ocaml(res);
-  ls = append(occs, ls);
+  if (!res.empty()) {
+    occs = gbs_res_to_ocaml(res);
+    ls = append(occs, ls);
+  }
 
   CAMLreturn(ls);
 }
