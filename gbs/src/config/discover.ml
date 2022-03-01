@@ -17,7 +17,7 @@ let () =
               "-fPIC";
               "-O3";
               "-std=c++17";
-              "-Iglasgow_subgraph_solver/src"
+              "-Iglasgow-subgraph-solver/src"
             ];
         }
       in
