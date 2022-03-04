@@ -82,7 +82,7 @@ struct
     | `g _ -> ENum (Num_int_val (0, Loc.dummy_loc))
     | `b `int -> ENum (Num_int_val (0, Loc.dummy_loc))
     | `b `float -> ENum (Num_float_val (0.0, Loc.dummy_loc))
-    | `b `string -> EStr (Str_val ("", Loc.dummy_loc))
+    | `b `string -> EStr (Str_val ("str", Loc.dummy_loc))
 
   type typed_store_val = store_val * store_type * Loc.t
 

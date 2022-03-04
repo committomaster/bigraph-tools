@@ -15,6 +15,7 @@ type settings = {
   mutable export_graph : file option;
   mutable export_lab : file option;
   mutable export_prism : file option;
+  mutable export_decls : file option;
   mutable export_states : path option;
   mutable export_states_flag : bool;
   mutable export_state_rewards : path option;
@@ -45,6 +46,7 @@ let defaults =
     export_graph = None;
     export_lab = None;
     export_prism = None;
+    export_decls = None;
     export_states = None;
     export_states_flag = false;
     export_state_rewards = None;
@@ -325,7 +327,7 @@ let empty_to_none = function
   | Some _ as s -> s
   | None -> None
 
-let copts consts debug ext graph lbls prism quiet states srew trew verbose
+let copts consts debug ext graph lbls prism decls quiet states srew trew verbose
     nocols rtime solver =
   defaults.consts <- consts;
   defaults.debug <- debug;
@@ -333,6 +335,7 @@ let copts consts debug ext graph lbls prism quiet states srew trew verbose
   defaults.export_graph <- graph;
   defaults.export_lab <- lbls;
   defaults.export_prism <- prism;
+  defaults.export_decls <- decls;
   defaults.quiet <- quiet;
   (* States have extra handling to ensure that the directory is inferred
    * from export-ts if required *)
@@ -387,6 +390,12 @@ let copts_t =
     in
     Arg.(value & opt_str & info [ "p"; "export-prism" ] ~docv:"FILE" ~doc)
   in
+  let decls =
+    let doc =
+      "Export each declaration to a file in $(docv)."
+    in
+    Arg.(value & opt_str & info [ "d"; "export-decls" ] ~docv:"DIR" ~doc)
+  in
   let srew =
     let doc = "Export state rewards in PRISM srew format to $(docv)." in
     Arg.(
@@ -439,7 +448,7 @@ let copts_t =
     Arg.(value & opt string "MCARD" & info [ "solver" ] ~doc ~env)
   in
   Term.(
-    const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ quiet
+    const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ decls $ quiet
     $ states $ srew $ trew $ verbose $ nocols $ rtime $ solver)
 
 (* Sim options *)
