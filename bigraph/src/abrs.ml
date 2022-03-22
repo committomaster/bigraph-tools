@@ -196,7 +196,7 @@ module Make (S : Solver.M) = struct
   end
 
   module K = struct
-    let typ = Rs.NBRS
+    let typ = Rs.ABRS
   end
 
   include

@@ -695,35 +695,35 @@ Test BigraphER output.
   States:        142     
   Transitions:   376     
   Occurrences:   411     
-  Type:          Nondeterministic BRS
+  Type:          Action (Nondeterministic) BRS
   Bindings:      52      
   # of rules:    85      
   Max # states:  140     
   States:        142     
   Transitions:   222     
   Occurrences:   444     
-  Type:          Nondeterministic BRS
+  Type:          Action (Nondeterministic) BRS
   Bindings:      52      
   # of rules:    85      
   Max # states:  140     
   States:        142     
   Transitions:   222     
   Occurrences:   444     
-  Type:          Nondeterministic BRS
+  Type:          Action (Nondeterministic) BRS
   Bindings:      52      
   # of rules:    85      
   Max # states:  140     
   States:        142     
   Transitions:   222     
   Occurrences:   444     
-  Type:          Nondeterministic BRS
+  Type:          Action (Nondeterministic) BRS
   Bindings:      52      
   # of rules:    85      
   Max # states:  140     
   States:        142     
   Transitions:   222     
   Occurrences:   444     
-  Type:          Nondeterministic BRS
+  Type:          Action (Nondeterministic) BRS
   Bindings:      52      
   # of rules:    85      
   Max # states:  140     
@@ -765,35 +765,35 @@ Test BigraphER output.
   States:        4       
   Transitions:   6       
   Occurrences:   12      
-  Type:          Nondeterministic BRS
+  Type:          Action (Nondeterministic) BRS
   Bindings:      13      
   # of rules:    4       
   Max # states:  140     
   States:        3       
   Transitions:   4       
   Occurrences:   4       
-  Type:          Nondeterministic BRS
+  Type:          Action (Nondeterministic) BRS
   Bindings:      13      
   # of rules:    4       
   Max # states:  140     
   States:        3       
   Transitions:   4       
   Occurrences:   4       
-  Type:          Nondeterministic BRS
+  Type:          Action (Nondeterministic) BRS
   Bindings:      13      
   # of rules:    4       
   Max # states:  140     
   States:        3       
   Transitions:   4       
   Occurrences:   4       
-  Type:          Nondeterministic BRS
+  Type:          Action (Nondeterministic) BRS
   Bindings:      13      
   # of rules:    4       
   Max # states:  140     
   States:        3       
   Transitions:   4       
   Occurrences:   4       
-  Type:          Nondeterministic BRS
+  Type:          Action (Nondeterministic) BRS
   Bindings:      13      
   # of rules:    4       
   Max # states:  140     

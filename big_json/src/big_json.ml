@@ -4,7 +4,7 @@ module Default_S = Solver.Make_SAT (Solver.MS) (* Minisat *)
 module BRS = Brs.Make (Default_S)
 module SBRS = Sbrs.Make (Default_S)
 module PBRS = Pbrs.Make (Default_S)
-module NBRS = Nbrs.Make (Default_S)
+module ABRS = Abrs.Make (Default_S)
 
 (* Encoder *)
 
@@ -164,12 +164,12 @@ let preact e r =
 
 let nreact e r =
   lexeme e `Os;
-  field e "nbrs_name" (string e) (NBRS.name r);
-  field e "nbrs_action" (string e) (NBRS.action r);
-  field e "nbrs_lhs" (big e) (NBRS.lhs r);
-  field e "nbrs_rhs" (big e) (NBRS.rhs r);
-  field e "nbrs_p" (float e) (NBRS.weight r);
-  field e "nbrs_eta" (option e eta) (NBRS.map r);
+  field e "abrs_name" (string e) (ABRS.name r);
+  field e "abrs_action" (string e) (ABRS.action r);
+  field e "abrs_lhs" (big e) (ABRS.lhs r);
+  field e "abrs_rhs" (big e) (ABRS.rhs r);
+  field e "abrs_p" (float e) (ABRS.weight r);
+  field e "abrs_eta" (option e eta) (ABRS.map r);
   lexeme e `Oe
 
 let occs e l =
@@ -229,8 +229,8 @@ let pbrs e rs =
         ("probability", float e, l))
     e rs
 
-let nbrs e rs =
-  aux_graph "nbrs" NBRS.iter_edges
+let abrs e rs =
+  aux_graph "abrs" ABRS.iter_edges
     (fun i j (a, r, p) ->
       quintuple e
         ("source", int e, i)
@@ -276,7 +276,7 @@ let dtmc_to_json ?(minify = true) = to_json ~minify pbrs
 
 let ctmc_to_json ?(minify = true) = to_json ~minify sbrs
 
-let mdp_to_json ?(minify = true) = to_json ~minify nbrs
+let mdp_to_json ?(minify = true) = to_json ~minify abrs
 
 (* Decoder *)
 
@@ -607,14 +607,14 @@ let exp_preact (j : json) =
   Ok (PBRS.parse_react_unsafe ~name ~lhs ~rhs p e)
 
 let exp_nreact (j : json) =
-  exp_septuple ("nbrs_name", exp_string)
-    ("nbrs_action", exp_string)
-    ("nbrs_reward", exp_int) ("nbrs_lhs", exp_big) ("nbrs_rhs", exp_big)
-    ("nbrs_p", exp_float)
-    ("nbrs_eta", exp_option exp_eta)
+  exp_septuple ("abrs_name", exp_string)
+    ("abrs_action", exp_string)
+    ("abrs_reward", exp_int) ("abrs_lhs", exp_big) ("abrs_rhs", exp_big)
+    ("abrs_p", exp_float)
+    ("abrs_eta", exp_option exp_eta)
     j
   >>= fun (name, action, reward, lhs, rhs, p, e) ->
-  Ok (NBRS.parse_react_unsafe ~name ~lhs ~rhs (action, reward, p) e)
+  Ok (ABRS.parse_react_unsafe ~name ~lhs ~rhs (action, reward, p) e)
 
 let parse_err = function
   | Ok _ as v -> v
@@ -659,13 +659,13 @@ let check_aux f reacts =
   | BRS.NOT_VALID e -> Error (BRS.string_of_react_err e)
   | PBRS.NOT_VALID e -> Error (PBRS.string_of_react_err e)
   | SBRS.NOT_VALID e -> Error (SBRS.string_of_react_err e)
-  | NBRS.NOT_VALID e -> Error (NBRS.string_of_react_err e)
+  | ABRS.NOT_VALID e -> Error (ABRS.string_of_react_err e)
 
 let check_validity = function
   | `B reacts -> check_aux BRS.is_valid_react_exn reacts
   | `P reacts -> check_aux PBRS.is_valid_react_exn reacts
   | `S reacts -> check_aux SBRS.is_valid_react_exn reacts
-  | `N reacts -> check_aux NBRS.is_valid_react_exn reacts
+  | `N reacts -> check_aux ABRS.is_valid_react_exn reacts
 
 let aux_step minify solver (b, reacts) =
   let solver_t =
@@ -773,30 +773,30 @@ let aux_step minify solver (b, reacts) =
       match solver_t with
       | Solver.MSAT ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.MS))
+            module ABRS = Abrs.Make (Solver.Make_SAT (Solver.MS))
           end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
+          aux ABRS.step (wrapper (n_occs_to_json ~minify)) b rs
       | Solver.MCARD ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.MC))
+            module ABRS = Abrs.Make (Solver.Make_SAT (Solver.MC))
           end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
+          aux ABRS.step (wrapper (n_occs_to_json ~minify)) b rs
       #ifdef BIG_ALLSOLVERS
       | Solver.KSAT ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.KS))
+            module ABRS = Abrs.Make (Solver.Make_SAT (Solver.KS))
           end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
+          aux ABRS.step (wrapper (n_occs_to_json ~minify)) b rs
       | Solver.MAPLE ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.MP))
+            module ABRS = Abrs.Make (Solver.Make_SAT (Solver.MP))
           end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
+          aux ABRS.step (wrapper (n_occs_to_json ~minify)) b rs
       | Solver.CADICAL ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.CD))
+            module ABRS = Abrs.Make (Solver.Make_SAT (Solver.CD))
           end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
+          aux ABRS.step (wrapper (n_occs_to_json ~minify)) b rs
       #endif
     )
 

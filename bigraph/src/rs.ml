@@ -1,10 +1,10 @@
-type rs_type = BRS | PBRS | SBRS | NBRS
+type rs_type = BRS | PBRS | SBRS | ABRS
 
 let string_of_rs_type = function
   | BRS -> "BRS"
   | PBRS -> "Probabilistic BRS"
   | SBRS -> "Stochastic BRS"
-  | NBRS -> "Nondeterministic BRS"
+  | ABRS -> "Action (Nondeterministic) BRS"
 
 type stats = { time : float; states : int; trans : int; occs : int }
 

@@ -28,13 +28,13 @@
        "end"
        "sbrs"
        "pbrs"
-       "nbrs"
+       "abrs"
        "begin"
        "init"
        "atomic"
        "preds"
        "rules"
-       "action")))
+       "actions")))
   "BigraphER mode keywords.")
 
 (defconst big-exp

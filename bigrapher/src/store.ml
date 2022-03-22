@@ -981,38 +981,13 @@ struct
     add_to_store fmt c env id (v, t, p);
     env_t'
 
-  (* Update a list of reaction rules with a new action and reward *)
-  let update_action env action reward =
-    List.map (fun d ->
-        match d with
-        | React_exp (id, _, _, lhs, rhs, label, eta, conds, p) ->
-            Dreact
-              (React_exp
-                 ( id,
-                   action,
-                   eval_reward env p reward,
-                   lhs,
-                   rhs,
-                   label,
-                   eta,
-                   conds,
-                   p ))
-        | React_fun_exp (id, _, _, forms, lhs, rhs, label, eta, conds, p) ->
-            Dreact
-              (React_fun_exp
-                 ( id,
-                   action,
-                   eval_reward env p reward,
-                   forms,
-                   lhs,
-                   rhs,
-                   label,
-                   eta,
-                   conds,
-                   p )))
+  let get_action (rid : Id.t) (acts : daction list) env =
+    match List.find_opt (fun act -> List.mem rid act.action_rules) acts with
+    | None -> ("", 0)
+    | Some a -> (a.action_id, eval_reward env Loc.dummy_loc a.action_reward)
 
-  let store_decs fmt c decs env env_t =
-    let rec aux env_t d =
+  let store_decs fmt c decs acts env env_t =
+    let aux env_t d =
       let unpack_cnds = function Some cnds -> cnds | None -> [] in
       let upd id v p = update fmt c id v p env env_t in
       match d with
@@ -1042,19 +1017,21 @@ struct
       | Dbig (Big_fun_exp (id, forms, exp, p)) ->
           upd id (Big_fun (exp, forms)) p
       | Dreact
-          (React_exp (id, action, reward, lhs, rhs, label, eta, conds, p)) ->
+          (React_exp (id, _, _, lhs, rhs, label, eta, conds, p)) ->
           let r_v, env_t' =
-            eval_react id action reward lhs rhs (eval_eta eta)
+            let (a_id, a_rew) = get_action id acts env in
+            eval_react id a_id a_rew lhs rhs (eval_eta eta)
               (unpack_cnds conds) label ScopeMap.empty env env_t p
           in
           update fmt c id (React r_v) p env env_t'
       | Dreact
           (React_fun_exp
-            (id, action, reward, forms, lhs, rhs, label, eta, conds, p)) ->
+            (id, _, _, forms, lhs, rhs, label, eta, conds, p)) ->
+            let (a_id, a_rew) = get_action id acts env in
           upd id
             (React_fun
-               ( action,
-                 reward,
+               ( a_id,
+                 a_rew,
                  lhs,
                  rhs,
                  eval_eta eta,
@@ -1062,12 +1039,9 @@ struct
                  label,
                  forms ))
             p
-      | Daction { action_id; action_rules = rules; action_reward = reward }
-        ->
-          update_action env action_id reward rules
-          |> List.fold_left aux env_t
     in
     List.fold_left aux env_t decs
+
 
   let store_consts fmt c consts (env : store) =
     let aux = function
@@ -1189,7 +1163,7 @@ struct
     store
 
   let eval_model fmt c m env =
-    let env_t = store_decs fmt c m.model_decs env [] in
+    let env_t = store_decs fmt c m.model_decs m.model_rs.dbrs_actions env [] in
     store_params fmt c m.model_rs.dbrs_params env;
     let b, env_t' = eval_init m.model_rs.dbrs_init env env_t in
     let p, env_t'' =
@@ -1220,7 +1194,7 @@ struct
     let aux' eval_f id args p =
       eval_f id args env env_t p |> fst |> List.hd
     in
-    let rec write f_write ext = function
+    let write f_write ext = function
       | Dctrl _ | Dint _ | Dstr _ | Dfloat _ -> ()
       | Dbig (Big_exp (id, _, p)) ->
           f_write (get_big id p env) ~name:(id ^ ext) ~path
@@ -1239,10 +1213,6 @@ struct
           let args = aux id in
           let r = aux' eval_react_fun_app id args p in
           write_pair id (T.lhs r) (T.rhs r) (f_write, ext)
-      | Daction { action_id; action_rules = rules; action_reward = reward }
-        ->
-          update_action env action_id reward rules
-          |> List.iter (write f_write ext)
     in
     List.iter
       (fun (f_write, ext) ->

@@ -27,12 +27,12 @@ open Bigraph
 %token            FLOAT
 %token            STRING
 %token            FUN
-%token            ACTION
+%token            ACTIONS
 %token            BEGIN
 %token            BRS
 %token            PBRS
 %token            SBRS
-%token            NBRS
+%token            ABRS
 %token            END
 %token		  MERGE
 %token		  SPLIT
@@ -89,7 +89,6 @@ dec:
   | dec_ctrl SEMICOLON                      { Dctrl $1   }
   | dec_big SEMICOLON                       { Dbig $1    }
   | dec_react SEMICOLON                     { Dreact $1  }
-  | dec_action                              { Daction $1 }
 
 dec_gen:
   IDE EQUAL exp                          { { d_id = $1;
@@ -108,13 +107,6 @@ dec_str:
 dec_ctrl:
   | ATOMIC ctrl_exp                         { Atomic ($2, loc $startpos $endpos)     }
   | ctrl_exp                                { Non_atomic ($1, loc $startpos $endpos) };
-
-dec_reacts:
-  | dec_react SEMICOLON                     { $1 }
-
-dec_action:
-  | ACTION IDE reward rules=nonempty_list(dec_reacts) END
-    { { action_id = $2; action_rules = rules; action_reward = $3 } };
 
 ctrl_exp:
   | CTRL CIDE EQUAL CINT                    { Ctrl_exp ($2, $4, loc $startpos $endpos)         }
@@ -159,19 +151,20 @@ int_list:
   ints = separated_list(COMMA, CINT)        { ints };
 
 rs:
-  | BEGIN rs_type params init rules preds END
+  | BEGIN rs_type params init rules actions preds END
       { { dbrs_type = $2;
           dbrs_pri = $5;
 	  dbrs_init = $4;
 	  dbrs_params = $3;
-	  dbrs_preds = $6;
+	  dbrs_actions = $6;
+	  dbrs_preds = $7;
 	  dbrs_loc = loc $startpos $endpos; } };
 
 rs_type:
   | BRS   { Rs.BRS }
   | PBRS  { Rs.PBRS }
   | SBRS  { Rs.SBRS }
-  | NBRS  { Rs.NBRS };
+  | ABRS  { Rs.ABRS };
 
 preds:
   |					    { [ ] }
@@ -181,6 +174,17 @@ preds:
 pred_list:
   l = separated_nonempty_list(COMMA, pred_ide)
                                             { l };
+
+actions:
+  | { [ ] }
+  | ACTIONS EQUAL LSBR action_list RSBR SEMICOLON { $4 };
+
+action_list:
+  | l = separated_nonempty_list(COMMA, action_def) {l};
+
+action_def:
+  | IDE reward EQUAL LCBR rules=separated_nonempty_list(COMMA, IDE) RCBR
+    { { action_id = $1; action_rules = rules; action_reward = $2 } };
 
 reward:
   |                                         { None    }

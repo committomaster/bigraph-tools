@@ -117,7 +117,7 @@ let print_max fmt =
 
 let print_max_sim fmt typ seed =
   (match typ with
-  | Rs.BRS | Rs.PBRS | Rs.NBRS ->
+  | Rs.BRS | Rs.PBRS | Rs.ABRS ->
       {
         descr = ("Max sim steps:", `cyan);
         value = `i Cmd.(defaults.steps);
@@ -373,7 +373,7 @@ struct
 
   let sim fmt s0 priorities preds =
     let sim_type = function
-      | Rs.BRS | PBRS | NBRS -> "simulation"
+      | Rs.BRS | PBRS | ABRS -> "simulation"
       | SBRS -> "stochastic simulation"
     in
     print_msg fmt `yellow ("Starting " ^ sim_type T.typ ^ " ...");
@@ -395,7 +395,7 @@ struct
       | Rs.BRS -> "transition system"
       | PBRS -> "DTMC" (* Discrete Time Markov Chain *)
       | SBRS -> "CTMC" (* Continuous Time Markov Chain *)
-      | NBRS -> "MDP"
+      | ABRS -> "MDP"
     in
     print_msg fmt `yellow ("Computing " ^ ts_type T.typ ^ " ...");
     print_max fmt;
@@ -423,7 +423,7 @@ struct
               (fun () ->
                 close_progress_bar ();
                 let limit_msg = function
-                  | Rs.BRS | PBRS | NBRS -> "number of simulation steps"
+                  | Rs.BRS | PBRS | ABRS -> "number of simulation steps"
                   | SBRS -> "simulation time"
                 in
                 print_msg fmt `yellow
@@ -434,7 +434,7 @@ struct
               (fun () ->
                 close_progress_bar ();
                 let limit_type = function
-                  | Rs.BRS | PBRS | NBRS -> "step"
+                  | Rs.BRS | PBRS | ABRS -> "step"
                   | SBRS -> "time"
                 in
                 print_msg fmt `yellow
@@ -594,11 +594,11 @@ let () =
                       end)
                   in
                   R.run fmt colors m exec_type
-              | Rs.NBRS ->
-                  let module NBRS = Nbrs.Make (M) in
+              | Rs.ABRS ->
+                  let module ABRS = Abrs.Make (M) in
                   let module R =
                     Run
-                      (NBRS)
+                      (ABRS)
                       (struct
                         let stop = Cmd.(defaults.steps)
                       end)
@@ -606,7 +606,7 @@ let () =
                         let parse_react name lhs rhs ?(conds = []) l eta loc =
                           match l with
                           | `P p ->
-                              NBRS.parse_react_err ~name ~lhs ~rhs ~conds p eta
+                              ABRS.parse_react_err ~name ~lhs ~rhs ~conds p eta
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct

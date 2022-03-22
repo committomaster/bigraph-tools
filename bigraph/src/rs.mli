@@ -7,7 +7,7 @@ type rs_type =
   | BRS  (** Bigraphical Reactive Systems *)
   | PBRS  (** Probabilistic Bigraphical Reactive Systems *)
   | SBRS  (** Stochasrtic Bigraphical Reactive Systems *)
-  | NBRS  (** Nondeterministic Bigraphical Reactive Systems *)
+  | ABRS  (** Action (Nondeterministic) Bigraphical Reactive Systems *)
 
 val string_of_rs_type : rs_type -> string
 (** String representation of a reactive system kind. *)
