@@ -1,14 +1,9 @@
-let
-  pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/21.05.tar.gz") {};
-in
+{ pkgs, bigrapher_static }:
 
-let
-  bigrapher = pkgs.callPackage ../static.nix {};
-in
 pkgs.dockerTools.buildImage {
-  name = "bigrapher";
+  name = "bigrapher-docker";
   tag = "latest";
-  contents = [ bigrapher pkgs.graphviz ];
+  contents = [ bigrapher_static pkgs.graphviz ];
   config = {
     EntryPoint = "bigrapher";
     WorkingDir = "/data";

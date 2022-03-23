@@ -1,12 +1,5 @@
-{} :
+{ pkgs, ... } :
 
-let pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/20.03.tar.gz")
-  {
-    overlays = [
-      (import ./nix/dune_2_7_overlay.nix)
-    ];
-  };
-in
 with pkgs;
 
 let
@@ -23,7 +16,7 @@ let
 in
 
 pkgsStatic.stdenv.mkDerivation rec {
-  name = "bigrapher-${version}";
+  name = "bigrapher-${version}-static";
   version = "1.9.3";
 
   patches = [ ./nix/minisat_static.patch

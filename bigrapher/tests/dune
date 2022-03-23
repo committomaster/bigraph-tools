@@ -16,6 +16,14 @@ let () = send @@ {|
     ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
 
 (cram
+ (applies_to bigrapher bigrapher_prism_output)
+ (deps
+  %{bin:bigrapher}
+  (glob_files ../examples/*.big)))
+
+(cram
+ (applies_to bigrapher-full)
+ (enabled_if (= %{profile} "allsolvers"))
  (deps
   %{bin:bigrapher}
   (glob_files ../examples/*.big)))
