@@ -20,7 +20,8 @@ let self = rec {
                                               findlib
                                               dune-configurator
                                               menhir
-                                              cppo ];
+                                              ppx_jane
+                                            ] ;
 
     buildPhase = ''
         dune build @install --profile=release
@@ -33,11 +34,11 @@ let self = rec {
 
   bigrapher_full = bigrapher.overrideAttrs (o: rec {
     buildPhase = ''
-        BIG_ALLSOLVERS=1 dune build @install --profile=allsolvers
+        BIG_ALL_SOLVERS=1 dune build @install --profile=allsolvers
       '';
 
     installPhase = ''
-        BIG_ALLSOLVERS=1 dune install --profile=allsolvers --prefix=$out
+        BIG_ALL_SOLVERS=1 dune install --profile=allsolvers --prefix=$out
       '';
     });
   };

@@ -1,3 +1,5 @@
+[%%import "solver_config.h"]
+
 open Bigraph
 module Default_S = Solver.Make_SAT (Solver.BasicInstances.MS) (* Minisat *)
 
@@ -677,128 +679,40 @@ let aux_step minify solver (b, reacts) =
   let wrapper1 func lst = List.map (fun (a, _, _) -> a) lst |> func
   and wrapper func lst = List.map (fun (a, b, _) -> (a, b)) lst |> func
   and aux s_f j_f b rs = Ok (s_f b rs) >>= fun (occs, _) -> Ok (j_f occs) in
+  let (module S : Solver.M) = match solver_t with
+    | Solver.MSAT ->
+      (module (Solver.Make_SAT (Solver.BasicInstances.MS)) : Solver.M)
+    | Solver.MCARD ->
+      (module (Solver.Make_SAT (Solver.BasicInstances.MC)) : Solver.M)
+    | Solver.KSAT [@if defined(BIG_ALL_SOLVERS)]
+      -> (module (Solver.Make_SAT (Solver.ExtraInstances.KS)) : Solver.M)
+    | Solver.MAPLE [@if defined(BIG_ALL_SOLVERS)]
+      -> (module (Solver.Make_SAT (Solver.ExtraInstances.MP)) : Solver.M)
+    | Solver.CADICAL [@if defined(BIG_ALL_SOLVERS)]
+      -> (module (Solver.Make_SAT (Solver.ExtraInstances.CD)) : Solver.M)
+  in
   check_validity reacts >>= fun _ ->
   match reacts with
   | `B rs -> (
-      match solver_t with
-      | Solver.MSAT ->
-          let open struct
-            module BRS = Brs.Make (Solver.Make_SAT (Solver.BasicInstances.MS))
-          end in
-          aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
-      | Solver.MCARD ->
-          let open struct
-            module BRS = Brs.Make (Solver.Make_SAT (Solver.BasicInstances.MC))
-          end in
-          aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
-      #ifdef BIG_ALLSOLVERS
-      | Solver.KSAT ->
-          let open struct
-            module BRS = Brs.Make (Solver.Make_SAT (Solver.ExtraInstances.KS))
-          end in
-          aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
-      | Solver.MAPLE ->
-          let open struct
-            module BRS = Brs.Make (Solver.Make_SAT (Solver.ExtraInstances.MP))
-          end in
-          aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
-      | Solver.CADICAL ->
-          let open struct
-            module BRS = Brs.Make (Solver.Make_SAT (Solver.ExtraInstances.CD))
-          end in
-          aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
-      #endif
-      )
+      let open struct
+        module BRS = Brs.Make (S)
+      end in
+      aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs)
   | `P rs -> (
-      match solver_t with
-      | Solver.MSAT ->
           let open struct
-            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MS))
+            module PBRS = Pbrs.Make (S)
           end in
-          aux PBRS.step (wrapper (p_occs_to_json ~minify)) b rs
-      | Solver.MCARD ->
-          let open struct
-            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MC))
-          end in
-          aux PBRS.step (wrapper1 (occs_to_json ~minify)) b rs
-      #ifdef BIG_ALLSOLVERS
-      | Solver.KSAT ->
-          let open struct
-            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.KS))
-          end in
-          aux PBRS.step (wrapper1 (occs_to_json ~minify)) b rs
-      | Solver.MAPLE ->
-          let open struct
-            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.MP))
-          end in
-          aux PBRS.step (wrapper (p_occs_to_json ~minify)) b rs
-      | Solver.CADICAL ->
-          let open struct
-            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.CD))
-          end in
-          aux PBRS.step (wrapper (p_occs_to_json ~minify)) b rs
-      #endif
-      )
+          aux PBRS.step (wrapper (p_occs_to_json ~minify)) b rs)
   | `S rs -> (
-      match solver_t with
-      | Solver.MSAT ->
           let open struct
-            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MS))
+            module SBRS = Sbrs.Make (S)
           end in
-          aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
-      | Solver.MCARD ->
-          let open struct
-            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MC))
-          end in
-          aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
-      #ifdef BIG_ALLSOLVERS
-      | Solver.KSAT ->
-          let open struct
-            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.KS))
-          end in
-          aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
-      | Solver.MAPLE ->
-          let open struct
-            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.MP))
-          end in
-          aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
-      | Solver.CADICAL ->
-          let open struct
-            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.CD))
-          end in
-          aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
-      #endif
-      )
+          aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs)
   | `N rs -> (
-      match solver_t with
-      | Solver.MSAT ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MS))
+            module NBRS = Nbrs.Make (S)
           end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
-      | Solver.MCARD ->
-          let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.BasicInstances.MC))
-          end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
-      #ifdef BIG_ALLSOLVERS
-      | Solver.KSAT ->
-          let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.KS))
-          end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
-      | Solver.MAPLE ->
-          let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.MP))
-          end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
-      | Solver.CADICAL ->
-          let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.CD))
-          end in
-          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
-      #endif
-    )
+          aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs)
 
 let aux_string minify = function
   | Ok s -> s

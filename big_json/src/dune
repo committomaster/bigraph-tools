@@ -1,22 +1,18 @@
-(* -*- tuareg -*- *)
+(rule (target solver_config.h)
+           (enabled_if (<> %{profile} "allsolvers"))
+           (action (write-file "solver_config.h" "#undef BIG_ALL_SOLVERS")))
 
-open Jbuild_plugin.V1
+(rule (target solver_config.h)
+           (enabled_if (= %{profile} "allsolvers"))
+           (action (write-file "solver_config.h" "#define BIG_ALL_SOLVERS")))
 
-let get_def_options () =
-    match Sys.getenv_opt "BIG_ALLSOLVERS" with
-    | None -> ""
-    | Some _ -> "-D BIG_ALLSOLVERS"
+(library
+  (name big_json)
+  (public_name big_json)
+  (libraries bigraph jsonm)
+  (preprocess (pps ppx_optcomp))
+  (preprocessor_deps (file "solver_config.h")))
 
-    let () = send @@ {|
-    (library
-      (name big_json)
-      (public_name big_json)
-      (libraries bigraph jsonm)
-      (preprocess (action (run %{bin:cppo} |}
-                  ^ (get_def_options ())
-                  ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
-
-    (documentation
-      (package big_json)
-      (mld_files (:standard)))
-    |}
+(documentation
+  (package big_json)
+  (mld_files (:standard)))

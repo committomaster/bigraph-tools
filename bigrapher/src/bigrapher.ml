@@ -1,3 +1,5 @@
+[%%import "solver_config.h"]
+
 open Ast
 open Bigraph
 
@@ -623,17 +625,15 @@ let () =
           | Bigraph.Solver.MCARD ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MC)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          #ifdef BIG_ALLSOLVERS
-          | Bigraph.Solver.KSAT ->
+          | Bigraph.Solver.KSAT [@if defined(BIG_ALL_SOLVERS)] ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.KS)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          | Bigraph.Solver.MAPLE ->
+          | Bigraph.Solver.MAPLE [@if defined(BIG_ALL_SOLVERS)] ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.MP)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          | Bigraph.Solver.CADICAL ->
+          | Bigraph.Solver.CADICAL [@if defined(BIG_ALL_SOLVERS)] ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.CD)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          #endif
         with
         | Place.NOT_PRIME ->
             close_progress_bar ();

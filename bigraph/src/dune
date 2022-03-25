@@ -3,7 +3,7 @@
 open Jbuild_plugin.V1
 
 let get_additional_solvers () =
-    match Sys.getenv_opt "BIG_ALLSOLVERS" with
+    match Sys.getenv_opt "BIG_ALL_SOLVERS" with
     | None -> ""
     | Some _ -> "kissat maple cadical"
 
