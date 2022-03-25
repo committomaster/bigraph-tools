@@ -21,31 +21,22 @@ let stats_descr stats =
 
 module type G = sig
   type t
-
   type l
 
   val init : int -> Base.Predicate.t list -> t
-
   val states : t -> (int * Big.t) Base.H_int.t
-
   val label : t -> Base.S_predicate.t * int Base.H_predicate.t
-
   val edges : t -> (int * l * string) Base.H_int.t
-
   val string_of_l : l -> string
 end
 
 module type L = sig
   type t
-
   type l
 
   val init : t
-
   val increment : t -> l -> t
-
   val is_greater : t -> t -> bool
-
   val to_string : t -> string
 end
 
@@ -331,15 +322,10 @@ end
 
 module type RS = sig
   type react
-
   type ac
-
   type p_class = P_class of react list | P_rclass of react list
-
   type graph
-
   type label
-
   type limit
 
   val typ : rs_type
@@ -347,17 +333,11 @@ module type RS = sig
   type react_error
 
   val string_of_react : react -> string
-
   val name : react -> string
-
   val lhs : react -> Big.t
-
   val rhs : react -> Big.t
-
   val label : react -> label
-
   val conds : react -> ac list
-
   val map : react -> Fun.t option
 
   val parse_react_unsafe :
@@ -388,32 +368,23 @@ module type RS = sig
     (react, string) result
 
   val string_of_limit : limit -> string
-
   val is_valid_react : react -> bool
 
   exception NOT_VALID of react_error
 
   val is_valid_react_exn : react -> bool
-
   val string_of_react_err : react_error -> string
-
   val equal_react : react -> react -> bool
-
   val is_valid_priority : p_class -> bool
-
   val is_valid_priority_list : p_class list -> bool
-
   val cardinal : p_class list -> int
-
   val step : Big.t -> react list -> (Big.t * label * react list) list * int
 
   val random_step :
     Big.t -> react list -> (Big.t * label * react list) option * int
 
   val apply : Big.t -> react list -> Big.t option
-
   val fix : Big.t -> react list -> Big.t * int
-
   val rewrite : Big.t -> p_class list -> Big.t * int
 
   exception MAX of graph * stats
@@ -427,7 +398,6 @@ module type RS = sig
     graph * stats
 
   exception DEADLOCK of graph * stats * limit
-
   exception LIMIT of graph * stats
 
   val sim :
@@ -441,21 +411,13 @@ module type RS = sig
     graph * stats
 
   val to_prism : graph -> string
-
   val to_state_rewards : graph -> string
-
   val to_transition_rewards : graph -> string
-
   val to_dot : graph -> path:string -> name:string -> string
-
   val to_lab : graph -> string
-
   val iter_states : (int -> Big.t -> unit) -> graph -> unit
-
   val fold_states : (int -> Big.t -> 'a -> 'a) -> graph -> 'a -> 'a
-
   val iter_edges : (int -> int -> label -> unit) -> graph -> unit
-
   val fold_edges : (int -> int -> label -> 'a -> 'a) -> graph -> 'a -> 'a
 end
 
@@ -468,21 +430,15 @@ module Make
     (K : K) =
 struct
   type react = R.t
-
   type p_class = P.p_class = P_class of R.t list | P_rclass of R.t list
-
   type graph = G.t
-
   type label = R.label
-
   type limit = L.t
 
   include K
 
   exception MAX of graph * stats
-
   exception LIMIT of graph * stats
-
   exception DEADLOCK of graph * stats * limit
 
   (* Override some functions *)
@@ -491,7 +447,6 @@ struct
   exception NOT_VALID of react_error
 
   let string_of_react = R.to_string
-
   let parse_react_unsafe = R.make
 
   let parse_react ~name ~lhs ~rhs ?conds:(c = []) l f =
@@ -505,42 +460,26 @@ struct
     | Error e -> Error (R.string_of_react_err e)
 
   let string_of_limit = L.to_string
-
   let is_valid_react = R.is_valid
 
   let is_valid_react_exn r =
     try R.is_valid_exn r with R.NOT_VALID e -> raise (NOT_VALID e)
 
   let equal_react = R.equal
-
   let string_of_react_err = R.string_of_react_err
-
   let name = R.name
-
   let lhs = R.lhs
-
   let rhs = R.rhs
-
   let label = R.l
-
   let conds = R.conds
-
   let map = R.map
-
   let apply = R.apply
-
   let fix = R.fix
-
   let step = R.step
-
   let random_step = R.random_step
-
   let is_valid_priority = P.is_valid
-
   let is_valid_priority_list = P.is_valid_list
-
   let cardinal = P.cardinal
-
   let rewrite = P.rewrite
 
   let is_new b v =

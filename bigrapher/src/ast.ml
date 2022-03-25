@@ -7,9 +7,7 @@ module Id = struct
 end
 
 type str_exp = Str_val of string * Loc.t
-
 type num_exp = Num_int_val of int * Loc.t | Num_float_val of float * Loc.t
-
 type var_exp = Var of Id.t * Loc.t
 
 type exp =
@@ -34,9 +32,7 @@ type ctrl_exp =
   | Ctrl_fun_exp of Id.t * Id.t list * int * Loc.t
 
 type dctrl = Atomic of ctrl_exp * Loc.t | Non_atomic of ctrl_exp * Loc.t
-
 type dexp = { d_id : Id.t; d_exp : exp; d_loc : Loc.t }
-
 type id_exp = { id_place : int; id_link : Id.t list; id_loc : Loc.t }
 
 (* Atomic if ctrl is atomic *)
@@ -96,7 +92,6 @@ type big_exp =
 (* /x y/{y0, y1} /z A *)
 
 type eta_exp = int list * Loc.t
-
 type cond_where = Cond_Ctx | Cond_Param
 
 type cond_exp = {
@@ -189,9 +184,7 @@ type dbrs = {
 }
 
 type model = { model_decs : dec list; model_rs : dbrs; model_loc : Loc.t }
-
 type const = Cint of dexp | Cfloat of dexp | Cstr of dexp
-
 type consts = const list
 
 let id_of_ctrl_exp = function

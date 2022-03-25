@@ -2,23 +2,17 @@ module type Val_Check = sig
   type t
 
   val f_val : t -> bool
-
   val f_r_val : t -> bool
 end
 
 module type P = sig
   type r_t
-
   type r_label
-
   type p_class = P_class of r_t list | P_rclass of r_t list
 
   val is_valid : p_class -> bool
-
   val is_valid_list : p_class list -> bool
-
   val cardinal : p_class list -> int
-
   val rewrite : Big.t -> p_class list -> Big.t * int
 
   val scan :
@@ -43,7 +37,6 @@ module type P = sig
       | R of (r_t * (Iso.t * Iso.t) list) list
 
     val init : p_class list -> t list
-
     val rewrite : Big.t -> Sparse.t -> t list -> Big.t * int
 
     val scan :

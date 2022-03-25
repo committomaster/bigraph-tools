@@ -71,8 +71,8 @@ val parse_string : int -> int -> int -> String.t list -> (t * t) * (t * t)
 
     with [a: r * n], [b: r * s], [c: n * n], and [d: n * s].
 
-    @raise Invalid_argument when the input strings are not in the correct
-    format. *)
+    @raise Invalid_argument
+      when the input strings are not in the correct format. *)
 
 val dom : t -> IntSet.t
 (** Return the domain of a matrix, that is the set of rows having at least

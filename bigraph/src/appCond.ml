@@ -1,5 +1,4 @@
 type loc = Ctx | Param
-
 type t = { neg : bool; where : loc; pred : Big.t }
 
 module type C = sig

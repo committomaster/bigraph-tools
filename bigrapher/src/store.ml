@@ -110,11 +110,8 @@ struct
   type store = typed_store_val Base.H_string.t
 
   let get_val ((v, _, _) : typed_store_val) = v
-
   let get_type ((_, t, _) : typed_store_val) = t
-
   let get_pos ((_, _, p) : typed_store_val) = p
-
   let bindings = Base.H_string.length
 
   type p_class_list = T.p_class list
@@ -545,9 +542,7 @@ struct
              (Wrong_type (fst (assign_type e []), `core_val (`b `string)), p))
 
   let cast_int (e : store_val) p = Int (as_int e p)
-
   let cast_float (e : store_val) p = Float (as_float e p)
-
   let cast_str (e : store_val) p = Str (as_str e p)
 
   let eval_exps exps (scope : scope) (env : store) =
@@ -733,7 +728,6 @@ struct
           (Big.ppar_seq ~start:0 ~stop:n' (fun _ -> b_v), env_t')
 
   let eval_eta = function Some (l, _) -> Some (Fun.parse l) | None -> None
-
   let is_some = function Some _ -> true | None -> false
 
   let eval_conds conds scope env env_t =
@@ -1016,18 +1010,17 @@ struct
           update fmt c id (Big b_v) p env env_t'
       | Dbig (Big_fun_exp (id, forms, exp, p)) ->
           upd id (Big_fun (exp, forms)) p
-      | Dreact
-          (React_exp (id, _, _, lhs, rhs, label, eta, conds, p)) ->
+      | Dreact (React_exp (id, _, _, lhs, rhs, label, eta, conds, p)) ->
           let r_v, env_t' =
-            let (a_id, a_rew) = get_action id acts env in
+            let a_id, a_rew = get_action id acts env in
             eval_react id a_id a_rew lhs rhs (eval_eta eta)
               (unpack_cnds conds) label ScopeMap.empty env env_t p
           in
           update fmt c id (React r_v) p env env_t'
       | Dreact
-          (React_fun_exp
-            (id, _, _, forms, lhs, rhs, label, eta, conds, p)) ->
-            let (a_id, a_rew) = get_action id acts env in
+          (React_fun_exp (id, _, _, forms, lhs, rhs, label, eta, conds, p))
+        ->
+          let a_id, a_rew = get_action id acts env in
           upd id
             (React_fun
                ( a_id,
@@ -1041,7 +1034,6 @@ struct
             p
     in
     List.fold_left aux env_t decs
-
 
   let store_consts fmt c consts (env : store) =
     let aux = function
@@ -1057,7 +1049,8 @@ struct
     in
     List.iter aux consts
 
-  (* Store simple Ints or Floats when the list of values has only one element *)
+  (* Store simple Ints or Floats when the list of values has only one
+     element *)
   let store_params fmt c (params : param_exp list) env =
     let rec eval_int_range start incr stop acc =
       let start' = start + incr in
@@ -1066,8 +1059,7 @@ struct
     in
     let rec eval_float_range start incr stop acc =
       let start' = start +. incr in
-      if start' <= stop then
-        eval_float_range start' incr stop (start' :: acc)
+      if start' <= stop then eval_float_range start' incr stop (start' :: acc)
       else acc
     in
     let flatten_int = function [ v ] -> Int v | v -> Int_param v
@@ -1163,7 +1155,9 @@ struct
     store
 
   let eval_model fmt c m env =
-    let env_t = store_decs fmt c m.model_decs m.model_rs.dbrs_actions env [] in
+    let env_t =
+      store_decs fmt c m.model_decs m.model_rs.dbrs_actions env []
+    in
     store_params fmt c m.model_rs.dbrs_params env;
     let b, env_t' = eval_init m.model_rs.dbrs_init env env_t in
     let p, env_t'' =

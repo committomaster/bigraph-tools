@@ -216,7 +216,6 @@ let codom m =
   M_int.fold (fun j _ acc -> IntSet.add j acc) m.c_major IntSet.empty
 
 let leaves m = IntSet.diff (IntSet.of_int m.r) (dom m)
-
 let orphans m = IntSet.diff (IntSet.of_int m.c) (codom m)
 
 let siblings m j =
@@ -244,9 +243,7 @@ let edges m =
   |> List.fast_sort Base.ints_compare
 
 let fold_r f m = M_int.fold f m.r_major
-
 let fold_c f m = M_int.fold f m.c_major
-
 let add_list m = List.fold_left (fun acc (i, j) -> add i j acc) m
 
 let entries m =
@@ -262,9 +259,7 @@ let levels m =
     in
     if IntSet.is_empty leaves then res
     else
-      fix (IntSet.union acc leaves)
-        (IntSet.diff nodes leaves)
-        (leaves :: res)
+      fix (IntSet.union acc leaves) (IntSet.diff nodes leaves) (leaves :: res)
   in
   fix IntSet.empty (IntSet.of_int m.r) []
 
@@ -342,7 +337,6 @@ let aux_eq m js =
     | None -> aux (IntSet.empty, IntSet.empty) (M_int.bindings m')
 
 let row_eq m = aux_eq m.r_major
-
 let col_eq m = aux_eq m.c_major
 
 (* Symmetric closure (for square matrices) *)
