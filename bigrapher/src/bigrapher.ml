@@ -625,13 +625,13 @@ let () =
               S.run fmt Cmd.(defaults.colors) m exec_type
           #ifdef BIG_ALLSOLVERS
           | Bigraph.Solver.KSAT ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.KS)) in
+              let module S = Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.KS)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
           | Bigraph.Solver.MAPLE ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.MP)) in
+              let module S = Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.MP)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
           | Bigraph.Solver.CADICAL ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.CD)) in
+              let module S = Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.CD)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
           #endif
         with

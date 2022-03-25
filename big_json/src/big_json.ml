@@ -694,17 +694,17 @@ let aux_step minify solver (b, reacts) =
       #ifdef BIG_ALLSOLVERS
       | Solver.KSAT ->
           let open struct
-            module BRS = Brs.Make (Solver.Make_SAT (Solver.KS))
+            module BRS = Brs.Make (Solver.Make_SAT (Solver.ExtraInstances.KS))
           end in
           aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
       | Solver.MAPLE ->
           let open struct
-            module BRS = Brs.Make (Solver.Make_SAT (Solver.MP))
+            module BRS = Brs.Make (Solver.Make_SAT (Solver.ExtraInstances.MP))
           end in
           aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
       | Solver.CADICAL ->
           let open struct
-            module BRS = Brs.Make (Solver.Make_SAT (Solver.CD))
+            module BRS = Brs.Make (Solver.Make_SAT (Solver.ExtraInstances.CD))
           end in
           aux BRS.step (wrapper1 (occs_to_json ~minify)) b rs
       #endif
@@ -724,17 +724,17 @@ let aux_step minify solver (b, reacts) =
       #ifdef BIG_ALLSOLVERS
       | Solver.KSAT ->
           let open struct
-            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.KS))
+            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.KS))
           end in
           aux PBRS.step (wrapper1 (occs_to_json ~minify)) b rs
       | Solver.MAPLE ->
           let open struct
-            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.MP))
+            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.MP))
           end in
           aux PBRS.step (wrapper (p_occs_to_json ~minify)) b rs
       | Solver.CADICAL ->
           let open struct
-            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.CD))
+            module PBRS = Pbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.CD))
           end in
           aux PBRS.step (wrapper (p_occs_to_json ~minify)) b rs
       #endif
@@ -754,17 +754,17 @@ let aux_step minify solver (b, reacts) =
       #ifdef BIG_ALLSOLVERS
       | Solver.KSAT ->
           let open struct
-            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.KS))
+            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.KS))
           end in
           aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
       | Solver.MAPLE ->
           let open struct
-            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.MP))
+            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.MP))
           end in
           aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
       | Solver.CADICAL ->
           let open struct
-            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.CD))
+            module SBRS = Sbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.CD))
           end in
           aux SBRS.step (wrapper (s_occs_to_json ~minify)) b rs
       #endif
@@ -784,17 +784,17 @@ let aux_step minify solver (b, reacts) =
       #ifdef BIG_ALLSOLVERS
       | Solver.KSAT ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.KS))
+            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.KS))
           end in
           aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
       | Solver.MAPLE ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.MP))
+            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.MP))
           end in
           aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
       | Solver.CADICAL ->
           let open struct
-            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.CD))
+            module NBRS = Nbrs.Make (Solver.Make_SAT (Solver.ExtraInstances.CD))
           end in
           aux NBRS.step (wrapper (n_occs_to_json ~minify)) b rs
       #endif

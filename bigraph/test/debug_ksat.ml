@@ -1,6 +1,6 @@
 open Bigraph
 module Io = CI_utils.Io
-module S = Solver.Make_SAT (Solver.KS)
+module S = Solver.Make_SAT (Solver.ExtraInstances.KS)
 
 let read_in file =
   Io.parse file |> String.concat "\n" |> fun x ->

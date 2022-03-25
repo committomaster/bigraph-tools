@@ -14,19 +14,15 @@ let config_undefined_text =
   "\"#ifndef SOLVER_CONFIG_H_\n#define SOLVER_CONFIG_H_\n#undef BIG_ALL_SOLVERS\n#endif\n\""
 
 let write_include_rule =
-  match Sys.getenv_opt "BIG_ALLSOLVERS" with
-  | None -> begin
-      {| (rule (target solver_config.h)
-         (action (write-file "solver_config.h" |}
-      ^ config_undefined_text
-      ^ ")))"
-    end
-  | Some _ -> begin
-      {| (rule (target solver_config.h)
-         (action (write-file "solver_config.h" |}
-      ^ config_defined_text
-      ^ ")))"
-    end
+  Printf.sprintf {|
+(rule (target solver_config.h)
+           (enabled_if (= %%{profile} "allsolvers"))
+           (action (write-file "solver_config.h" %s)))
+
+(rule (target solver_config.h)
+           (enabled_if (<> %%{profile} "allsolvers"))
+           (action (write-file "solver_config.h" %s)))
+|} config_defined_text config_undefined_text
 
 let () =
   let dune_stanzas =
@@ -42,7 +38,8 @@ let () =
   ^ (get_additional_solvers ()) ^
   {|
     )
-    (preprocess (pps ppx_optcomp)))
+    (preprocess (pps ppx_optcomp))
+    (preprocessor_deps (file "solver_config.h")))
     (documentation
     (package bigraph)
     (mld_files (:standard)))
