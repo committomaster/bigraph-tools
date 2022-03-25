@@ -1,19 +1,16 @@
-(* -*- tuareg -*- *)
+(rule (target solver_config.h)
+           (enabled_if (<> %{profile} "allsolvers"))
+           (action (write-file "solver_config.h" "#undef BIG_ALL_SOLVERS")))
 
-open Jbuild_plugin.V1
+(rule (target solver_config.h)
+           (enabled_if (= %{profile} "allsolvers"))
+           (action (write-file "solver_config.h" "#define BIG_ALL_SOLVERS")))
 
-let get_def_options () =
-    match Sys.getenv_opt "BIG_ALLSOLVERS" with
-    | None -> ""
-    | Some _ -> "-D BIG_ALLSOLVERS"
-
-let () = send @@ {|
 (executable
  (name test_speed)
  (libraries bigraph unix)
- (preprocess (action (run %{bin:cppo} |}
-    ^ (get_def_options ())
-    ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
+ (preprocess (pps ppx_optcomp))
+ (preprocessor_deps (file "solver_config.h")))
 
 (cram
  (deps
@@ -35,4 +32,3 @@ let () = send @@ {|
   (:exe test_speed.exe))
  (action
   (run %{exe} %{bin:bigrapher})))
-|}

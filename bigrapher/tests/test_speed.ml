@@ -1,3 +1,5 @@
+[%%import "solver_config.h"]
+
 open Printf
 
 (* bin is assumed to print out a float *)
@@ -27,6 +29,21 @@ let benchmark =
     ([ "-M 500" ], "../examples/savannah-general.big");
   ]
 
+[%%if defined(BIG_ALL_SOLVERS)]
+let solver_list = [
+      "MSAT"
+    ; "MCARD"
+    ; "KSAT"
+    ; "MAPLE"
+    ; "CADICAL"
+]
+[%%else]
+let solver_list = [
+      "MSAT"
+    ; "MCARD"
+]
+[%%endif]
+
 let () =
   assert (Array.length Sys.argv = 2);
   let n = 10
@@ -38,11 +55,4 @@ let () =
         (fun (args, model) ->
            printf "%s: %-3gs\n" model (avg n ~bin ~args:(("--solver=" ^ s)::args @ [ model ]) ~f))
         benchmark)
-    [ "MSAT"
-    ; "MCARD"
-    #ifdef BIG_ALLSOLVERS
-    ; "KSAT"
-    ; "MAPLE"
-    ; "CADICAL"
-    #endif
-    ]
+    solver_list
