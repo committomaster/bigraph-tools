@@ -17,7 +17,7 @@ in
 
 pkgsStatic.stdenv.mkDerivation rec {
   name = "bigrapher-${version}-static";
-  version = "1.9.3";
+  version = "1.9.4";
 
   patches = [ ./nix/minisat_static.patch
               ./nix/minisat_static_dune.patch
