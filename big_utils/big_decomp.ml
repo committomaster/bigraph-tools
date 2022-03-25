@@ -4,9 +4,7 @@ open Printf
 module S = Solver.Make_SAT (Solver.MS)
 
 let b_in_ch = ref stdin
-
 let m_in_ch = ref stdin
-
 let basename = ref "decomp"
 
 let options =
@@ -37,20 +35,20 @@ let () =
   in
   match occs with
   | [] ->
-    close_in !b_in_ch;
-    close_in !m_in_ch;
-    print_endline "No match found in bigraph"
+      close_in !b_in_ch;
+      close_in !m_in_ch;
+      print_endline "No match found in bigraph"
   | o :: _ ->
-    let c, d, id_ =
-      Big.decomp ~target:(Big.of_string bigraph)
-        ~pattern:(Big.of_string match_) ~i_n:o.nodes ~i_e:o.edges
-        o.hyper_edges
-    in
-    write_dot (Big.of_string bigraph) "bigraph";
-    write_dot c "ctx";
-    write_dot d "param";
-    write_dot id_ "id";
-    write_dot (Big.of_string match_) "match";
-    close_in !b_in_ch;
-    close_in !m_in_ch;
-    print_endline "Decomposition outputted"
+      let c, d, id_ =
+        Big.decomp ~target:(Big.of_string bigraph)
+          ~pattern:(Big.of_string match_) ~i_n:o.nodes ~i_e:o.edges
+          o.hyper_edges
+      in
+      write_dot (Big.of_string bigraph) "bigraph";
+      write_dot c "ctx";
+      write_dot d "param";
+      write_dot id_ "id";
+      write_dot (Big.of_string match_) "match";
+      close_in !b_in_ch;
+      close_in !m_in_ch;
+      print_endline "Decomposition outputted"

@@ -35,13 +35,9 @@ val add_clause : t -> lit list -> unit
     constraints. A clause is represented as a list of literals. *)
 
 val add_clause_empty : t -> unit
-
 val add_clause_unit : t -> lit -> unit
-
 val add_clause_binary : t -> lit -> lit -> unit
-
 val add_clause_ternary : t -> lit -> lit -> lit -> unit
-
 val add_clause_quaternary : t -> lit -> lit -> lit -> lit -> unit
 
 val set_verbosity : t -> int -> unit

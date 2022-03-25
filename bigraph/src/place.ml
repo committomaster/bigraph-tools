@@ -85,9 +85,7 @@ let elementary_split n =
   }
 
 let id0 = elementary_id 0
-
 let one = elementary_merge 0
-
 let zero = elementary_split 0
 
 let elementary_sym m n =
@@ -181,7 +179,6 @@ let is_id = function
   | _ -> false
 
 let is_plc p = p.n = 0
-
 let is_ground p = p.s = 0
 
 (* Nodes with no children (both nodes and sites children). *)
@@ -232,7 +229,6 @@ let is_epi p =
 
 (* Is p guarded: no region has sites as children *)
 let is_guard p = Sparse.entries p.rs = 0
-
 let trans p = Sparse.trans p.nn
 
 (* Build the decomposition of target t given pattern p and isomorphism over
@@ -457,7 +453,8 @@ let deg_sites p =
   Base.fold_n [] p.s (fun s acc ->
       IntSet.cardinal (Sparse.prn p.ns s) :: acc)
 
-(* Compute the degree sequence (indeg, outdeg) of the nodes in a place graph *)
+(* Compute the degree sequence (indeg, outdeg) of the nodes in a place
+   graph *)
 let deg_seq p =
   Base.fold_n [] p.n (fun n acc ->
       ( IntSet.cardinal (Sparse.prn p.nn n)
@@ -467,7 +464,8 @@ let deg_seq p =
       :: acc)
   |> List.fast_sort Base.ints_compare
 
-(* Number of connected components -- make DAG undirected (symmetric) first! *)
+(* Number of connected components -- make DAG undirected (symmetric)
+   first! *)
 
 (* Compute the reachable set via Depth First Search. *)
 exception NOT_PRIME
@@ -551,7 +549,6 @@ let build_d p first last nodes =
 (* Build a prime component P' starting from P, a region and a set of nodes.
    An isomorphism P -> P' is also generated. *)
 let build_component p r nodes = build_d p r r nodes
-
 let build_o_component p nodes = build_d p 0 (-1) nodes
 
 (* Sub-graph regioned in the orphan nodes of p. *)

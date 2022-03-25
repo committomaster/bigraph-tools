@@ -25,49 +25,27 @@ let to_string s =
   "{" ^ (List.map string_of_int (S.elements s) |> String.concat ",") ^ "}"
 
 let add = S.add
-
 let cardinal = S.cardinal
-
 let compare = S.compare
-
 let diff = S.diff
-
 let elements = S.elements
-
 let empty = S.empty
-
 let equal = S.equal
-
 let exists = S.exists
-
 let filter = S.filter
-
 let fold = S.fold
-
 let for_all = S.for_all
-
 let inter = S.inter
-
 let is_empty = S.is_empty
-
 let is_singleton = S.is_singleton
-
 let iter = S.iter
-
 let max_elt = S.max_elt
-
 let mem = S.mem
-
 let min_elt = S.min_elt
-
 let partition = S.partition
-
 let remove = S.remove
-
 let singleton = S.singleton
-
 let subset = S.subset
-
 let union = S.union
 
 (* Given a non-negative integer i return ordinal i = {0,1,....,i-1} i.e. set
@@ -111,7 +89,5 @@ let rec merge = function
 
 (* Check if the intersection of two sets is empty *)
 let disjoint a b = is_empty (inter a b)
-
 let iso_dom i = Iso.fold (fun i _ acc -> add i acc) i empty
-
 let iso_codom i = Iso.fold (fun _ j acc -> add j acc) i empty
