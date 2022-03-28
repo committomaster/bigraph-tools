@@ -13,6 +13,10 @@ let
       "--target ${o.stdenv.targetPlatform.config}"
     ];
   });
+
+  ocamlPackagesStatic = pkgsStatic.ocamlPackages.overrideScope' (self: super: {
+    ocaml = ocaml_static;
+  });
 in
 
 pkgsStatic.stdenv.mkDerivation rec {
@@ -30,12 +34,14 @@ pkgsStatic.stdenv.mkDerivation rec {
                                       jsonm
                                       cmdliner
                                       dune-configurator
-                                      mtime];
+                                      mtime
+                                      ocamlPackagesStatic.ppx_optcomp
+                                    ];
   nativeBuildInputs = with ocamlPackages; [ dune_2
                                             ocaml_static
                                             findlib
                                             menhir
-                                            cppo ];
+                                          ];
 
   buildPhase = ''
       dune build @install --profile=release
