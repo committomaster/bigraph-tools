@@ -37,8 +37,6 @@ atomic fun ctrl SendMed(i) = 0;
 atomic fun ctrl SendFar(i) = 0;
 
 
-# Clean up state rewards
-action cleanRewards
 # We need rewards to last one cylce (to show up in the transition diagram) so they get removed at the end of the /next/ turn
 fun react gc_recfail_forward(i) =
   Turns.(T(i+1) | Inc | id) || Rewards.(RecFailed(i) | id)
@@ -80,9 +78,6 @@ fun react gc_sendfar_cycle(max_i) =
   -[1.0]->
   Turns.(T(0) | Inc | id) || Rewards.id;
 
-end # cleanRewards
-
-action turns
 # Inc signals the controller that an action has occured
 fun react next_turn(i) =
   Turns.(T(i) | Inc | id)
@@ -98,12 +93,9 @@ fun react switch_phase_sm(i_max) =
   Turns.(Send_Phase | T(i_max) | Inc)
   -[1.0]->
   Turns.(Move_Phase | T(0));
-end # turns
 
 # Initial bigraphs
 big s0 =  OutOfRange.(D.(Sensor.(Buffer(0) | Iden(0)) | Sensor.(Buffer(0) | Iden(1)) | D.D.Sink)) || Turns.(Move_Phase | T(0)) || Rewards.1;
-
-action move
 
 fun react down(i) =
   D.(Sensor.(Iden(i) | id) | D.id | id) || Turns.(Move_Phase |  T(i) | id)
@@ -137,60 +129,48 @@ fun react wait(i) =
   Sensor.(Iden(i) | id) || Turns.(Move_Phase | T(i) | Inc | id);
 
 
-end # move
+fun react receive(x,i) =
+Sensor.(Buffer(x) | Iden(i)) || Turns.(Send_Phase | T(i) | id )
+-[w_receive]->
+Sensor.(Buffer(x + 1) | Iden(i)) || Turns.(Send_Phase | T(i) | Inc | id );
 
-action receive
-  fun react receive(x,i) =
-    Sensor.(Buffer(x) | Iden(i)) || Turns.(Send_Phase | T(i) | id )
-    -[w_receive]->
-    Sensor.(Buffer(x + 1) | Iden(i)) || Turns.(Send_Phase | T(i) | Inc | id );
-
-  fun react no_receive(x,i) =
-    Sensor.(Buffer(x) | Iden(i)) || Turns.(Send_Phase | T(i) | id )
-    -[w_receive_fail]->
-    Sensor.(Buffer(x) | Iden(i)) || Turns.(Send_Phase | T(i) | Inc | id );
-end # receive
+fun react no_receive(x,i) =
+Sensor.(Buffer(x) | Iden(i)) || Turns.(Send_Phase | T(i) | id )
+-[w_receive_fail]->
+Sensor.(Buffer(x) | Iden(i)) || Turns.(Send_Phase | T(i) | Inc | id );
 
 # Only applicable when recieve isn't such that sensors still only have two actions, send now, or later.
-action recieve_fail
-  fun react full_receive(b_max,i) =
-    Sensor.(Buffer(b_max) | Iden(i)) || Turns.(Send_Phase | T(i) | id ) || Rewards.id
-    -[w_receive]->
-    Sensor.(Buffer(b_max) | Iden(i)) || Turns.(Send_Phase | T(i) | Inc | id ) || Rewards.(RecFailed(i) | id);
+fun react full_receive(b_max,i) =
+Sensor.(Buffer(b_max) | Iden(i)) || Turns.(Send_Phase | T(i) | id ) || Rewards.id
+-[w_receive]->
+Sensor.(Buffer(b_max) | Iden(i)) || Turns.(Send_Phase | T(i) | Inc | id ) || Rewards.(RecFailed(i) | id);
 
-  fun react full_no_receive(b_max,i) =
-    Sensor.(Buffer(b_max) | Iden(i)) || Turns.(Send_Phase | T(i) | id )
-    -[w_receive_fail]->
-    Sensor.(Buffer(b_max) | Iden(i)) || Turns.(Send_Phase | T(i) | Inc | id );
-end # recieve_fail
+fun react full_no_receive(b_max,i) =
+Sensor.(Buffer(b_max) | Iden(i)) || Turns.(Send_Phase | T(i) | id )
+-[w_receive_fail]->
+Sensor.(Buffer(b_max) | Iden(i)) || Turns.(Send_Phase | T(i) | Inc | id );
 
-action send_close[1]
-  fun react send_close(n,i) =
-    D.(Sensor.(Buffer(n) | Iden(i)) | Sink | id) || Turns.(Send_Phase | T(i) | id ) || Rewards.id
-    -[1.0]->
-    D.(Sensor.(Buffer(0) | Iden(i)) | Sink | id) || Turns.(Send_Phase | T(i) | Inc | id ) || Rewards.(SendClose(i) | id);
-end # send
+fun react send_close(n,i) =
+D.(Sensor.(Buffer(n) | Iden(i)) | Sink | id) || Turns.(Send_Phase | T(i) | id ) || Rewards.id
+-[1.0]->
+D.(Sensor.(Buffer(0) | Iden(i)) | Sink | id) || Turns.(Send_Phase | T(i) | Inc | id ) || Rewards.(SendClose(i) | id);
 
-action send_med[2]
-  fun react send_med(n,i) =
-    D.(Sensor.(Buffer(n) | Iden(i)) | D.Sink) || Turns.(Send_Phase | T(i) | id ) || Rewards.id
-    -[1.0]->
-    D.(Sensor.(Buffer(0) | Iden(i)) | D.Sink) || Turns.(Send_Phase | T(i) | Inc | id ) || Rewards.(SendMed(i) | id);
-end # send
+fun react send_med(n,i) =
+D.(Sensor.(Buffer(n) | Iden(i)) | D.Sink) || Turns.(Send_Phase | T(i) | id ) || Rewards.id
+-[1.0]->
+D.(Sensor.(Buffer(0) | Iden(i)) | D.Sink) || Turns.(Send_Phase | T(i) | Inc | id ) || Rewards.(SendMed(i) | id);
 
-action send_far[3]
-  fun react send_far(n,i) =
-    D.(Sensor.(Buffer(n) | Iden(i)) | D.D.Sink) || Turns.(Send_Phase | T(i) | id ) || Rewards.id
-    -[1.0]->
-    D.(Sensor.(Buffer(0) | Iden(i)) | D.D.Sink) || Turns.(Send_Phase | T(i) | Inc | id ) || Rewards.(SendFar(i) | id);
-end # send
+fun react send_far(n,i) =
+D.(Sensor.(Buffer(n) | Iden(i)) | D.D.Sink) || Turns.(Send_Phase | T(i) | id ) || Rewards.id
+-[1.0]->
+D.(Sensor.(Buffer(0) | Iden(i)) | D.D.Sink) || Turns.(Send_Phase | T(i) | Inc | id ) || Rewards.(SendFar(i) | id);
 
 fun big buffer_full(i) = Rewards.RecFailed(i);
 fun big send_close_big(i) = Rewards.SendClose(i);
 fun big send_med_big(i) = Rewards.SendMed(i);
 fun big send_far_big(i) = Rewards.SendFar(i);
 
-begin nbrs
+begin abrs
   int num_sensors = 2;
   int b_max = 6;
 
@@ -210,10 +190,23 @@ begin nbrs
             receive(bs,sensors), no_receive(bs,sensors), full_receive(b_max,sensors), full_no_receive(b_max,sensors),
             send_close(bs',sensors) , send_med(bs',sensors), send_far(bs',sensors)
            }];
+  actions = [
+    cleanRewards = { gc_recfail_forward, gc_recfail_cycle,
+           gc_sendclose_forward, gc_sendclose_cycle,
+           gc_sendmed_forward, gc_sendmed_cycle,
+           gc_sendfar_forward, gc_sendfar_cycle },
+    turns = { next_turn, switch_phase_sm, switch_phase_ms },
+    move  = { down, down_from_area, up, up_to_area, wait },
+    receive = { receive, no_receive  },
+    receive_fail = { full_receive, full_no_receive },
+    send_close[1] = { send_close },
+    send_med[2] = { send_med },
+    send_far[3] = { send_far }
+  ];
   preds = {
             buffer_full(sensors)[1]
           , send_close_big(sensors)[1]
           , send_med_big(sensors)[2]
           , send_far_big(sensors)[3]
           };
-end # nbrs
+end # abrs

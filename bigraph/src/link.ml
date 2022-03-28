@@ -29,23 +29,14 @@ module Ports = struct
   type t = int M_int.t
 
   let choose = M_int.choose
-
   let compare = M_int.compare
-
   let empty = M_int.empty
-
   let equal = M_int.equal Base.int_equal
-
   let filter = M_int.filter
-
   let fold = M_int.fold
-
   let is_empty = M_int.is_empty
-
   let iter = M_int.iter
-
   let max_binding = M_int.max_binding
-
   let min_binding = M_int.min_binding
 
   let of_list =
@@ -98,7 +89,6 @@ module Ports = struct
       s empty
 
   let arity ps i = M_int.find i ps
-
   let offset ps n = fold (fun i ar acc -> M_int.add (i + n) ar acc) ps empty
 
   let add i ps =
@@ -196,7 +186,6 @@ module Lg = struct
       end)
 
   let add e l = if edg_is_empty e then l else add e l
-
   let singleton e = if edg_is_empty e then empty else singleton e
 end
 
@@ -582,10 +571,19 @@ let get_dot l =
                 i
                 (fst @@ safe @@ Ports.choose e.p)
             else
+              let v_str =
+                "{"
+                ^ (M_int.bindings e.p
+                  |> List.map (fun (v, _) -> "v" ^ string_of_int v)
+                  |> String.concat ",")
+                ^ "}"
+              in
               Ports.fold_arities
                 (fun v buff ->
-                  sprintf "%se%d -> v%d [dir=both, tailclip=false ];\n" buff
-                    i v)
+                  sprintf
+                    "%se%d -> v%d [dir=both, tailclip=false, tooltip=\"e%d: \
+                     %s\" ];\n"
+                    buff i v i v_str)
                 e.p ""
           else if (* idle name *)
                   is_idle e then buff_adj

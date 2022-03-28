@@ -38,23 +38,15 @@ module Make (S : Solver.M) = struct
       React.Make (S) (AC)
         (struct
           type ac = AppCond.t
-
           type t = react
-
           type label = float
 
           let name r = r.name
-
           let lhs r = r.rdx
-
           let rhs r = r.rct
-
           let conds r = r.conds
-
           let l r = r.rate
-
           let map r = r.eta
-
           let merge_occ (b, rho, r) (_, rho', r') = (b, rho +. rho', r @ r')
 
           let equal r r' =
@@ -63,9 +55,7 @@ module Make (S : Solver.M) = struct
             && r.rate = r'.rate
 
           let val_chk r = r.rate > 0.0
-
           let val_chk_error_msg = "Not a stochastic rate"
-
           let string_of_label = Printf.sprintf "%-3g"
 
           let make ~name ~lhs ~rhs ?conds:(c = []) r eta =
@@ -105,13 +95,11 @@ module Make (S : Solver.M) = struct
     Priority.Make (S) (R)
       (struct
         let f_val rr = not (List.exists R.is_inst rr)
-
         let f_r_val = List.for_all R.is_inst
       end)
 
   module G = struct
     type t = graph
-
     type l = R.label
 
     let init n preds =
@@ -124,25 +112,18 @@ module Make (S : Solver.M) = struct
         }
 
     let states g = g.v
-
     let label g = (g.preds, g.l)
-
     let edges g = g.e
-
     let string_of_l = Printf.sprintf "%.4g"
   end
 
   module L = struct
     type t = float
-
     type l = R.label
 
     let init = 0.0
-
     let increment t l = t +. l
-
     let is_greater = ( > )
-
     let to_string = Printf.sprintf "%.4g"
   end
 
@@ -152,8 +133,7 @@ module Make (S : Solver.M) = struct
 
   include
     Rs.Make (S) (R) (P) ((L : Rs.L with type l = R.label))
-      ((
-      G : Rs.G with type l = R.label))
+      ((G : Rs.G with type l = R.label))
       (K)
 
   let rate = label

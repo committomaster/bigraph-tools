@@ -12,9 +12,7 @@ module SBRS = Sbrs.Make (Default_S)
 module PBRS = Pbrs.Make (Default_S)
 
 let c0 = Ctrl.C ("Park", [], 3)
-
 and c1 = Ctrl.C ("Hospital", [ Ctrl.I 12; Ctrl.S "Church Street" ], 0)
-
 and c2 = Ctrl.C ("Bridge", [ Ctrl.F 3.6 ], 2)
 
 let ctrl_test = [ c0; c1; c2 ]

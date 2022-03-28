@@ -1,16 +1,24 @@
-let
-  pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/21.05.tar.gz") {};
-in
+{ pkgs, bigrapher_static }:
 
 let
-  bigrapher = pkgs.callPackage ../static.nix {};
+  # Package that just copies the raw static binaries so the dockerfile is tiny
+  # E.g. all the build deps etc are gone
+  bigrapher_static_bin = pkgs.stdenv.mkDerivation {
+    name = "bigrapher-bin";
+    nativeBuildInputs = [ bigrapher_static ];
+    phases = [ "installPhase" ];
+    installPhase = ''
+      mkdir -p $out/bin
+      cp ${bigrapher_static}/bin/* $out/bin
+    '';
+  };
 in
 pkgs.dockerTools.buildImage {
   name = "bigrapher";
   tag = "latest";
-  contents = [ bigrapher pkgs.graphviz ];
+  contents = [ bigrapher_static_bin ];
   config = {
-    EntryPoint = "bigrapher";
+    CMD = [ "bigrapher" ];
     WorkingDir = "/data";
   };
 }

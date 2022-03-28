@@ -24,7 +24,7 @@ type graph = {
 }
 (** The type of a labelled Markov Decision Process (MDP).*)
 
-(** Output signature of the functor {!Nbrs.Make}. *)
+(** Output signature of the functor {!Abrs.Make}. *)
 module type T = sig
   include
     Rs.RS

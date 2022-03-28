@@ -5,9 +5,8 @@
 (maintainers "michele.sevegnani@glasgow.ac.uk")
 (homepage "https://uog-bigraph.bitbucket.io/")
 (documentation "https://uog-bigraph.bitbucket.io/docs/index.html")
-(generate_opam_files true)
 
-(using menhir 1.0)
+(using menhir 2.0)
 (cram enable)
 
 (package
@@ -109,7 +108,7 @@ exported to probabilistic model checker PRISM.")
     (menhir :build)
     (bigraph (>= 1.3.3))
     (big_json (>= 0.2.1))
-    (cmdliner (>= 1.0.4))
+    (cmdliner (= 1.0.4))
     (odoc :with-doc)))
 
 (package

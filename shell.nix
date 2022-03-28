@@ -1,12 +1,12 @@
-{pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/21.05.tar.gz") {}}:
-with pkgs;
+let
+pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/21.11.tar.gz") {};
+in with pkgs;
 mkShell {
   buildInputs = [
     zlib
-    minisat
-
     ocaml
     ocamlformat
+    ocamlPackages.mtime
     ocamlPackages.dune_2
     ocamlPackages.findlib
     ocamlPackages.utop

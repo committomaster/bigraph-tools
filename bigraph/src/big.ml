@@ -11,21 +11,14 @@ type t = {
 type inter = Inter of int * Link.Face.t
 
 exception SHARING_ERROR
-
 exception COMP_ERROR of inter * inter
-
 exception CTRL_ERROR of int * Link.Face.t
-
 exception ISO_ERROR of int * int (* number of nodes, size domain *)
 
 let inner b = Inter (b.p.Place.s, Link.inner b.l)
-
 let outer b = Inter (b.p.Place.r, Link.outer b.l)
-
 let inter_equal (Inter (i, n)) (Inter (j, m)) = i = j && Link.Face.equal n m
-
 let ord_of_inter (Inter (i, _)) = i
-
 let face_of_inter (Inter (_, f)) = f
 
 let string_of_inter (Inter (n, f)) =
@@ -111,7 +104,6 @@ let split n =
   { n = Nodes.empty; p = Place.elementary_split n; l = Link.id_empty }
 
 let one = { n = Nodes.empty; p = Place.one; l = Link.id_empty }
-
 let zero = { n = Nodes.empty; p = Place.zero; l = Link.id_empty }
 
 let sym (Inter (m, i)) (Inter (n, j)) =
@@ -137,7 +129,6 @@ let sub ~inner ~outer =
   { n = Nodes.empty; p = Place.id0; l = Link.elementary_sub ~inner ~outer }
 
 let closure inner = sub ~inner ~outer:Link.Face.empty
-
 let intro outer = sub ~inner:Link.Face.empty ~outer
 
 (* (l list of parents for each site) r roots *)
@@ -150,7 +141,6 @@ let is_plc b =
 
 (* Empty place graph and no nodes in the link graph. *)
 let is_wir b = b.p = Place.id0 && Nodes.size b.n = 0
-
 let is_id b = Nodes.is_empty b.n && Place.is_id b.p && Link.is_id b.l
 
 let tens a b =
@@ -180,7 +170,6 @@ let comp a b =
     raise (COMP_ERROR (inner a, outer b))
 
 let comp_of_list = List.fold_left (fun acc b -> comp acc b) id_eps
-
 let comp_seq ~start ~stop f = fold start stop comp f id_eps
 
 let ppar a b =
@@ -191,7 +180,6 @@ let ppar a b =
   }
 
 let ppar_of_list = List.fold_left (fun acc b -> ppar acc b) id_eps
-
 let ppar_seq ~start ~stop f = fold start stop ppar f id_eps
 
 let par a b =
@@ -202,7 +190,6 @@ let par a b =
     p
 
 let par_of_list = List.fold_left (fun acc b -> par acc b) id_eps
-
 let par_seq ~start ~stop f = fold start stop par f one
 
 let nest a b =
@@ -234,17 +221,11 @@ let rename ~inner:i ~outer:o b =
   comp (tens s (id (Inter (n, g)))) b
 
 let atom f c = comp (ion f c) one
-
 let atom_chk f c = comp (ion_chk f c) one
-
 let is_mono b = Place.is_mono b.p && Link.is_mono b.l
-
 let is_epi b = Place.is_epi b.p && Link.is_epi b.l
-
 let is_guard b = Place.is_guard b.p && Link.is_guard b.l
-
 let is_solid b = is_epi b && is_mono b && is_guard b
-
 let is_ground b = Place.is_ground b.p && Link.is_ground b.l
 
 (* TO DO *)

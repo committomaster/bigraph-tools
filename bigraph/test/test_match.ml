@@ -34,10 +34,9 @@ let check_res res exp_res pattern =
         (* Equality up to iso (autos on pattern) *)
         let autos = S.auto pattern in
         (i1, j1)
-        ::
-        List.combine
-          (Iso.gen_isos i1 (List.map fst autos))
-          (Iso.gen_isos j1 (List.map snd autos))
+        :: List.combine
+             (Iso.gen_isos i1 (List.map fst autos))
+             (Iso.gen_isos j1 (List.map snd autos))
         |> List.exists (fun (i1', j1') ->
                Iso.equal i0 i1' && Iso.equal j0 j1'))
       (List.combine (sort_res res) (sort_res exp_res))

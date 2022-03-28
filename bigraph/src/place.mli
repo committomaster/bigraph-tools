@@ -33,8 +33,8 @@ val parse : regions:int -> nodes:int -> sites:int -> string list -> t
     and [s] sites. Each element in [lines] is a string in the same format of
     the output of {!val:to_string}.
 
-    @raise Invalid_argument if the arguments do not specify a valid place
-    graph. *)
+    @raise Invalid_argument
+      if the arguments do not specify a valid place graph. *)
 
 val get_dot : t -> string * string * string * string
 (** [get_dot p] returns three strings expressing place graph [p] in dot

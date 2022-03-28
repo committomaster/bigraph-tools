@@ -7,9 +7,7 @@ module Id = struct
 end
 
 type str_exp = Str_val of string * Loc.t
-
 type num_exp = Num_int_val of int * Loc.t | Num_float_val of float * Loc.t
-
 type var_exp = Var of Id.t * Loc.t
 
 type exp =
@@ -34,9 +32,7 @@ type ctrl_exp =
   | Ctrl_fun_exp of Id.t * Id.t list * int * Loc.t
 
 type dctrl = Atomic of ctrl_exp * Loc.t | Non_atomic of ctrl_exp * Loc.t
-
 type dexp = { d_id : Id.t; d_exp : exp; d_loc : Loc.t }
-
 type id_exp = { id_place : int; id_link : Id.t list; id_loc : Loc.t }
 
 (* Atomic if ctrl is atomic *)
@@ -96,7 +92,6 @@ type big_exp =
 (* /x y/{y0, y1} /z A *)
 
 type eta_exp = int list * Loc.t
-
 type cond_where = Cond_Ctx | Cond_Param
 
 type cond_exp = {
@@ -133,12 +128,6 @@ type dreact =
       * cond_exp list option
       * Loc.t
 
-type daction = {
-  action_id : Id.t;
-  action_rules : dreact list;
-  action_reward : exp option;
-}
-
 type dec =
   | Dctrl of dctrl
   | Dint of dexp
@@ -146,7 +135,6 @@ type dec =
   | Dstr of dexp
   | Dbig of dbig
   | Dreact of dreact
-  | Daction of daction
 
 type init_exp = Init of Id.t * Loc.t | Init_fun of Id.t * exp list * Loc.t
 
@@ -179,19 +167,24 @@ type pred_id =
 
 type pr_exp = Pr_red of rul_id list * Loc.t | Pr of rul_id list * Loc.t
 
+type daction = {
+  action_id : Id.t;
+  action_rules : Id.t list;
+  action_reward : exp option;
+}
+
 type dbrs = {
   dbrs_pri : pr_exp list;
   dbrs_init : init_exp;
   dbrs_params : param_exp list;
+  dbrs_actions : daction list;
   dbrs_preds : pred_id list;
   dbrs_loc : Loc.t;
   dbrs_type : Rs.rs_type;
 }
 
 type model = { model_decs : dec list; model_rs : dbrs; model_loc : Loc.t }
-
 type const = Cint of dexp | Cfloat of dexp | Cstr of dexp
-
 type consts = const list
 
 let id_of_ctrl_exp = function

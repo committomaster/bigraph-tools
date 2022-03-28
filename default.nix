@@ -1,46 +1,16 @@
-{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/21.05.tar.gz") {}}:
+{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/21.11.tar.gz") {}}:
 
 with pkgs;
 
+let bigrapher_all = callPackage ./bigrapher.nix {}; in
+
+# nix-build will build all bigrapher versions, to build just one then you can do
+# for example: nix-build -A bigrapher_static
 let self = rec {
-  bigrapher = stdenv.mkDerivation rec {
-    name = "bigrapher-${version}";
-    version = "1.9.4";
-
-    src = lib.cleanSource ./.;
-
-    buildInputs = with ocamlPackages; [ pkgs.minisat
-                                        zlib
-                                        jsonm
-                                        cmdliner
-                                        mtime
-                                      ];
-    nativeBuildInputs = with ocamlPackages; [ dune_2
-                                              ocaml
-                                              findlib
-                                              dune-configurator
-                                              menhir
-                                              ppx_jane
-                                            ] ;
-
-    buildPhase = ''
-        dune build @install --profile=release
-      '';
-
-    installPhase = ''
-        dune install --profile=release --prefix=$out
-      '';
-    };
-
-  bigrapher_full = bigrapher.overrideAttrs (o: rec {
-    buildPhase = ''
-        BIG_ALL_SOLVERS=1 dune build @install --profile=allsolvers
-      '';
-
-    installPhase = ''
-        BIG_ALL_SOLVERS=1 dune install --profile=allsolvers --prefix=$out
-      '';
-    });
+    bigrapher = bigrapher_all.bigrapher;
+    bigrapher_full = bigrapher_all.bigrapher_full;
+    bigrapher_static = callPackage ./static.nix {};
+    bigrapher_docker = lib.callPackageWith (self // pkgs) ./bigraph-docker/bigrapher-docker.nix {};
   };
 in
 self
