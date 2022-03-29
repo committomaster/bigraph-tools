@@ -8,9 +8,9 @@
 type solver_t =
   | MSAT  (** MiniSAT *)
   | MCARD  (** MiniCARD *)
-  | KSAT [@if defined(BIG_ALL_SOLVERS)] (** Kissat *)
-  | MAPLE [@if defined(BIG_ALL_SOLVERS)] (** MapleLCMDiscChronoBT-DL-v3 *)
-  | CADICAL [@if defined(BIG_ALL_SOLVERS)] (** CaDiCal *)
+  | KSAT [@if defined BIG_ALL_SOLVERS]  (** Kissat *)
+  | MAPLE [@if defined BIG_ALL_SOLVERS]  (** MapleLCMDiscChronoBT-DL-v3 *)
+  | CADICAL [@if defined BIG_ALL_SOLVERS]  (** CaDiCal *)
 
 type stats = {
   v : int;  (** Number of variables. *)
@@ -129,9 +129,10 @@ module BasicInstances : sig
   (** Instance of MiniCARD solver. *)
 end
 
-(* Module attributes not well supported by ppx_optcomp so we wrap everything in
-   a sig we can ignore easier *)
-[%%if defined(BIG_ALL_SOLVERS)]
+(* Module attributes not well supported by ppx_optcomp so we wrap everything
+   in a sig we can ignore easier *)
+[%%if defined BIG_ALL_SOLVERS]
+
 module ExtraInstances : sig
   module KS : S
   (** Instance of Kissat solver. *)
@@ -142,6 +143,7 @@ module ExtraInstances : sig
   module CD : S
   (** Instance of CaDiCaL solver. *)
 end
+
 [%%endif]
 
 (** The type of a bigraph matching engine. *)

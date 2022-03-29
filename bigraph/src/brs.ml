@@ -36,14 +36,21 @@ module Make (S : Solver.M) = struct
 
         (* Reaction rules *)
         type t = react
+
         type label = unit
 
         let name r = r.name
+
         let lhs r = r.rdx
+
         let rhs r = r.rct
+
         let conds r = r.conds
+
         let l _ = ()
+
         let map r = r.eta
+
         let merge_occ (b, _, r) (_, _, r') = (b, (), r @ r')
 
         let equal r r' =
@@ -51,7 +58,9 @@ module Make (S : Solver.M) = struct
           && Base.opt_equal Fun.equal r.eta r'.eta
 
         let val_chk _ = true
+
         let val_chk_error_msg = ""
+
         let string_of_label _ = ""
 
         let make ~name ~lhs ~rhs ?conds:(c = []) _ eta =
@@ -75,12 +84,14 @@ module Make (S : Solver.M) = struct
     Priority.Make (S) (R)
       (struct
         let f_val _ = true
+
         let f_r_val _ = true
       end)
 
   (* Transition system graph data structure *)
   module G = struct
     type t = graph
+
     type l = R.label
 
     let init n preds =
@@ -93,19 +104,26 @@ module Make (S : Solver.M) = struct
         }
 
     let states g = g.v
+
     let label g = (g.preds, g.l)
+
     let edges g = g.e
+
     let string_of_l _ = ""
   end
 
   (* Computation limit *)
   module L = struct
     type t = int
+
     type l = R.label
 
     let init = 0
+
     let increment t _ = t + 1
+
     let is_greater = ( > )
+
     let to_string = string_of_int
   end
 
@@ -116,6 +134,7 @@ module Make (S : Solver.M) = struct
 
   include
     Rs.Make (S) (R) (P) ((L : Rs.L with type l = R.label))
-      ((G : Rs.G with type l = R.label))
+      ((
+      G : Rs.G with type l = R.label))
       (K)
 end

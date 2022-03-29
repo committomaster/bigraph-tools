@@ -30,12 +30,17 @@ val stats_descr : stats -> (string * string * bool) list
     data structure. *)
 module type G = sig
   type t
+
   type l
 
   val init : int -> Base.Predicate.t list -> t
+
   val states : t -> (int * Big.t) Base.H_int.t
+
   val label : t -> Base.S_predicate.t * int Base.H_predicate.t
+
   val edges : t -> (int * l * string) Base.H_int.t
+
   val string_of_l : l -> string
 end
 
@@ -43,11 +48,15 @@ end
     computation limit. *)
 module type L = sig
   type t
+
   type l
 
   val init : t
+
   val increment : t -> l -> t
+
   val is_greater : t -> t -> bool
+
   val to_string : t -> string
 end
 
@@ -271,7 +280,9 @@ module type RS = sig
   (** {2 Iterators} *)
 
   val fold_states : (int -> Big.t -> 'a -> 'a) -> graph -> 'a -> 'a
+
   val iter_edges : (int -> int -> label -> unit) -> graph -> unit
+
   val fold_edges : (int -> int -> label -> 'a -> 'a) -> graph -> 'a -> 'a
 end
 

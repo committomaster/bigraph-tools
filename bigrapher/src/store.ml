@@ -110,8 +110,11 @@ struct
   type store = typed_store_val Base.H_string.t
 
   let get_val ((v, _, _) : typed_store_val) = v
+
   let get_type ((_, t, _) : typed_store_val) = t
+
   let get_pos ((_, _, p) : typed_store_val) = p
+
   let bindings = Base.H_string.length
 
   type p_class_list = T.p_class list
@@ -542,7 +545,9 @@ struct
              (Wrong_type (fst (assign_type e []), `core_val (`b `string)), p))
 
   let cast_int (e : store_val) p = Int (as_int e p)
+
   let cast_float (e : store_val) p = Float (as_float e p)
+
   let cast_str (e : store_val) p = Str (as_str e p)
 
   let eval_exps exps (scope : scope) (env : store) =
@@ -728,6 +733,7 @@ struct
           (Big.ppar_seq ~start:0 ~stop:n' (fun _ -> b_v), env_t')
 
   let eval_eta = function Some (l, _) -> Some (Fun.parse l) | None -> None
+
   let is_some = function Some _ -> true | None -> false
 
   let eval_conds conds scope env env_t =

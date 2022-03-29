@@ -12,26 +12,47 @@ type t
     standard library}. *)
 
 val add : int -> t -> t
+
 val cardinal : t -> int
+
 val compare : t -> t -> int
+
 val diff : t -> t -> t
+
 val elements : t -> int list
+
 val empty : t
+
 val equal : t -> t -> bool
+
 val exists : (int -> bool) -> t -> bool
+
 val filter : (int -> bool) -> t -> t
+
 val fold : (int -> 'a -> 'a) -> t -> 'a -> 'a
+
 val for_all : (int -> bool) -> t -> bool
+
 val inter : t -> t -> t
+
 val is_empty : t -> bool
+
 val iter : (int -> unit) -> t -> unit
+
 val max_elt : t -> int option
+
 val mem : int -> t -> bool
+
 val min_elt : t -> int option
+
 val partition : (int -> bool) -> t -> t * t
+
 val remove : int -> t -> t
+
 val singleton : int -> t
+
 val subset : t -> t -> bool
+
 val union : t -> t -> t
 
 (** {2 Additional functions} *)

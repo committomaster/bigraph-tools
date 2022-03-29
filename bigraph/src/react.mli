@@ -1,15 +1,23 @@
 (** Input signature of the functor {!React.Make}. *)
 module type R = sig
   type t
+
   type ac
+
   type label
 
   val name : t -> string
+
   val lhs : t -> Big.t
+
   val rhs : t -> Big.t
+
   val conds : t -> ac list
+
   val l : t -> label
+
   val equal : t -> t -> bool
+
   val map : t -> Fun.t option
 
   val merge_occ :
@@ -18,7 +26,9 @@ module type R = sig
     Big.t * label * t list
 
   val val_chk : t -> bool
+
   val val_chk_error_msg : string
+
   val string_of_label : label -> string
 
   val make :
@@ -133,6 +143,7 @@ module type T = sig
   (** Memoised interface *)
   module Memo : sig
     val is_enabled : Big.t -> Sparse.t -> t -> bool
+
     val fix : Big.t -> Sparse.t -> t list -> Big.t * int
 
     val step :

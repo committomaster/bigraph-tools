@@ -507,10 +507,8 @@ let report_invalid_arrow name loc =
   Format.fprintf Format.err_formatter
     "@[%s: Invalid or missing arrow expression for rule `%s' at `%s'@]@."
     (Utils.err_opt Cmd.(defaults.colors))
-    (name)
-    (Loc.string_of_pos loc);
+    name (Loc.string_of_pos loc);
   exit 1
-
 
 let () =
   let exec_type = Cmd.parse_cmds in
@@ -565,10 +563,12 @@ let () =
                         let stop = Cmd.(defaults.steps)
                       end)
                       (struct
-                        let parse_react name lhs rhs ?(conds = []) l eta loc =
+                        let parse_react name lhs rhs ?(conds = []) l eta loc
+                            =
                           match l with
                           | `F f ->
-                              PBRS.parse_react_err ~name ~lhs ~rhs ~conds f eta
+                              PBRS.parse_react_err ~name ~lhs ~rhs ~conds f
+                                eta
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
@@ -585,10 +585,12 @@ let () =
                         let stop = Cmd.(defaults.time)
                       end)
                       (struct
-                        let parse_react name lhs rhs ?(conds = []) l eta loc =
+                        let parse_react name lhs rhs ?(conds = []) l eta loc
+                            =
                           match l with
                           | `F f ->
-                              SBRS.parse_react_err ~name ~lhs ~rhs ~conds f eta
+                              SBRS.parse_react_err ~name ~lhs ~rhs ~conds f
+                                eta
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
@@ -605,10 +607,12 @@ let () =
                         let stop = Cmd.(defaults.steps)
                       end)
                       (struct
-                        let parse_react name lhs rhs ?(conds = []) l eta loc =
+                        let parse_react name lhs rhs ?(conds = []) l eta loc
+                            =
                           match l with
                           | `P p ->
-                              ABRS.parse_react_err ~name ~lhs ~rhs ~conds p eta
+                              ABRS.parse_react_err ~name ~lhs ~rhs ~conds p
+                                eta
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
@@ -622,19 +626,29 @@ let () =
           end in
           match Cmd.(defaults.solver) with
           | Bigraph.Solver.MSAT ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MS)) in
+              let module S =
+                Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MS))
+              in
               S.run fmt Cmd.(defaults.colors) m exec_type
           | Bigraph.Solver.MCARD ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MC)) in
+              let module S =
+                Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MC))
+              in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          | Bigraph.Solver.KSAT [@if defined(BIG_ALL_SOLVERS)] ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.KS)) in
+          | (Bigraph.Solver.KSAT [@if defined BIG_ALL_SOLVERS]) ->
+              let module S =
+                Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.KS))
+              in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          | Bigraph.Solver.MAPLE [@if defined(BIG_ALL_SOLVERS)] ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.MP)) in
+          | (Bigraph.Solver.MAPLE [@if defined BIG_ALL_SOLVERS]) ->
+              let module S =
+                Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.MP))
+              in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          | Bigraph.Solver.CADICAL [@if defined(BIG_ALL_SOLVERS)] ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.CD)) in
+          | (Bigraph.Solver.CADICAL [@if defined BIG_ALL_SOLVERS]) ->
+              let module S =
+                Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.CD))
+              in
               S.run fmt Cmd.(defaults.colors) m exec_type
         with
         | Place.NOT_PRIME ->

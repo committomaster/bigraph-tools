@@ -5,13 +5,19 @@
  (flags --explain --strict)
  (modules parser))
 
-(rule (target solver_config.h)
-           (enabled_if (<> %{profile} "allsolvers"))
-           (action (write-file "solver_config.h" "#undef BIG_ALL_SOLVERS")))
+(rule
+ (target solver_config.h)
+ (enabled_if
+  (<> %{profile} "allsolvers"))
+ (action
+  (write-file "solver_config.h" "#undef BIG_ALL_SOLVERS")))
 
-(rule (target solver_config.h)
-           (enabled_if (= %{profile} "allsolvers"))
-           (action (write-file "solver_config.h" "#define BIG_ALL_SOLVERS")))
+(rule
+ (target solver_config.h)
+ (enabled_if
+  (= %{profile} "allsolvers"))
+ (action
+  (write-file "solver_config.h" "#define BIG_ALL_SOLVERS")))
 
 (executables
  (package bigrapher)
@@ -21,8 +27,10 @@
  (ocamlopt_flags
   (:standard -O3 -inline 100 -ccopt -ffast-math))
  (libraries bigraph big_json utils cmdliner)
- (preprocess (pps ppx_optcomp))
- (preprocessor_deps (file "solver_config.h")))
+ (preprocess
+  (pps ppx_optcomp))
+ (preprocessor_deps
+  (file "solver_config.h")))
 
 (documentation
  (package bigrapher)

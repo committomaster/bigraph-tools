@@ -12,10 +12,15 @@ type t
     standard library}. *)
 
 val add : int -> int -> t -> t
+
 val compare : t -> t -> int
+
 val empty : t
+
 val equal : t -> t -> bool
+
 val fold : (int -> int -> 'b -> 'b) -> t -> 'b -> 'b
+
 val iter : (int -> int -> unit) -> t -> unit
 
 (** {2 Additional functions} *)

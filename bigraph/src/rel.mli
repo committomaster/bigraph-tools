@@ -13,10 +13,15 @@ type t
     standard library}. *)
 
 val cardinal : t -> int
+
 val empty : t
+
 val fold : (int -> IntSet.t -> 'b -> 'b) -> t -> 'b -> 'b
+
 val is_empty : t -> bool
+
 val iter : (int -> IntSet.t -> unit) -> t -> unit
+
 val mem : int -> t -> bool
 
 (** {2 Additional functions} *)

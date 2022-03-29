@@ -85,7 +85,9 @@ let elementary_split n =
   }
 
 let id0 = elementary_id 0
+
 let one = elementary_merge 0
+
 let zero = elementary_split 0
 
 let elementary_sym m n =
@@ -179,6 +181,7 @@ let is_id = function
   | _ -> false
 
 let is_plc p = p.n = 0
+
 let is_ground p = p.s = 0
 
 (* Nodes with no children (both nodes and sites children). *)
@@ -229,6 +232,7 @@ let is_epi p =
 
 (* Is p guarded: no region has sites as children *)
 let is_guard p = Sparse.entries p.rs = 0
+
 let trans p = Sparse.trans p.nn
 
 (* Build the decomposition of target t given pattern p and isomorphism over
@@ -549,6 +553,7 @@ let build_d p first last nodes =
 (* Build a prime component P' starting from P, a region and a set of nodes.
    An isomorphism P -> P' is also generated. *)
 let build_component p r nodes = build_d p r r nodes
+
 let build_o_component p nodes = build_d p 0 (-1) nodes
 
 (* Sub-graph regioned in the orphan nodes of p. *)

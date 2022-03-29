@@ -3,7 +3,9 @@
 exception UNIFICATION
 
 type gen_type = string
+
 type base_type = [ `int | `float | `string ]
+
 type core_type = [ `g of gen_type | `b of base_type ]
 
 let current_alpha = ref (97, 0)
@@ -28,6 +30,7 @@ let string_of_core_t = function
   | `g s -> s
 
 let int_or_float = "[ int | float ]"
+
 let core_type_str = "[ int | float | string ]"
 
 let string_of_core_t_list l =
