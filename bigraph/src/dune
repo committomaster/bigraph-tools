@@ -1,5 +1,4 @@
 (* -*- tuareg -*- *)
-
 open Jbuild_plugin.V1
 
 let get_additional_solvers () =
@@ -7,33 +6,23 @@ let get_additional_solvers () =
     | None -> ""
     | Some _ -> "kissat maple cadical"
 
-let config_defined_text =
-  "\"#ifndef SOLVER_CONFIG_H_\n#define SOLVER_CONFIG_H_\n#define BIG_ALL_SOLVERS\n#endif\n\""
-
-let config_undefined_text =
-  "\"#ifndef SOLVER_CONFIG_H_\n#define SOLVER_CONFIG_H_\n#undef BIG_ALL_SOLVERS\n#endif\n\""
-
-let write_include_rule =
-  Printf.sprintf {|
-(rule (target solver_config.h)
-           (enabled_if (= %%{profile} "allsolvers"))
-           (action (write-file "solver_config.h" %s)))
-
-(rule (target solver_config.h)
-           (enabled_if (<> %%{profile} "allsolvers"))
-           (action (write-file "solver_config.h" %s)))
-|} config_defined_text config_undefined_text
-
 let () =
   let dune_stanzas =
  {|
+    (rule (target solver_config.h)
+              (enabled_if (<> %{profile} "allsolvers"))
+              (action (write-file "solver_config.h" "#undef BIG_ALL_SOLVERS")))
+
+    (rule (target solver_config.h)
+              (enabled_if (= %{profile} "allsolvers"))
+              (action (write-file "solver_config.h" "#define BIG_ALL_SOLVERS")))
 
     (library
     (name bigraph)
     (public_name bigraph)
     (synopsis
     "Library to programmatically manipulate bigraphs and Bigraphical Reactive Systems")
-    (libraries unix str minisat minicard ppx_optcomp
+    (libraries unix str minisat minicard
   |}
   ^ (get_additional_solvers ()) ^
   {|
@@ -44,7 +33,5 @@ let () =
     (package bigraph)
     (mld_files (:standard)))
   |}
-  ^
-  write_include_rule
   in
   send dune_stanzas
