@@ -1,3 +1,5 @@
+[%%import "solver_config.h"]
+
 open Ast
 open Bigraph
 
@@ -117,7 +119,7 @@ let print_max fmt =
 
 let print_max_sim fmt typ seed =
   (match typ with
-  | Rs.BRS | Rs.PBRS | Rs.NBRS ->
+  | Rs.BRS | Rs.PBRS | Rs.ABRS ->
       {
         descr = ("Max sim steps:", `cyan);
         value = `i Cmd.(defaults.steps);
@@ -373,7 +375,7 @@ struct
 
   let sim fmt s0 priorities preds =
     let sim_type = function
-      | Rs.BRS | PBRS | NBRS -> "simulation"
+      | Rs.BRS | PBRS | ABRS -> "simulation"
       | SBRS -> "stochastic simulation"
     in
     print_msg fmt `yellow ("Starting " ^ sim_type T.typ ^ " ...");
@@ -395,7 +397,7 @@ struct
       | Rs.BRS -> "transition system"
       | PBRS -> "DTMC" (* Discrete Time Markov Chain *)
       | SBRS -> "CTMC" (* Continuous Time Markov Chain *)
-      | NBRS -> "MDP"
+      | ABRS -> "MDP"
     in
     print_msg fmt `yellow ("Computing " ^ ts_type T.typ ^ " ...");
     print_max fmt;
@@ -423,7 +425,7 @@ struct
               (fun () ->
                 close_progress_bar ();
                 let limit_msg = function
-                  | Rs.BRS | PBRS | NBRS -> "number of simulation steps"
+                  | Rs.BRS | PBRS | ABRS -> "number of simulation steps"
                   | SBRS -> "simulation time"
                 in
                 print_msg fmt `yellow
@@ -434,7 +436,7 @@ struct
               (fun () ->
                 close_progress_bar ();
                 let limit_type = function
-                  | Rs.BRS | PBRS | NBRS -> "step"
+                  | Rs.BRS | PBRS | ABRS -> "step"
                   | SBRS -> "time"
                 in
                 print_msg fmt `yellow
@@ -456,7 +458,9 @@ struct
   let run fmt c m exec_type =
     try
       let env = S.init_env fmt c Cmd.(defaults.consts) in
-      let s0, pri, preds, _ = S.eval_model fmt c m env in
+      let s0, pri, preds, env_t = S.eval_model fmt c m env in
+      if Option.is_some Cmd.defaults.export_decls then
+        export_decs fmt (Option.get Cmd.defaults.export_decls) m env env_t;
       if not Cmd.defaults.running_time then print_stats_store fmt env pri;
       run_aux fmt s0 pri preds exec_type
     with S.ERROR (e, p) ->
@@ -503,10 +507,8 @@ let report_invalid_arrow name loc =
   Format.fprintf Format.err_formatter
     "@[%s: Invalid or missing arrow expression for rule `%s' at `%s'@]@."
     (Utils.err_opt Cmd.(defaults.colors))
-    (name)
-    (Loc.string_of_pos loc);
+    name (Loc.string_of_pos loc);
   exit 1
-
 
 let () =
   let exec_type = Cmd.parse_cmds in
@@ -561,10 +563,12 @@ let () =
                         let stop = Cmd.(defaults.steps)
                       end)
                       (struct
-                        let parse_react name lhs rhs ?(conds = []) l eta loc =
+                        let parse_react name lhs rhs ?(conds = []) l eta loc
+                            =
                           match l with
                           | `F f ->
-                              PBRS.parse_react_err ~name ~lhs ~rhs ~conds f eta
+                              PBRS.parse_react_err ~name ~lhs ~rhs ~conds f
+                                eta
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
@@ -581,10 +585,12 @@ let () =
                         let stop = Cmd.(defaults.time)
                       end)
                       (struct
-                        let parse_react name lhs rhs ?(conds = []) l eta loc =
+                        let parse_react name lhs rhs ?(conds = []) l eta loc
+                            =
                           match l with
                           | `F f ->
-                              SBRS.parse_react_err ~name ~lhs ~rhs ~conds f eta
+                              SBRS.parse_react_err ~name ~lhs ~rhs ~conds f
+                                eta
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
@@ -592,19 +598,21 @@ let () =
                       end)
                   in
                   R.run fmt colors m exec_type
-              | Rs.NBRS ->
-                  let module NBRS = Nbrs.Make (M) in
+              | Rs.ABRS ->
+                  let module ABRS = Abrs.Make (M) in
                   let module R =
                     Run
-                      (NBRS)
+                      (ABRS)
                       (struct
                         let stop = Cmd.(defaults.steps)
                       end)
                       (struct
-                        let parse_react name lhs rhs ?(conds = []) l eta loc =
+                        let parse_react name lhs rhs ?(conds = []) l eta loc
+                            =
                           match l with
                           | `P p ->
-                              NBRS.parse_react_err ~name ~lhs ~rhs ~conds p eta
+                              ABRS.parse_react_err ~name ~lhs ~rhs ~conds p
+                                eta
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
@@ -618,25 +626,33 @@ let () =
           end in
           match Cmd.(defaults.solver) with
           | Bigraph.Solver.MSAT ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.MS)) in
+              let module S =
+                Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MS))
+              in
               S.run fmt Cmd.(defaults.colors) m exec_type
           | Bigraph.Solver.MCARD ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.MC)) in
+              let module S =
+                Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MC))
+              in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          #ifdef BIG_ALLSOLVERS
-          | Bigraph.Solver.KSAT ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.KS)) in
+          | (Bigraph.Solver.KSAT [@if defined BIG_ALL_SOLVERS]) ->
+              let module S =
+                Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.KS))
+              in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          | Bigraph.Solver.MAPLE ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.MP)) in
+          | (Bigraph.Solver.MAPLE [@if defined BIG_ALL_SOLVERS]) ->
+              let module S =
+                Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.MP))
+              in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          | Bigraph.Solver.CADICAL ->
-              let module S = Selector (T) (Solver.Make_SAT (Solver.CD)) in
+          | (Bigraph.Solver.CADICAL [@if defined BIG_ALL_SOLVERS]) ->
+              let module S =
+                Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.CD))
+              in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          | Bigraph.Solver.MSIP ->
-              let module S = Selector (T) (Solver.MSIP) in
+          | Bigraph.Solver.MSIP [@if defined BIG_ALL_SOLVERS] ->
+              let module S = Selector (T) (Solver.ExtraInstances.MSIP) in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          #endif
         with
         | Place.NOT_PRIME ->
             close_progress_bar ();

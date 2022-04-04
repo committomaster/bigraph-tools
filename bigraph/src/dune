@@ -1,20 +1,21 @@
 (* -*- tuareg -*- *)
-
 open Jbuild_plugin.V1
 
 let get_additional_solvers () =
-    match Sys.getenv_opt "BIG_ALLSOLVERS" with
+    match Sys.getenv_opt "BIG_ALL_SOLVERS" with
     | None -> ""
     | Some _ -> "kissat maple cadical gbs"
-
-let get_def_options () =
-    match Sys.getenv_opt "BIG_ALLSOLVERS" with
-    | None -> ""
-    | Some _ -> "-D BIG_ALLSOLVERS"
 
 let () =
   let dune_stanzas =
  {|
+    (rule (target solver_config.h)
+              (enabled_if (<> %{profile} "allsolvers"))
+              (action (write-file "solver_config.h" "#undef BIG_ALL_SOLVERS")))
+
+    (rule (target solver_config.h)
+              (enabled_if (= %{profile} "allsolvers"))
+              (action (write-file "solver_config.h" "#define BIG_ALL_SOLVERS")))
 
     (library
     (name bigraph)
@@ -26,10 +27,8 @@ let () =
   ^ (get_additional_solvers ()) ^
   {|
     )
-    (preprocess (action (run %{bin:cppo} |}
-               ^ (get_def_options ())
-               ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
-
+    (preprocess (pps ppx_optcomp))
+    (preprocessor_deps (file "solver_config.h")))
     (documentation
     (package bigraph)
     (mld_files (:standard)))

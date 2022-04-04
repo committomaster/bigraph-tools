@@ -1,5 +1,5 @@
 open Bigraph
-module S = Solver.Make_SAT (Solver.MS)
+module S = Solver.Make_SAT (Solver.BasicInstances.MS)
 
 let s5 =
   "{(0, Field:0),(1, Aura:1),(2, Aura:1),(3, Aura:1),(4, Child:1),(5, \

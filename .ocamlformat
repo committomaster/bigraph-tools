@@ -1,4 +1,3 @@
-version = 0.18.0
 margin = 77
 parse-docstrings = true
 wrap-comments = true

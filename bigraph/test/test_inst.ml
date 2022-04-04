@@ -1,6 +1,6 @@
 open Bigraph
 module IO = CI_utils.Io
-module S = Solver.Make_SAT (Solver.MS)
+module S = Solver.Make_SAT (Solver.BasicInstances.MS)
 module BRS = Brs.Make (S)
 
 (* Controls *)

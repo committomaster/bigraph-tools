@@ -582,10 +582,19 @@ let get_dot l =
                 i
                 (fst @@ safe @@ Ports.choose e.p)
             else
+              let v_str =
+                "{"
+                ^ (M_int.bindings e.p
+                  |> List.map (fun (v, _) -> "v" ^ string_of_int v)
+                  |> String.concat ",")
+                ^ "}"
+              in
               Ports.fold_arities
                 (fun v buff ->
-                  sprintf "%se%d -> v%d [dir=both, tailclip=false ];\n" buff
-                    i v)
+                  sprintf
+                    "%se%d -> v%d [dir=both, tailclip=false, tooltip=\"e%d: \
+                     %s\" ];\n"
+                    buff i v i v_str)
                 e.p ""
           else if (* idle name *)
                   is_idle e then buff_adj

@@ -1,12 +1,5 @@
-{} :
+{ pkgs, ... } :
 
-let pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/20.03.tar.gz")
-  {
-    overlays = [
-      (import ./nix/dune_2_7_overlay.nix)
-    ];
-  };
-in
 with pkgs;
 
 let
@@ -20,11 +13,15 @@ let
       "--target ${o.stdenv.targetPlatform.config}"
     ];
   });
+
+  ocamlPackagesStatic = pkgsStatic.ocamlPackages.overrideScope' (self: super: {
+    ocaml = ocaml_static;
+  });
 in
 
 pkgsStatic.stdenv.mkDerivation rec {
-  name = "bigrapher-${version}";
-  version = "1.9.3";
+  name = "bigrapher-${version}-static";
+  version = "1.9.4";
 
   patches = [ ./nix/minisat_static.patch
               ./nix/minisat_static_dune.patch
@@ -37,12 +34,14 @@ pkgsStatic.stdenv.mkDerivation rec {
                                       jsonm
                                       cmdliner
                                       dune-configurator
-                                      mtime];
+                                      mtime
+                                      ocamlPackagesStatic.ppx_optcomp
+                                    ];
   nativeBuildInputs = with ocamlPackages; [ dune_2
                                             ocaml_static
                                             findlib
                                             menhir
-                                            cppo ];
+                                          ];
 
   buildPhase = ''
       dune build @install --profile=release

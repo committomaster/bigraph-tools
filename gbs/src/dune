@@ -30,6 +30,8 @@
    (:include flags.sexp)))
  (c_library_flags
   (:include libs.sexp))
+ (enabled_if
+  (= %{profile} "allsolvers"))
  (synopsis "OCaml bindings for the Glasgow Bigraph Solver"))
 
 (rule

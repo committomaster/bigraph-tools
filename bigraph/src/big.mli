@@ -75,9 +75,10 @@ val of_string : string -> t
     @raise Invalid_argument if the string cannot be parsed. *)
 
 val parse : string -> t
-(** Parse a bigraph. Example input format:
+(** Parse a bigraph.
 
-    {[ 2 2 0 2
+     {[ Example Input Format:
+       2 2 0 2
        A A
        10
        10
@@ -95,6 +96,8 @@ val parse : string -> t
     documentation of {!val:Big.to_string}.
 
     @raise Invalid_argument if the input cannot be parsed. *)
+
+
 
 val to_dot : t -> string -> string
 (** [to_dot b n] compute the string expressing bigraph [b] named [n] in [dot]
@@ -148,8 +151,8 @@ val ion : Link.Face.t -> Ctrl.t -> t
 val ion_chk : Link.Face.t -> Ctrl.t -> t
 (** Same as {!Big.ion} but with arity check.
 
-    @raise CONTROL_ERROR when the set of names has size different than the
-    arity of [c]. *)
+    @raise CONTROL_ERROR
+      when the set of names has size different than the arity of [c]. *)
 
 val atom : Link.Face.t -> Ctrl.t -> t
 (** Same as {!Big.ion} but without the site. *)
@@ -157,8 +160,8 @@ val atom : Link.Face.t -> Ctrl.t -> t
 val atom_chk : Link.Face.t -> Ctrl.t -> t
 (** Same as {!Big.ion_chk} but without the site.
 
-    @raise CONTROL_ERROR when the set of names has size different than the
-    arity of [c]. *)
+    @raise CONTROL_ERROR
+      when the set of names has size different than the arity of [c]. *)
 
 val sub : inner:Link.Face.t -> outer:Link.Face.t -> t
 (** [sub inner outer] computes a substitution where [inner] and [outer] are

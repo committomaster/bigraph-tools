@@ -1,19 +1,23 @@
-(* -*- tuareg -*- *)
-
-open Jbuild_plugin.V1
-
-let get_def_options () =
-    match Sys.getenv_opt "BIG_ALLSOLVERS" with
-    | None -> ""
-    | Some _ -> "-D BIG_ALLSOLVERS"
-
-let () = send @@ {|
 (ocamllex
  (modules lexer))
 
 (menhir
  (flags --explain --strict)
  (modules parser))
+
+(rule
+ (target solver_config.h)
+ (enabled_if
+  (<> %{profile} "allsolvers"))
+ (action
+  (write-file "solver_config.h" "#undef BIG_ALL_SOLVERS")))
+
+(rule
+ (target solver_config.h)
+ (enabled_if
+  (= %{profile} "allsolvers"))
+ (action
+  (write-file "solver_config.h" "#define BIG_ALL_SOLVERS")))
 
 (executables
  (package bigrapher)
@@ -23,11 +27,11 @@ let () = send @@ {|
  (ocamlopt_flags
   (:standard -O3 -inline 100 -ccopt -ffast-math))
  (libraries bigraph big_json utils cmdliner)
- (preprocess (action (run %{bin:cppo} |}
-    ^ (get_def_options ())
-    ^ {| -V OCAML:%{ocaml_version} %{input-file}))))
+ (preprocess
+  (pps ppx_optcomp))
+ (preprocessor_deps
+  (file "solver_config.h")))
 
 (documentation
  (package bigrapher)
  (mld_files (:standard)))
-|}

@@ -30,7 +30,8 @@ struct
 
   (* Disjunctions (all possible pairs) of negative literals *)
   let add_at_most_naive s l =
-    (* Boolean encoding of at most one TRUE. Most common cases are hard-coded *)
+    (* Boolean encoding of at most one TRUE. Most common cases are
+       hard-coded *)
     let rec _at_most acc = function
       | [] | [ _ ] -> acc
       | [ a; b ] -> (a, b) :: acc
@@ -38,33 +39,12 @@ struct
       | [ a; b; c; d ] ->
           (a, b) :: (a, c) :: (a, d) :: (b, c) :: (b, d) :: (c, d) :: acc
       | [ a; b; c; d; e ] ->
-          (a, b)
-          ::
-          (a, c)
-          ::
-          (a, d)
-          ::
-          (a, e)
-          :: (b, c) :: (b, d) :: (b, e) :: (c, d) :: (c, e) :: (d, e) :: acc
+          (a, b) :: (a, c) :: (a, d) :: (a, e) :: (b, c) :: (b, d) :: (b, e)
+          :: (c, d) :: (c, e) :: (d, e) :: acc
       | [ a; b; c; d; e; f ] ->
-          (a, b)
-          ::
-          (a, c)
-          ::
-          (a, d)
-          ::
-          (a, e)
-          ::
-          (a, f)
-          ::
-          (b, c)
-          ::
-          (b, d)
-          ::
-          (b, e)
-          ::
-          (b, f)
-          :: (c, d) :: (c, e) :: (c, f) :: (d, e) :: (d, f) :: (e, f) :: acc
+          (a, b) :: (a, c) :: (a, d) :: (a, e) :: (a, f) :: (b, c) :: (b, d)
+          :: (b, e) :: (b, f) :: (c, d) :: (c, e) :: (c, f) :: (d, e)
+          :: (d, f) :: (e, f) :: acc
       | x :: rest ->
           _at_most
             (List.rev_append (List.rev_map (fun y -> (x, y)) rest) acc)

@@ -1,3 +1,5 @@
+[%%import "solver_config.h"]
+
 (** Types of solvers.
 
     @author Michele Sevegnani *)
@@ -6,12 +8,10 @@
 type solver_t =
   | MSAT  (** MiniSAT *)
   | MCARD  (** MiniCARD *)
-#ifdef BIG_ALLSOLVERS
-  | KSAT  (** Kissat *)
-  | MAPLE  (** MapleLCMDiscChronoBT-DL-v3 *)
-  | CADICAL  (** CaDiCal *)
-  | MSIP  (** GSS SIP **)
-#endif
+  | KSAT [@if defined BIG_ALL_SOLVERS]  (** Kissat *)
+  | MAPLE [@if defined BIG_ALL_SOLVERS]  (** MapleLCMDiscChronoBT-DL-v3 *)
+  | CADICAL [@if defined BIG_ALL_SOLVERS]  (** CaDiCal *)
+  | MSIP  [@if defined BIG_ALL_SOLVERS] (** GSS SIP **)
 
 type stats = {
   v : int;  (** Number of variables. *)
@@ -122,24 +122,6 @@ module type S = sig
   val get_fun : t -> var array array -> Fun.t
 end
 
-module MS : S
-(** Instance of MiniSat solver. *)
-
-module MC : S
-(** Instance of MiniCARD solver. *)
-
-#ifdef BIG_ALLSOLVERS
-module KS : S
-(** Instance of Kissat solver. *)
-
-module MP : S
-(** Instance of MapleLCMDiscChronoBT-DL-v3 solver. *)
-
-module CD : S
-(** Instance of CaDiCaL solver. *)
-#endif
-
-
 (** The type of a bigraph matching engine. *)
 module type M = sig
   exception NODE_FREE
@@ -207,7 +189,30 @@ end
 (** Bigraph matching engine based on solver [S] *)
 module Make_SAT (S : S) : M
 
-#ifdef BIG_ALLSOLVERS
-module MSIP : M
-(** Instance of SIP solver. *)
-#endif
+module BasicInstances : sig
+  module MS : S
+  (** Instance of MiniSat solver. *)
+
+  module MC : S
+  (** Instance of MiniCARD solver. *)
+end
+
+(* Module attributes not well supported by ppx_optcomp so we wrap everything
+   in a sig we can ignore easier *)
+[%%if defined BIG_ALL_SOLVERS]
+
+module ExtraInstances : sig
+  module KS : S
+  (** Instance of Kissat solver. *)
+
+  module MP : S
+  (** Instance of MapleLCMDiscChronoBT-DL-v3 solver. *)
+
+  module CD : S
+  (** Instance of CaDiCaL solver. *)
+
+  module MSIP : M
+  (** Instance of SIP solver. *)
+end
+
+[%%endif]

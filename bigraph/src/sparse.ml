@@ -262,9 +262,7 @@ let levels m =
     in
     if IntSet.is_empty leaves then res
     else
-      fix (IntSet.union acc leaves)
-        (IntSet.diff nodes leaves)
-        (leaves :: res)
+      fix (IntSet.union acc leaves) (IntSet.diff nodes leaves) (leaves :: res)
   in
   fix IntSet.empty (IntSet.of_int m.r) []
 

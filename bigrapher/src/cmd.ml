@@ -1,3 +1,5 @@
+[%%import "solver_config.h"]
+
 open Format
 open Utils
 open Cmdliner
@@ -15,6 +17,7 @@ type settings = {
   mutable export_graph : file option;
   mutable export_lab : file option;
   mutable export_prism : file option;
+  mutable export_decls : file option;
   mutable export_states : path option;
   mutable export_states_flag : bool;
   mutable export_state_rewards : path option;
@@ -45,6 +48,7 @@ let defaults =
     export_graph = None;
     export_lab = None;
     export_prism = None;
+    export_decls = None;
     export_states = None;
     export_states_flag = false;
     export_state_rewards = None;
@@ -106,12 +110,11 @@ let string_of_format f =
 let string_of_solver_type = function
   | Bigraph.Solver.MSAT -> "MiniSAT"
   | Bigraph.Solver.MCARD -> "MiniCARD"
-  #ifdef BIG_ALLSOLVERS
-  | Bigraph.Solver.KSAT -> "Kissat"
-  | Bigraph.Solver.MAPLE -> "MapleLCMDiscChronoBT-DL-v3"
-  | Bigraph.Solver.CADICAL -> "CaDiCaL"
-  | Bigraph.Solver.MSIP -> "SIP"
-  #endif
+  | (Bigraph.Solver.KSAT [@if defined BIG_ALL_SOLVERS]) -> "Kissat"
+  | (Bigraph.Solver.MAPLE [@if defined BIG_ALL_SOLVERS]) ->
+      "MapleLCMDiscChronoBT-DL-v3"
+  | (Bigraph.Solver.CADICAL [@if defined BIG_ALL_SOLVERS]) -> "CaDiCaL"
+  | (Bigraph.Solver.MSIP [@if defined BIG_ALL_SOLVERS]) -> "SIP"
 
 let string_of_file = function None -> "-" (* Not set *) | Some f -> f
 
@@ -133,16 +136,29 @@ let parse_formats s =
 let parse_solver_type = function
   | "MCARD" -> Bigraph.Solver.MCARD
   | "MSAT" -> Bigraph.Solver.MSAT
-  #ifdef BIG_ALLSOLVERS
-  | "KSAT" -> Bigraph.Solver.KSAT
-  | "MAPLE" -> Bigraph.Solver.MAPLE
-  | "CADICAL" -> Bigraph.Solver.CADICAL
-  | "MSIP" -> Bigraph.Solver.MSIP
-  #endif
-  | x -> (fprintf err_formatter "@[<v>%s: %s@]%!"
-            (warn_opt defaults.colors) ("\"" ^ x ^"\" is not a recognised solver. Using MiniCARD instead.");
-         Bigraph.Solver.MCARD)
-(* Defaults to MiniCARD *)
+  | ("KSAT" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.KSAT
+  | ("MAPLE" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.MAPLE
+  | ("CADICAL" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.CADICAL
+  | ("MSIP" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.MSIP
+  | x ->
+      fprintf err_formatter "@[<v>%s: %s@]%!"
+        (warn_opt defaults.colors)
+        ("\"" ^ x ^ "\" is not a recognised solver. Using MiniCARD instead.");
+      Bigraph.Solver.MCARD
+
+[%%if defined BIG_ALL_SOLVERS]
+
+let supported_solvers_str =
+  "Supported solvers are `MSAT' (MiniSAT), `KSAT' (Kissat), `MAPLE' \
+   (MapleLCMDiscChronoBT-DL-v3), `CADICAL' (CaDiCaL), `MSIP' (Glasgow subgraph solver) \
+   and `MCARD' (MiniCARD)."
+
+[%%else]
+
+let supported_solvers_str =
+  "Supported solvers are `MSAT' (MiniSAT) and `MCARD' (MiniCARD)."
+
+[%%endif]
 
 let eval_config fmt () =
   let config_str fmt () =
@@ -327,14 +343,15 @@ let empty_to_none = function
   | Some _ as s -> s
   | None -> None
 
-let copts consts debug ext graph lbls prism quiet states srew trew verbose
-    nocols rtime solver =
+let copts consts debug ext graph lbls prism decls quiet states srew trew
+    verbose nocols rtime solver =
   defaults.consts <- consts;
   defaults.debug <- debug;
   defaults.out_format <- ext;
   defaults.export_graph <- graph;
   defaults.export_lab <- lbls;
   defaults.export_prism <- prism;
+  defaults.export_decls <- decls;
   defaults.quiet <- quiet;
   (* States have extra handling to ensure that the directory is inferred
    * from export-ts if required *)
@@ -389,6 +406,10 @@ let copts_t =
     in
     Arg.(value & opt_str & info [ "p"; "export-prism" ] ~docv:"FILE" ~doc)
   in
+  let decls =
+    let doc = "Export each declaration to a file in $(docv)." in
+    Arg.(value & opt_str & info [ "d"; "export-decls" ] ~docv:"DIR" ~doc)
+  in
   let srew =
     let doc = "Export state rewards in PRISM srew format to $(docv)." in
     Arg.(
@@ -427,21 +448,13 @@ let copts_t =
   in
   let solver =
     let doc =
-      #ifdef BIG_ALLSOLVERS
-      "Select solver for matching engine.\n\
-      \               Supported solvers are `MSAT' (MiniSAT), `KSAT' \
-       (Kissat), `MAPLE' (MapleLCMDiscChronoBT-DL-v3), `CADICAL' (CaDiCaL), \
-       and `MCARD' (MiniCARD)."
-      #else
-      "Select solver for matching engine.\n\
-        \ Supported solvers are `MSAT' (MiniSAT) and `MCARD' (MiniCARD)."
-      #endif
+      "Select solver for matching engine.\n" ^ supported_solvers_str
     in
     let env = Arg.env_var "BIGSOLVER" ~doc in
     Arg.(value & opt string "MCARD" & info [ "solver" ] ~doc ~env)
   in
   Term.(
-    const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ quiet
+    const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ decls $ quiet
     $ states $ srew $ trew $ verbose $ nocols $ rtime $ solver)
 
 (* Sim options *)

@@ -70,12 +70,12 @@ rule token =  parse
   | "float"                 { FLOAT }
   | "string"                { STRING }
   | "fun"                   { FUN }
-  | "action"                { ACTION }
+  | "actions"               { ACTIONS }
   | "begin"                 { BEGIN }
   | "brs"		    { BRS }
   | "sbrs"		    { SBRS }
   | "pbrs"                  { PBRS }
-  | "nbrs"                  { NBRS }
+  | "abrs"                  { ABRS }
   | "end"		    { END }
   | "rules"		    { RULES }
   | "preds"                 { PREDS }

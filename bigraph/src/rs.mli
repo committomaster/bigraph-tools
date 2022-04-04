@@ -7,7 +7,7 @@ type rs_type =
   | BRS  (** Bigraphical Reactive Systems *)
   | PBRS  (** Probabilistic Bigraphical Reactive Systems *)
   | SBRS  (** Stochasrtic Bigraphical Reactive Systems *)
-  | NBRS  (** Nondeterministic Bigraphical Reactive Systems *)
+  | ABRS  (** Action (Nondeterministic) Bigraphical Reactive Systems *)
 
 val string_of_rs_type : rs_type -> string
 (** String representation of a reactive system kind. *)
@@ -26,8 +26,8 @@ val stats_descr : stats -> (string * string * bool) list
     [true] if the corresponsing property changes across executions, {e e.g.}
     build time. *)
 
-(** Input signature of the functor {!Rs.Make} representing a directed
-    graph data structure. *)
+(** Input signature of the functor {!Rs.Make} representing a directed graph
+    data structure. *)
 module type G = sig
   type t
 
@@ -135,8 +135,8 @@ module type RS = sig
     label ->
     Fun.t option ->
     react option
-  (** Same as {!parse_react_unsafe} but returns [None] if it is
-      impossible to parse a valid reaction. *)
+  (** Same as {!parse_react_unsafe} but returns [None] if it is impossible to
+      parse a valid reaction. *)
 
   val parse_react_err :
     name:string ->
@@ -146,8 +146,8 @@ module type RS = sig
     label ->
     Fun.t option ->
     (react, string) result
-  (** Same as {!parse_react} but returns [Error string] if it is
-      impossible to parse a valid reaction (with an error message), else
+  (** Same as {!parse_react} but returns [Error string] if it is impossible
+      to parse a valid reaction (with an error message), else
       [Ok
       react]. *)
 

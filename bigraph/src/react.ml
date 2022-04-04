@@ -241,26 +241,27 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
       | [] -> (b, 0)
       | rules ->
           let _apply_one occs s r =
-            Base.iter_till_some (fun occ ->
+            Base.iter_till_some
+              (fun occ ->
                 match (occ : Solver.occ) with
-                  { nodes = i_n; edges = i_e; hyper_edges = i_h } ->
-                  if filter_conds s (lhs r) (conds r) occ then
-                    Some
-                      (Big.rewrite (i_n, i_e, i_h) ~s ~r0:(lhs r)
-                         ~r1:(rhs r) (map r))
-                  else None) occs
+                | { nodes = i_n; edges = i_e; hyper_edges = i_h } ->
+                    if filter_conds s (lhs r) (conds r) occ then
+                      Some
+                        (Big.rewrite (i_n, i_e, i_h) ~s ~r0:(lhs r)
+                           ~r1:(rhs r) (map r))
+                    else None)
+              occs
           in
           let rec _step s s_trans = function
             | [] -> None
             | r :: rs -> (
-                let
-                  occs = S.Memo.occurrences ~target:s ~pattern:(lhs r)
-                    s_trans (S.auto (lhs r))
+                let occs =
+                  S.Memo.occurrences ~target:s ~pattern:(lhs r) s_trans
+                    (S.auto (lhs r))
                 in
                 match _apply_one occs s r with
-                  | Some x -> Some x
-                  | None -> _step s s_trans rs
-              )
+                | Some x -> Some x
+                | None -> _step s s_trans rs)
           in
           let rec _fix s s_trans rules i =
             match _step s s_trans rules with

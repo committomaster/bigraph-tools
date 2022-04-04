@@ -1,11 +1,11 @@
-image: nixos/nix
+image: nixos/nix:2.3.12
 
 definitions:
   steps:
     - step: &build-test
         name: Build and test
         script:
-          - nix-shell --command 'BIG_ALLSOLVERS=1 dune runtest  -j 4 --profile=allsolvers'
+          - nix-shell --command 'BIG_ALL_SOLVERS=1 dune runtest  -j 4 --profile=allsolvers'
 
 pipelines:
   default:

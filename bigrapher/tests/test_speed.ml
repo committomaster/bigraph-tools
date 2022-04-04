@@ -1,3 +1,5 @@
+[%%import "solver_config.h"]
+
 open Printf
 
 (* bin is assumed to print out a float *)
@@ -27,23 +29,27 @@ let benchmark =
     ([ "-M 500" ], "../examples/savannah-general.big");
   ]
 
+[%%if defined BIG_ALL_SOLVERS]
+
+let solver_list = [ "MSAT"; "MCARD"; "KSAT"; "MAPLE"; "CADICAL"; "SIP" ]
+
+[%%else]
+
+let solver_list = [ "MSAT"; "MCARD" ]
+
+[%%endif]
+
 let () =
   assert (Array.length Sys.argv = 2);
   let n = 10
   and bin = Sys.argv.(1) ^ " full --running-time "
   and f x = input_line x |> float_of_string in
-  List.iter (fun s ->
+  List.iter
+    (fun s ->
       printf "test_speed (%d runs) -- %s\n" n s;
       List.iter
         (fun (args, model) ->
-           printf "%s: %-3gs\n" model (avg n ~bin ~args:(("--solver=" ^ s)::args @ [ model ]) ~f))
+          printf "%s: %-3gs\n" model
+            (avg n ~bin ~args:((("--solver=" ^ s) :: args) @ [ model ]) ~f))
         benchmark)
-    [ "MSAT"
-    ; "MCARD"
-    #ifdef BIG_ALLSOLVERS
-    ; "MSIP"
-    ; "KSAT"
-    ; "MAPLE"
-    ; "CADICAL"
-    #endif
-    ]
+    solver_list

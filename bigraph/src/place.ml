@@ -457,7 +457,8 @@ let deg_sites p =
   Base.fold_n [] p.s (fun s acc ->
       IntSet.cardinal (Sparse.prn p.ns s) :: acc)
 
-(* Compute the degree sequence (indeg, outdeg) of the nodes in a place graph *)
+(* Compute the degree sequence (indeg, outdeg) of the nodes in a place
+   graph *)
 let deg_seq p =
   Base.fold_n [] p.n (fun n acc ->
       ( IntSet.cardinal (Sparse.prn p.nn n)
@@ -467,7 +468,8 @@ let deg_seq p =
       :: acc)
   |> List.fast_sort Base.ints_compare
 
-(* Number of connected components -- make DAG undirected (symmetric) first! *)
+(* Number of connected components -- make DAG undirected (symmetric)
+   first! *)
 
 (* Compute the reachable set via Depth First Search. *)
 exception NOT_PRIME

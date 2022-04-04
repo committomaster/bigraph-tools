@@ -257,7 +257,6 @@ let iter_till_some f ls =
   let rec aux_ acc xs =
     match acc with
     | Some _ as r -> r
-    | None -> match xs with
-      | [] -> None
-      | (y :: ys) -> aux_ (f y) ys
-  in aux_ None ls
+    | None -> ( match xs with [] -> None | y :: ys -> aux_ (f y) ys)
+  in
+  aux_ None ls

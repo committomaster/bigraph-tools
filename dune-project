@@ -5,9 +5,8 @@
 (maintainers "michele.sevegnani@glasgow.ac.uk")
 (homepage "https://uog-bigraph.bitbucket.io/")
 (documentation "https://uog-bigraph.bitbucket.io/docs/index.html")
-(generate_opam_files true)
 
-(using menhir 1.0)
+(using menhir 2.0)
 (cram enable)
 
 (package
@@ -79,7 +78,6 @@
   (depends
     (dune (and :build (>= 2.0.0)))
     (ocaml (>= 4.07))
-    (cppo :build)
     (minisat (>= 0.5.3))
     (minicard (>= 0.1.0))
     (odoc :with-doc))
@@ -101,7 +99,6 @@ the big_match command line tool.")
   (tags ("bigraphs" "json" "codec" "org:dcs"))
   (depends
     (dune (and :build (>= 2.0.0)))
-    (cppo :build)
     (jsonm (>= 1.0.1))
     (bigraph (>= 1.3.1))
     (odoc :with-doc)))
@@ -118,10 +115,9 @@ exported to probabilistic model checker PRISM.")
   (depends
     (dune (and :build (>= 2.0.0)))
     (menhir :build)
-    (cppo :build)
     (bigraph (>= 1.3.3))
     (big_json (>= 0.2.1))
-    (cmdliner (>= 1.0.4))
+    (cmdliner (= 1.0.4))
     (odoc :with-doc)))
 
 (package
