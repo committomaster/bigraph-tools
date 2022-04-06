@@ -9,6 +9,9 @@ external gbs_match_all : string -> string ->
   ((int * int) list * (int * int) list * (int * int) list) list
   = "ocaml_gbs_match_all"
 
+external gbs_count_sols : string -> string -> int
+  = "ocaml_gbs_count_sols"
+
 (* Debugging *)
 let sols_to_str sols =
   let sol_str (nodes, edgs, hyp) =
@@ -22,3 +25,4 @@ let sols_to_str sols =
 let match_one = gbs_match_one
 let match_all = gbs_match_all
 let equal = gbs_equal
+let count_sols = gbs_count_sols

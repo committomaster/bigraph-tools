@@ -2027,15 +2027,31 @@ module MSIP_Impl : M = struct
                         |> List.map (fun o -> (o.nodes, o.edges))
                         |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
-    let occurrences ~target:t ~pattern:p _trans autos =
+    let occurrences ~target:t ~pattern:p _trans _autos =
+      let get_all () =
+            Gbs.match_all (Big.to_string p) (Big.to_string t)
+            |> solver_sols_to_occs
+            |> O.of_list
+            |> O.filter_iso_occs (auto p (Sparse.make 0 0)) O.empty
+            |> O.elements
+      in
+      (* Fast path if all solutions are symmetries. Counting solutions is
+          exponentially faster than enumeration so this can be exponetially
+          faster *)
+      let fast_path syms =
+        let count = Gbs.count_sols (Big.to_string p) (Big.to_string t) in
+        if count = syms then (
+          Gbs.match_one (Big.to_string p) (Big.to_string t)
+                             |> solver_sols_to_occs)
+        else get_all ()
+      in
       Big.(
         if Nodes.size p.n = 0 then raise NODE_FREE
         else if quick_unsat t p then []
-        else Gbs.match_all (Big.to_string p) (Big.to_string t)
-             |> solver_sols_to_occs
-             |> O.of_list
-             |> O.filter_iso_occs autos O.empty
-             |> O.elements)
+        else
+          (* Count autos don't compute them, same exp argument as before *)
+          let syms = Gbs.count_sols (Big.to_string p) (Big.to_string p) in
+          if syms > 50 then fast_path syms else get_all ())
 
     let occurrences_raw ~target:t ~pattern:p _trans =
       Big.(
@@ -2055,7 +2071,8 @@ module MSIP_Impl : M = struct
   let auto b = Memo.auto b (Sparse.make 0 0)
 
   let occurrences ~(target:Big.t) ~pattern =
-    Memo.occurrences ~target ~pattern (Sparse.make 0 0) (auto pattern)
+    (* Memo.occurrences ~target ~pattern (Sparse.make 0 0) (auto pattern) *)
+    Memo.occurrences ~target ~pattern (Sparse.make 0 0) []
 
   let occurrences_raw ~(target:Big.t) ~pattern =
     Memo.occurrences_raw ~target ~pattern (Sparse.make 0 0)

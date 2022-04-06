@@ -18,6 +18,7 @@ extern "C" {
 CAMLprim value ocaml_gbs_equal(value pat, value tar);
 CAMLprim value ocaml_gbs_match_all(value pat, value tar);
 CAMLprim value ocaml_gbs_match_one(value pat, value tar);
+CAMLprim value ocaml_gbs_count_sols(value pat, value tar);
 }
 
 // For working with values/lists
@@ -115,6 +116,16 @@ CAMLprim value ocaml_gbs_match_all(value pat, value tar) {
     res = append(occs, res);
     sol = gbs_nextsol();
   }
+
+  CAMLreturn(res);
+}
+
+CAMLprim value ocaml_gbs_count_sols(value pat, value tar) {
+  CAMLparam2(pat, tar);
+  CAMLlocal1(res);
+
+  int sols = gbs_count_sols(String_val(pat), String_val(tar));
+  res = Val_int(sols);
 
   CAMLreturn(res);
 }
