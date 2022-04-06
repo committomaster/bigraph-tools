@@ -1991,7 +1991,8 @@ module MSIP_Impl : M = struct
       edges = Iso.of_list edges;
       hyper_edges = Fun.of_list hyp}
 
-  let solver_sols_to_occs sols = List.map solver_sol_to_occ sols
+
+  let solver_sols_to_occs sols = List.rev_map solver_sol_to_occ sols
 
   (** Memoised interface  *)
   module Memo = struct
@@ -2022,9 +2023,10 @@ module MSIP_Impl : M = struct
       in
       if List.length sols >= 1 then Some (List.hd sols) else None
 
-    let auto b _trans = Gbs.match_all (Big.to_string b) (Big.to_string b)
+    let auto b _trans =
+      Gbs.match_all (Big.to_string b) (Big.to_string b)
                         |> solver_sols_to_occs
-                        |> List.map (fun o -> (o.nodes, o.edges))
+                        |> List.rev_map (fun o -> (o.nodes, o.edges))
                         |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
     let occurrences ~target:t ~pattern:p _trans _autos =

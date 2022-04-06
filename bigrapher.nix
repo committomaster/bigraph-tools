@@ -14,6 +14,7 @@ let self = rec {
                                         jsonm
                                         cmdliner
                                         mtime
+                                        boost
                                       ];
     nativeBuildInputs = with ocamlPackages; [ dune_2
                                               ocaml
