@@ -175,10 +175,10 @@ module type M = sig
     val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
 
     val occurrences :
+      ?rname:string ->
       target:Big.t ->
       pattern:Big.t ->
       Sparse.t ->
-      (Iso.t * Iso.t) list ->
       occ list
 
     val occurrences_raw :

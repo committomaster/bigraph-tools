@@ -1,5 +1,7 @@
 [%%import "solver_config.h"]
 
+open Base
+
 (* Solver type *)
 type solver_t =
   | MSAT
@@ -100,6 +102,10 @@ module O = struct
       |> remove min_occ
       |> filter_iso_occs p_autos (add min_occ res)
 end
+
+(* For memoisation of autos if required by the solver.
+   SIP solver doesn't memoise autos since it can count exponentially fast *)
+let pauto_store = H_string.create 200
 
 (* Solver equality *)
 module type SE = sig
@@ -941,10 +947,10 @@ module type M = sig
     val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
 
     val occurrences :
+      ?rname:string ->
       target:Big.t ->
       pattern:Big.t ->
       Sparse.t ->
-      (Iso.t * Iso.t) list ->
       occ list
 
     val occurrences_raw :
@@ -1878,10 +1884,10 @@ module Make_SAT (S : S) : M = struct
     val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
 
     val occurrences :
+      ?rname:string ->
       target:Big.t ->
       pattern:Big.t ->
       Sparse.t ->
-      (Iso.t * Iso.t) list ->
       occ list
 
     val occurrences_raw :
@@ -1924,10 +1930,26 @@ module Make_SAT (S : S) : M = struct
           try solver_setup t p |> filter_solve_all t p t_trans
           with NO_MATCH -> O.empty)
 
-    let occurrences ~target:t ~pattern:p t_trans p_autos =
-      occurrences_raw_aux ~target:t ~pattern:p t_trans
-      |> O.filter_iso_occs p_autos O.empty
-      |> O.elements
+    let occurrences ?(rname="") ~target:t ~pattern:p t_trans =
+      if rname != "" then (
+      match H_string.find pauto_store rname with
+      | Some pautos ->
+          occurrences_raw_aux ~target:t ~pattern:p t_trans
+          |> O.filter_iso_occs pautos O.empty
+          |> O.elements
+      | None ->
+        let pautos = auto p (Place.trans p.p) in
+        H_string.add pauto_store rname pautos;
+        occurrences_raw_aux ~target:t ~pattern:p t_trans
+        |> O.filter_iso_occs pautos O.empty
+        |> O.elements
+    ) else (
+        let pautos = auto p (Place.trans p.p) in
+        H_string.add pauto_store rname pautos;
+        occurrences_raw_aux ~target:t ~pattern:p t_trans
+        |> O.filter_iso_occs pautos O.empty
+        |> O.elements
+    )
 
     let occurrences_raw ~target ~pattern t_trans =
       occurrences_raw_aux ~target ~pattern t_trans |> O.elements
@@ -1946,8 +1968,7 @@ module Make_SAT (S : S) : M = struct
       if Nodes.size pattern.n = 0 then raise NODE_FREE
       else if quick_unsat target pattern then []
       else
-        Memo.occurrences ~target ~pattern (Place.trans target.p)
-          (auto pattern))
+        Memo.occurrences ~target ~pattern (Place.trans target.p))
 
   let occurrences_raw ~target ~pattern =
     Memo.occurrences_raw ~target ~pattern (Place.trans target.p)
@@ -2024,12 +2045,14 @@ module MSIP_Impl : M = struct
       if List.length sols >= 1 then Some (List.hd sols) else None
 
     let auto b _trans =
+      (* Format.printf "Autos called"; *)
+      (* Format.print_newline (); *)
       Gbs.match_all (Big.to_string b) (Big.to_string b)
                         |> solver_sols_to_occs
                         |> List.rev_map (fun o -> (o.nodes, o.edges))
                         |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
-    let occurrences ~target:t ~pattern:p _trans _autos =
+    let occurrences ?(rname="") ~target:t ~pattern:p _trans =
       let get_all () =
             Gbs.match_all (Big.to_string p) (Big.to_string t)
             |> solver_sols_to_occs
@@ -2074,7 +2097,7 @@ module MSIP_Impl : M = struct
 
   let occurrences ~(target:Big.t) ~pattern =
     (* Memo.occurrences ~target ~pattern (Sparse.make 0 0) (auto pattern) *)
-    Memo.occurrences ~target ~pattern (Sparse.make 0 0) []
+    Memo.occurrences ~target ~pattern (Sparse.make 0 0)
 
   let occurrences_raw ~(target:Big.t) ~pattern =
     Memo.occurrences_raw ~target ~pattern (Sparse.make 0 0)

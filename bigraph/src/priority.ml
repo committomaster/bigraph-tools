@@ -93,7 +93,8 @@ struct
           S.Memo.occurs ~target:b ~pattern:(R.lhs r) b_trans)
 
     let init (priorities : p_class list) =
-      let r_map = List.map (fun r -> (r, S.auto (R.lhs r))) in
+      (* let r_map = List.map (fun r -> (r, S.auto (R.lhs r))) in *)
+      let r_map = List.map (fun r -> (r, [])) in
       List.map
         (function P_class rr -> C (r_map rr) | P_rclass rr -> R (r_map rr))
         priorities

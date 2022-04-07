@@ -218,8 +218,8 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
      precomputed *)
   let step_aux s s_trans rules =
     List.fold_left
-      (fun acc (r, autos) ->
-        S.Memo.occurrences ~target:s ~pattern:(lhs r) s_trans autos
+      (fun acc (r, _) ->
+        S.Memo.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) s_trans
         |> List.filter (filter_conds s (lhs r) (conds r))
         |> List.rev_map (fun o ->
                ( Big.rewrite
@@ -256,8 +256,7 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
             | [] -> None
             | r :: rs -> (
                 let occs =
-                  S.Memo.occurrences ~target:s ~pattern:(lhs r) s_trans
-                    (S.auto (lhs r))
+                  S.Memo.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) s_trans
                 in
                 match _apply_one occs s r with
                 | Some x -> Some x
@@ -302,10 +301,10 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
   let fix b = Memo.fix b (Place.trans b.p)
 
   let step b rules =
-    List.rev_map (fun r -> (r, S.auto (R.lhs r))) rules
-    |> Memo.step b (Place.trans b.p)
+    (* List.rev_map (fun r -> (r, S.auto (R.lhs r))) rules *)
+    Memo.step b (Place.trans b.p) []
 
   let random_step b rules =
-    List.rev_map (fun r -> (r, S.auto (R.lhs r))) rules
-    |> Memo.random_step b (Place.trans b.p)
+    (* List.rev_map (fun r -> (r, S.auto (R.lhs r))) rules *)
+    Memo.random_step b (Place.trans b.p) []
 end
