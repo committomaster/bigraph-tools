@@ -38,13 +38,7 @@ module type P = sig
     Big.t -> p_class list -> (Big.t * r_label * r_t list) option * int
 
   module Memo : sig
-    type t =
-      | C of (r_t * (Iso.t * Iso.t) list) list
-      | R of (r_t * (Iso.t * Iso.t) list) list
-
-    val init : p_class list -> t list
-
-    val rewrite : Big.t -> Sparse.t -> t list -> Big.t * int
+    val rewrite : Big.t -> Sparse.t -> p_class list -> Big.t * int
 
     val scan :
       Big.t * int ->
@@ -54,7 +48,7 @@ module type P = sig
         (int * (Big.t * r_label * r_t list)) list
         * (int * r_label * r_t list) list
         * int) ->
-      t list ->
+      p_class list ->
       ((int * (Big.t * r_label * r_t list)) list
       * (int * r_label * r_t list) list
       * int)
@@ -63,7 +57,7 @@ module type P = sig
     val scan_sim :
       Big.t ->
       Sparse.t ->
-      t list ->
+      p_class list ->
       (Big.t * r_label * r_t list) option * int
   end
 end
@@ -84,28 +78,18 @@ struct
     List.exists (function P_class _ -> true | P_rclass _ -> false)
 
   module Memo = struct
-    type t =
-      | C of (R.t * (Iso.t * Iso.t) list) list
-      | R of (R.t * (Iso.t * Iso.t) list) list
-
     let is_enabled b b_trans =
-      List.exists (fun (r, _) ->
+      List.exists (fun r ->
           S.Memo.occurs ~target:b ~pattern:(R.lhs r) b_trans)
-
-    let init (priorities : p_class list) =
-      let r_map = List.map (fun r -> (r, S.auto (R.lhs r))) in
-      List.map
-        (function P_class rr -> C (r_map rr) | P_rclass rr -> R (r_map rr))
-        priorities
 
     let rewrite b b_trans const_pri =
       let rec _rewrite b b_trans m = function
         | [] -> (b, m)
-        | C rr :: classes ->
+        | P_class rr :: classes ->
             if is_enabled b b_trans rr then (b, m)
             else _rewrite b b_trans m classes
-        | R rr :: classes ->
-            let b', i = List.rev_map fst rr |> R.Memo.fix b b_trans in
+        | P_rclass rr :: classes ->
+            let b', i = R.Memo.fix b b_trans rr in
             if i = 0 then _rewrite b' (Place.trans b'.p) m classes
             else _rewrite b' (Place.trans b'.p) (m + i) const_pri
       in
@@ -115,7 +99,7 @@ struct
     let scan (b, i) b_trans ~part_f priorities =
       let rec _scan (b, i) ~matches ~part_f ~const_pri = function
         | [] -> (([], [], i), matches)
-        | C rr :: cs ->
+        | P_class rr :: cs ->
             let ss, l = R.Memo.step b b_trans rr in
             if l = 0 then _scan (b, i) ~matches ~part_f ~const_pri cs
             else
@@ -130,7 +114,7 @@ struct
                 |> fun (ss, l) -> (R.filter_iso ss, l)
               in
               (part_f ss', matches + l')
-        | R _ :: cs ->
+        | P_rclass _ :: cs ->
             (* Skip *)
             _scan (b, i) ~matches ~part_f ~const_pri cs
       in
@@ -139,7 +123,7 @@ struct
     let scan_sim b b_trans priorities =
       let rec _scan_sim b m ~const_pri = function
         | [] -> (None, m)
-        | C rr :: cs -> (
+        | P_class rr :: cs -> (
             match R.Memo.random_step b b_trans rr with
             | None, m' ->
                 (* Skip *)
@@ -147,7 +131,7 @@ struct
             | Some (a, b, c), m' ->
                 let b', m'' = rewrite a (Place.trans a.p) const_pri in
                 (Some (b', b, c), m + m' + m''))
-        | R _ :: cs ->
+        | P_rclass _ :: cs ->
             (* Skip *)
             _scan_sim b m ~const_pri cs
       in
@@ -157,14 +141,14 @@ struct
   (* Stop when there are no more classes or when a non reducible class is
      enabled *)
   let rewrite b priorities =
-    Memo.(init priorities |> rewrite b (Place.trans b.p))
+    Memo.rewrite b (Place.trans b.p) priorities
 
   (* Iterate over priority classes *)
   let scan (b, i) ~part_f priorities =
-    Memo.(init priorities |> scan (b, i) (Place.trans b.p) ~part_f)
+    Memo.scan (b, i) (Place.trans b.p) ~part_f priorities
 
   let scan_sim b priorities =
-    Memo.(init priorities |> scan_sim b (Place.trans b.p))
+    Memo.scan_sim b (Place.trans b.p) priorities
 
   let cardinal =
     List.fold_left

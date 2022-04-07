@@ -203,8 +203,7 @@ struct
 
   (******** GET FUNCTIONS *********)
 
-  let fetch id p (aux : typed_store_val -> 'a) (scope : scope) (env : store)
-      =
+  let fetch id p (aux : typed_store_val -> 'a) (scope : scope) (env : store) =
     try aux (ScopeMap.find id scope)
     with Not_found -> (
       match Base.H_string.find env id with
@@ -865,8 +864,10 @@ struct
            try
              let env_t' = app_exn env_t (dom_of_lambda t) args_t in
              let scope' = extend_scope scope forms exps args_t p in
+             let full_name = Printf.sprintf "%s(%s)"
+               id (List.map string_of_store_val exps |> String.concat ",") in
              let r, env_t'' =
-               eval_react id action reward l r eta conds label scope' env
+               eval_react full_name action reward l r eta conds label scope' env
                  env_t' p
              in
              (r :: acc, env_t'')

@@ -34,6 +34,20 @@ let pp_occ out { nodes; edges; hyper_edges } =
   fprintf out "@[{@[<v>%a,@;%a,@;%a@]}@]" Iso.pp nodes Iso.pp edges Fun.pp
     hyper_edges
 
+(* Automorphism Cache for Memoisation *)
+let autos_cache = Base.H_string.create 200
+
+let lookup_autos rname compute_autos =
+  let get_autos () =
+    let autos = compute_autos () in
+    Base.H_string.add autos_cache rname autos;
+    autos
+  in
+  if String.equal rname "" then get_autos () else
+    match Base.H_string.find autos_cache rname with
+    | Some xs -> xs
+    | None -> get_autos ()
+
 (* External solver interface *)
 module type E = sig
   type t
@@ -898,10 +912,10 @@ module type M = sig
     val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
 
     val occurrences :
+      ?rname:string ->
       target:Big.t ->
       pattern:Big.t ->
       Sparse.t ->
-      (Iso.t * Iso.t) list ->
       occ list
 
     val occurrences_raw :
@@ -1867,10 +1881,10 @@ module Make_SAT (S : S) : M = struct
     val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
 
     val occurrences :
+      ?rname:string ->
       target:Big.t ->
       pattern:Big.t ->
       Sparse.t ->
-      (Iso.t * Iso.t) list ->
       occ list
 
     val occurrences_raw :
@@ -1913,7 +1927,7 @@ module Make_SAT (S : S) : M = struct
           try solver_setup t p |> filter_solve_all t p t_trans
           with NO_MATCH -> O.empty)
 
-    let occurrences ~target:t ~pattern:p t_trans p_autos =
+    let occurrences ?(rname="") ~target:t ~pattern:p t_trans =
       let rec filter_iso_occs p_autos (res : O.t) (occs : O.t) =
         match O.min_elt occs with
         | None -> res
@@ -1948,6 +1962,7 @@ module Make_SAT (S : S) : M = struct
             |> O.remove min_occ
             |> filter_iso_occs p_autos (O.add min_occ res)
       in
+      let p_autos = lookup_autos rname (fun () -> auto p (Place.trans p.p)) in
       occurrences_raw_aux ~target:t ~pattern:p t_trans
       |> filter_iso_occs p_autos O.empty
       |> O.elements
@@ -1969,8 +1984,7 @@ module Make_SAT (S : S) : M = struct
       if Nodes.size pattern.n = 0 then raise NODE_FREE
       else if quick_unsat target pattern then []
       else
-        Memo.occurrences ~target ~pattern (Place.trans target.p)
-          (auto pattern))
+        Memo.occurrences ~target ~pattern (Place.trans target.p))
 
   let occurrences_raw ~target ~pattern =
     Memo.occurrences_raw ~target ~pattern (Place.trans target.p)
