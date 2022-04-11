@@ -6,13 +6,14 @@ type t = {
   r_major : IntSet.t M_int.t;
   (* Row-major order: i -> j,...,j' *)
   c_major : IntSet.t M_int.t; (* Column-major order: j -> i,...,i' *)
+  mutable trans : t Option.t (* Memoised trans closure *)
 }
 
 (* Create an empty matrix *)
 let make r c =
   assert (r >= 0);
   assert (c >= 0);
-  { r; c; r_major = M_int.empty; c_major = M_int.empty }
+  { r; c; r_major = M_int.empty; c_major = M_int.empty; trans = None }
 
 let equal a b =
   a.r = b.r && a.c = b.c && M_int.equal IntSet.equal a.r_major b.r_major
@@ -68,7 +69,7 @@ let add i j m =
   assert (j >= 0);
   assert (i < m.r);
   assert (j < m.c);
-  { m with r_major = add_m i j m.r_major; c_major = add_m j i m.c_major }
+  { m with r_major = add_m i j m.r_major; c_major = add_m j i m.c_major; trans = None }
 
 let flip_major m =
   M_int.fold
@@ -104,6 +105,7 @@ let tens a b =
     c = a.c + b.c;
     r_major = M_int.merge merge_f a.r_major (off a.r a.c b.r_major);
     c_major = M_int.merge merge_f a.c_major (off a.c a.r b.c_major);
+    trans = None
   }
 
 let append (a : t) (b : t) =
@@ -113,6 +115,7 @@ let append (a : t) (b : t) =
     c = a.c + b.c;
     r_major = M_int.merge merge_f a.r_major (off 0 a.c b.r_major);
     c_major = M_int.merge merge_f a.c_major (off a.c 0 b.c_major);
+    trans = None
   }
 
 let stack a b =
@@ -122,6 +125,7 @@ let stack a b =
     c = a.c;
     r_major = M_int.merge merge_f a.r_major (off a.r 0 b.r_major);
     c_major = M_int.merge merge_f a.c_major (off 0 a.r b.c_major);
+    trans = None
   }
 
 let apply_rows iso m =
@@ -139,7 +143,7 @@ let apply_rows iso m =
       m.r_major
       (M_int.empty, M_int.empty)
   in
-  { m with r_major; c_major }
+  { m with r_major; c_major; trans = None }
 
 let apply_cols iso m =
   assert (Iso.cardinal iso = m.c);
@@ -156,7 +160,7 @@ let apply_cols iso m =
       m.c_major
       (M_int.empty, M_int.empty)
   in
-  { m with r_major; c_major }
+  { m with r_major; c_major; trans = None }
 
 let apply iso m =
   assert (Iso.cardinal iso = m.r);
@@ -207,7 +211,10 @@ let trans m0 =
     let m' = mul m0 m in
     if equal m m' then acc else fix m' (sum m' acc)
   in
-  fix m0 m0
+  match m0.trans with
+  | Some t -> t
+  | None -> let t = fix m0 m0 in
+      m0.trans <- Some t; t
 
 let dom m =
   M_int.fold (fun i _ acc -> IntSet.add i acc) m.r_major IntSet.empty
@@ -276,8 +283,8 @@ let split_rows r m =
   assert (r <= m.r);
   let top, b = aux_split r m.r_major in
   let bottom = off (-r) 0 b in
-  ( { r; c = m.c; r_major = top; c_major = flip_major top },
-    { r = m.r - r; c = m.c; r_major = bottom; c_major = flip_major bottom }
+  ( { r; c = m.c; r_major = top; c_major = flip_major top; trans = None },
+    { r = m.r - r; c = m.c; r_major = bottom; c_major = flip_major bottom; trans = None }
   )
 
 (* Dual of append *)
@@ -286,8 +293,8 @@ let split_columns c m =
   assert (c <= m.c);
   let left, right' = aux_split c m.c_major in
   let right = off (-c) 0 right' in
-  ( { r = m.r; c; r_major = flip_major left; c_major = left },
-    { r = m.r; c = m.c - c; r_major = flip_major right; c_major = right } )
+  ( { r = m.r; c; r_major = flip_major left; c_major = left; trans = None },
+    { r = m.r; c = m.c - c; r_major = flip_major right; c_major = right; trans = None } )
 
 let split r c m =
   let t, b = split_rows r m in
@@ -318,7 +325,7 @@ let parse_string r n s rows =
       (fun (i, acc) r -> (i + 1, M_int.add i (to_int r) acc))
       (0, M_int.empty) rows
   in
-  { r = r + n; c = n + s; r_major; c_major = flip_major r_major }
+  { r = r + n; c = n + s; r_major; c_major = flip_major r_major; trans = None }
   |> split r n
 
 (* Compute a set of rows such that the union of their children set is equal
