@@ -1890,31 +1890,31 @@ module Make_SAT (S : S) : M = struct
     val occurrences_raw :
       target:Big.t -> pattern:Big.t -> Sparse.t -> occ list
   end = struct
-    let auto b b_trans =
+    let auto b _ =
       (try
-         solver_setup b b |> filter_solve_all b b b_trans |> fun occs ->
+         solver_setup b b |> filter_solve_all b b (Place.trans b.p) |> fun occs ->
          O.fold (fun o acc -> (o.nodes, o.edges) :: acc) occs []
        with NO_MATCH -> [])
       |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
-    let occurs ~target:t ~pattern:p t_trans =
+    let occurs ~target:t ~pattern:p _ =
       Big.(
         try
           if Nodes.size p.n = 0 then true
           else if quick_unsat t p then false
           else (
-            ignore (solver_setup t p |> filter_solve t p t_trans);
+            ignore (solver_setup t p |> filter_solve t p (Place.trans t.p));
             true)
         with NO_MATCH -> false)
 
-    let occurrence ~target:t ~pattern:p t_trans =
+    let occurrence ~target:t ~pattern:p _ =
       Big.(
         if Nodes.size p.n = 0 then raise NODE_FREE
         else if quick_unsat t p then None
         else
           try
             Some
-              ( solver_setup t p |> filter_solve t p t_trans
+              ( solver_setup t p |> filter_solve t p (Place.trans t.p)
               |> fun (s, vars) -> occ_of_vars s vars )
           with NO_MATCH -> None)
 
@@ -1967,8 +1967,8 @@ module Make_SAT (S : S) : M = struct
       |> filter_iso_occs p_autos O.empty
       |> O.elements
 
-    let occurrences_raw ~target ~pattern t_trans =
-      occurrences_raw_aux ~target ~pattern t_trans |> O.elements
+    let occurrences_raw ~target ~pattern _ =
+      occurrences_raw_aux ~target ~pattern (Place.trans target.p) |> O.elements
   end
 
   let occurs ~target ~pattern =

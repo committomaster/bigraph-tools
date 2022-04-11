@@ -542,7 +542,7 @@ let exp_place = function
         exp_bmatrix v3 r n >>= fun rn ->
         exp_bmatrix v4 r s >>= fun rs ->
         exp_bmatrix v5 n n >>= fun nn ->
-        exp_bmatrix v6 n s >>= fun ns -> Ok Place.{ r; n; s; rn; rs; nn; ns }
+        exp_bmatrix v6 n s >>= fun ns -> Ok Place.{ r; n; s; rn; rs; nn; ns; trans = None }
       else
         Error
           ( t,
