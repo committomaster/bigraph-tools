@@ -149,13 +149,13 @@ module type T = sig
     val step :
       Big.t ->
       Sparse.t ->
-      (t * (Iso.t * Iso.t) list) list ->
+      t list ->
       (Big.t * label * t list) list * int
 
     val random_step :
       Big.t ->
       Sparse.t ->
-      (t * (Iso.t * Iso.t) list) list ->
+      t list ->
       (Big.t * label * t list) option * int
   end
 end

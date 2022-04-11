@@ -113,13 +113,13 @@ module type T = sig
     val step :
       Big.t ->
       Sparse.t ->
-      (t * (Iso.t * Iso.t) list) list ->
+      t list ->
       (Big.t * label * t list) list * int
 
     val random_step :
       Big.t ->
       Sparse.t ->
-      (t * (Iso.t * Iso.t) list) list ->
+      t list ->
       (Big.t * label * t list) option * int
   end
 end
@@ -218,7 +218,7 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
      precomputed *)
   let step_aux s s_trans rules =
     List.fold_left
-      (fun acc (r, _) ->
+      (fun acc r ->
         S.Memo.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) s_trans
         |> List.filter (filter_conds s (lhs r) (conds r))
         |> List.rev_map (fun o ->
@@ -300,11 +300,7 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
      no rewriting is performed. *)
   let fix b = Memo.fix b (Place.trans b.p)
 
-  let step b rules =
-    (* List.rev_map (fun r -> (r, S.auto (R.lhs r))) rules *)
-    Memo.step b (Place.trans b.p) []
+  let step b = Memo.step b (Place.trans b.p)
 
-  let random_step b rules =
-    (* List.rev_map (fun r -> (r, S.auto (R.lhs r))) rules *)
-    Memo.random_step b (Place.trans b.p) []
+  let random_step b = Memo.random_step b (Place.trans b.p)
 end

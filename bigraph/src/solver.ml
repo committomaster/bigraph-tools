@@ -37,6 +37,20 @@ let pp_occ out { nodes; edges; hyper_edges } =
   fprintf out "@[{@[<v>%a,@;%a,@;%a@]}@]" Iso.pp nodes Iso.pp edges Fun.pp
     hyper_edges
 
+(* Automorphism Cache for Memoisation *)
+let autos_cache = Base.H_string.create 200
+
+let lookup_autos rname compute_autos =
+  let get_autos () =
+    let autos = compute_autos () in
+    Base.H_string.add autos_cache rname autos;
+    autos
+  in
+  if String.equal rname "" then get_autos () else
+    match Base.H_string.find autos_cache rname with
+    | Some xs -> xs
+    | None -> get_autos ()
+
 (* Sets of occurrences *)
 module O = struct
   include Base.S_opt
@@ -1931,25 +1945,44 @@ module Make_SAT (S : S) : M = struct
           with NO_MATCH -> O.empty)
 
     let occurrences ?(rname="") ~target:t ~pattern:p t_trans =
-      if rname != "" then (
-      match H_string.find pauto_store rname with
-      | Some pautos ->
-          occurrences_raw_aux ~target:t ~pattern:p t_trans
-          |> O.filter_iso_occs pautos O.empty
-          |> O.elements
-      | None ->
-        let pautos = auto p (Place.trans p.p) in
-        H_string.add pauto_store rname pautos;
-        occurrences_raw_aux ~target:t ~pattern:p t_trans
-        |> O.filter_iso_occs pautos O.empty
-        |> O.elements
-    ) else (
-        let pautos = auto p (Place.trans p.p) in
-        H_string.add pauto_store rname pautos;
-        occurrences_raw_aux ~target:t ~pattern:p t_trans
-        |> O.filter_iso_occs pautos O.empty
-        |> O.elements
-    )
+      let rec filter_iso_occs p_autos (res : O.t) (occs : O.t) =
+        match O.min_elt occs with
+        | None -> res
+        | Some min_occ ->
+            let apply_auto iso auto =
+              Iso.(
+                fold
+                  (fun i j iso' ->
+                    match apply auto i with
+                    | None -> iso'
+                    | Some i' -> add i' j iso')
+                  iso empty)
+            in
+            (* Occurrences isomorphic to min_occ *)
+            List.rev_map
+              (fun (auto_n, auto_e) ->
+                ( apply_auto min_occ.nodes auto_n,
+                  apply_auto min_occ.edges auto_e ))
+              p_autos
+            (* Remove from occs all the isomorphic occurrences *)
+            |> List.fold_left
+                 (fun res (iso_n, iso_e) ->
+                   let eq_occ =
+                     O.scan_first
+                       (fun o ->
+                         Iso.equal o.nodes iso_n && Iso.equal o.edges iso_e)
+                       res
+                     |> Base.safe
+                   in
+                   O.remove eq_occ res)
+                 occs
+            |> O.remove min_occ
+            |> filter_iso_occs p_autos (O.add min_occ res)
+      in
+      let p_autos = lookup_autos rname (fun () -> auto p (Place.trans p.p)) in
+      occurrences_raw_aux ~target:t ~pattern:p t_trans
+      |> filter_iso_occs p_autos O.empty
+      |> O.elements
 
     let occurrences_raw ~target ~pattern t_trans =
       occurrences_raw_aux ~target ~pattern t_trans |> O.elements
@@ -2045,8 +2078,6 @@ module MSIP_Impl : M = struct
       if List.length sols >= 1 then Some (List.hd sols) else None
 
     let auto b _trans =
-      (* Format.printf "Autos called"; *)
-      (* Format.print_newline (); *)
       Gbs.match_all (Big.to_string b) (Big.to_string b)
                         |> solver_sols_to_occs
                         |> List.rev_map (fun o -> (o.nodes, o.edges))

@@ -45,14 +45,7 @@ module type P = sig
 
   (** Memoised interface *)
   module Memo : sig
-    type t =
-      | C of (r_t * (Iso.t * Iso.t) list) list  (** Priority class *)
-      | R of (r_t * (Iso.t * Iso.t) list) list
-          (** Reducible priority class *)
-
-    val init : p_class list -> t list
-
-    val rewrite : Big.t -> Sparse.t -> t list -> Big.t * int
+    val rewrite : Big.t -> Sparse.t -> p_class list -> Big.t * int
 
     val scan :
       Big.t * int ->
@@ -62,7 +55,7 @@ module type P = sig
         (int * (Big.t * r_label * r_t list)) list
         * (int * r_label * r_t list) list
         * int) ->
-      t list ->
+      p_class list ->
       ((int * (Big.t * r_label * r_t list)) list
       * (int * r_label * r_t list) list
       * int)
@@ -71,7 +64,7 @@ module type P = sig
     val scan_sim :
       Big.t ->
       Sparse.t ->
-      t list ->
+      p_class list ->
       (Big.t * r_label * r_t list) option * int
   end
 end
