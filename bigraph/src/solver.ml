@@ -1991,103 +1991,79 @@ module MSIP_Impl : M = struct
   let solver_type = MSIP
   let string_of_solver_t = "SIP"
 
-
   let solver_sol_to_occ (nodes, edges, hyp) =
     { nodes = Iso.of_list nodes;
       edges = Iso.of_list edges;
       hyper_edges = Fun.of_list hyp}
 
-
   let solver_sols_to_occs sols = List.rev_map solver_sol_to_occ sols
 
-  (** Memoised interface  *)
-  module Memo = struct
-    let quick_unsat t p =
-      Big.(
-        Nodes.size p.n > Nodes.size t.n
-        || Sparse.entries p.p.Place.nn > Sparse.entries t.p.Place.nn
-        || Nodes.not_sub p.n t.n
-        || IntSet.cardinal (Place.leaves p.p)
-           > IntSet.cardinal (Place.leaves t.p)
-        || IntSet.cardinal (Place.orphans p.p)
-           > IntSet.cardinal (Place.orphans t.p)
-        || Link.closed_edges p.l > Link.closed_edges t.l
-        || Link.max_ports p.l > Link.max_ports t.l)
+  let quick_unsat t p =
+    Big.(
+      Nodes.size p.n > Nodes.size t.n
+      || Sparse.entries p.p.Place.nn > Sparse.entries t.p.Place.nn
+      || Nodes.not_sub p.n t.n
+      || IntSet.cardinal (Place.leaves p.p)
+         > IntSet.cardinal (Place.leaves t.p)
+      || IntSet.cardinal (Place.orphans p.p)
+         > IntSet.cardinal (Place.orphans t.p)
+      || Link.closed_edges p.l > Link.closed_edges t.l
+      || Link.max_ports p.l > Link.max_ports t.l)
 
-    let occurs ~target:t ~pattern:p _trans =
-      Big.(
-        if Nodes.size p.n = 0 then raise NODE_FREE
-        else if quick_unsat t p then false
-        else List.length (Gbs.match_one (Big.to_string p) (Big.to_string t)) > 0)
+  let occurs ~target:t ~pattern:p =
+    Big.(
+      if Nodes.size p.n = 0 then raise NODE_FREE
+      else if quick_unsat t p then false
+      else List.length (Gbs.match_one (Big.to_string p) (Big.to_string t)) > 0)
 
-    let occurrence ~target:t ~pattern:p _trans =
-      let sols = Big.(
-          if Nodes.size p.n = 0 then raise NODE_FREE
-          else if quick_unsat t p then []
-          else Gbs.match_one (Big.to_string p) (Big.to_string t)
-               |> solver_sols_to_occs)
-      in
-      if List.length sols >= 1 then Some (List.hd sols) else None
-
-    let auto b _trans =
-      Gbs.match_all (Big.to_string b) (Big.to_string b)
-                        |> solver_sols_to_occs
-                        |> List.rev_map (fun o -> (o.nodes, o.edges))
-                        |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
-
-    let occurrences ?(rname="") ~target:t ~pattern:p _trans =
-      let get_all () =
-            Gbs.match_all (Big.to_string p) (Big.to_string t)
-            |> solver_sols_to_occs
-            |> O.of_list
-            |> O.filter_iso_occs (auto p (Sparse.make 0 0)) O.empty
-            |> O.elements
-      in
-      (* Fast path if all solutions are symmetries. Counting solutions is
-          exponentially faster than enumeration so this can be exponetially
-          faster *)
-      let fast_path syms =
-        let count = Gbs.count_sols (Big.to_string p) (Big.to_string t) in
-        if count = syms then (
-          Gbs.match_one (Big.to_string p) (Big.to_string t)
-                             |> solver_sols_to_occs)
-        else get_all ()
-      in
-      Big.(
+  let occurrence ~target:t ~pattern:p =
+    let sols = Big.(
         if Nodes.size p.n = 0 then raise NODE_FREE
         else if quick_unsat t p then []
-        else
-          (* Count autos don't compute them, same exp argument as before *)
-          let syms = Gbs.count_sols (Big.to_string p) (Big.to_string p) in
-          if syms > 50 then fast_path syms else get_all ())
-
-    let occurrences_raw ~target:t ~pattern:p _trans =
-      Big.(
-        if Nodes.size p.n = 0 then raise NODE_FREE
-        else if quick_unsat t p then []
-        else Gbs.match_all (Big.to_string p) (Big.to_string t)
+        else Gbs.match_one (Big.to_string p) (Big.to_string t)
              |> solver_sols_to_occs)
+    in
+    if List.length sols >= 1 then Some (List.hd sols) else None
 
-  end
+  let auto b =
+    Gbs.match_all (Big.to_string b) (Big.to_string b)
+    |> solver_sols_to_occs
+    |> List.rev_map (fun o -> (o.nodes, o.edges))
+    |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
-  let occurs ~(target:Big.t) ~pattern =
-    Memo.occurs ~target ~pattern (Sparse.make 0 0)
+  let occurrences ?(rname="") ~target:t ~pattern:p () =
+    let get_all () =
+      Gbs.match_all (Big.to_string p) (Big.to_string t)
+      |> solver_sols_to_occs
+      |> O.of_list
+      |> O.filter_iso_occs (auto p) O.empty
+      |> O.elements
+    in
+    (* Fast path if all solutions are symmetries. Counting solutions is
+        exponentially faster than enumeration so this can be exponetially
+        faster *)
+    let fast_path syms =
+      let count = Gbs.count_sols (Big.to_string p) (Big.to_string t) in
+      if count = syms then (
+        Gbs.match_one (Big.to_string p) (Big.to_string t)
+        |> solver_sols_to_occs)
+      else get_all ()
+    in
+    Big.(
+      if Nodes.size p.n = 0 then raise NODE_FREE
+      else if quick_unsat t p then []
+      else
+        (* Count autos don't compute them, same exp argument as before *)
+        let syms = Gbs.count_sols (Big.to_string p) (Big.to_string p) in
+        if syms > 50 then fast_path syms else get_all ())
 
-  let occurrence ~(target:Big.t) ~pattern =
-    Memo.occurrence ~target ~pattern (Sparse.make 0 0)
+  let occurrences_raw ~target:t ~pattern:p =
+    Big.(
+      if Nodes.size p.n = 0 then raise NODE_FREE
+      else if quick_unsat t p then []
+      else Gbs.match_all (Big.to_string p) (Big.to_string t)
+           |> solver_sols_to_occs)
 
-  let auto b = Memo.auto b (Sparse.make 0 0)
-
-  let occurrences ~(target:Big.t) ~pattern =
-    (* Memo.occurrences ~target ~pattern (Sparse.make 0 0) (auto pattern) *)
-    Memo.occurrences ~target ~pattern (Sparse.make 0 0)
-
-  let occurrences_raw ~(target:Big.t) ~pattern =
-    Memo.occurrences_raw ~target ~pattern (Sparse.make 0 0)
-
-  (* let equal_SIP a b = *)
-  (*   let module S = Make_SAT(MC) in *)
-  (*   S.equal a b *)
   let equal_SIP a b =
     Gbs.equal (Big.to_string a) (Big.to_string b)
 
