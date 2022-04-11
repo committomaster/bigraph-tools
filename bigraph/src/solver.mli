@@ -149,10 +149,11 @@ module type M = sig
       each output pair are an automorphism over the place graph and an
       automorphism over the link graph, respectively. *)
 
-  val occurrences : target:Big.t -> pattern:Big.t -> occ list
-  (** [occurrences ~target ~pattern] returns a list of occurrences. Each
+  val occurrences : ?rname:string -> target:Big.t -> pattern:Big.t -> unit -> occ list
+  (** [occurrences ?rname ~target ~pattern] returns a list of occurrences. Each
       occurrence is normalised by picking the smallest occurrence
-      (lexicographic ordering) in the symmetry group.
+      (lexicographic ordering) in the symmetry group. [?rname] allows accessing
+      cached automorphisms.
 
       @raise NODE_FREE when the [~pattern] has an empty node set. *)
 
@@ -165,25 +166,6 @@ module type M = sig
   val equal : Big.t -> Big.t -> bool
   (** [equal a b] returns [true] if bigraphs [a] and [b] are isomorphic,
       [false] otherwise. *)
-
-  (** Memoised interface. *)
-  module Memo : sig
-    val auto : Big.t -> Sparse.t -> (Iso.t * Iso.t) list
-
-    val occurs : target:Big.t -> pattern:Big.t -> Sparse.t -> bool
-
-    val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
-
-    val occurrences :
-      ?rname:string ->
-      target:Big.t ->
-      pattern:Big.t ->
-      Sparse.t ->
-      occ list
-
-    val occurrences_raw :
-      target:Big.t -> pattern:Big.t -> Sparse.t -> occ list
-  end
 end
 
 (** Bigraph matching engine based on solver [S] *)

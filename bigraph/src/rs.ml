@@ -565,9 +565,8 @@ struct
 
   (* Add labels for predicates *)
   let check (i, s) (_, h) =
-    let t_trans = Big.(Place.trans s.p) in
     List.iter (fun (id, p) ->
-        if S.Memo.occurs ~target:s ~pattern:p t_trans then
+        if S.occurs ~target:s ~pattern:p then
           Base.H_predicate.add h id i)
 
   (* Number of states in a graph *)
@@ -591,8 +590,7 @@ struct
       else
         let v, curr = Queue.pop q in
         let (new_s, old_s, i'), m' =
-          P.Memo.scan (curr, i) (Place.trans curr.p)
-            ~part_f:(partition g i iter_f) priorities
+          P.scan (curr, i) ~part_f:(partition g i iter_f) priorities
         in
         List.iter
           (fun (i, (b, l, r)) ->
@@ -618,7 +616,7 @@ struct
     (* Preprocess priorities to include automorphisms *)
     let q = Queue.create () in
     (* Apply rewriting to s0 *)
-    let s0', m = P.Memo.rewrite s0 (Place.trans s0.p) priorities
+    let s0', m = P.rewrite s0 priorities
     and g = List.map (fun (id, _) -> id) predicates |> G.init max in
     Queue.push (0, s0') q;
     (* Add initial state *)
@@ -636,7 +634,7 @@ struct
              stats_init ~t0 ~states:(size_s trace) ~trans:(size_t trace)
                ~occs:m ))
     else
-      match P.Memo.scan_sim s (Place.trans s.p) priorities with
+      match P.scan_sim s priorities with
       | None, m' ->
           raise
             (DEADLOCK
@@ -657,7 +655,7 @@ struct
     (* Preprocess priorities to inlclude automorphisms *)
     (match seed with None -> Random.self_init () | Some x -> Random.init x);
     (* Apply rewriting to s0 *)
-    let s0', m = P.Memo.rewrite s0 (Place.trans s0.p) priorities
+    let s0', m = P.rewrite s0 priorities
     and trace =
       List.map (fun (id, _) -> id) predicates |> G.init init_size
     in

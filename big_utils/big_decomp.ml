@@ -33,7 +33,7 @@ let () =
   let match_ = really_input_string !m_in_ch (in_channel_length !m_in_ch) in
   let occs =
     S.occurrences ~target:(Big.of_string bigraph)
-      ~pattern:(Big.of_string match_)
+      ~pattern:(Big.of_string match_) ()
   in
   match occs with
   | [] ->

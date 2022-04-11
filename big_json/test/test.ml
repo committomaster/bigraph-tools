@@ -95,7 +95,7 @@ let () =
   print_endline "Testing matches_to_json:\n";
   print_endline
   @@ matches_to_json ~minify:false
-  @@ Default_S.occurrences ~target:big_test ~pattern:big_test;
+  @@ Default_S.occurrences ~target:big_test ~pattern:big_test ();
   print_newline ();
   print_endline "DECODING";
   print_string "Testing big_of_json: ";

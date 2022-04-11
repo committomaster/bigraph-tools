@@ -139,25 +139,6 @@ module type T = sig
 
   val random_step : Big.t -> t list -> (Big.t * label * t list) option * int
   (** Random step. *)
-
-  (** Memoised interface *)
-  module Memo : sig
-    val is_enabled : Big.t -> Sparse.t -> t -> bool
-
-    val fix : Big.t -> Sparse.t -> t list -> Big.t * int
-
-    val step :
-      Big.t ->
-      Sparse.t ->
-      t list ->
-      (Big.t * label * t list) list * int
-
-    val random_step :
-      Big.t ->
-      Sparse.t ->
-      t list ->
-      (Big.t * label * t list) option * int
-  end
 end
 
 (** Functor building a concrete implementation of basic operations on rewrite

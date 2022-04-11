@@ -42,31 +42,6 @@ module type P = sig
 
   val scan_sim :
     Big.t -> p_class list -> (Big.t * r_label * r_t list) option * int
-
-  (** Memoised interface *)
-  module Memo : sig
-    val rewrite : Big.t -> Sparse.t -> p_class list -> Big.t * int
-
-    val scan :
-      Big.t * int ->
-      Sparse.t ->
-      part_f:
-        ((Big.t * r_label * r_t list) list ->
-        (int * (Big.t * r_label * r_t list)) list
-        * (int * r_label * r_t list) list
-        * int) ->
-      p_class list ->
-      ((int * (Big.t * r_label * r_t list)) list
-      * (int * r_label * r_t list) list
-      * int)
-      * int
-
-    val scan_sim :
-      Big.t ->
-      Sparse.t ->
-      p_class list ->
-      (Big.t * r_label * r_t list) option * int
-  end
 end
 
 (** Functor building a concrete implementation of priority classes. *)

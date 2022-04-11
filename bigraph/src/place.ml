@@ -6,7 +6,8 @@ type m = Sparse.t
 (* Type for concrete place graphs. The elements are regions, nodes, sites and
    for adjacency matrices: regions to nodes, regions to sites, nodes to nodes
    and nodes to sites. *)
-type t = { r : int; n : int; s : int; rn : m; rs : m; nn : m; ns : m }
+type t = { r : int; n : int; s : int; rn : m; rs : m; nn : m; ns : m;
+           mutable trans : m Option.t }
 
 (* Raised by comp. The elements are (sites, regions) *)
 exception COMP_ERROR of (int * int)
@@ -34,7 +35,7 @@ let pp out p =
 let parse ~regions:r ~nodes:n ~sites:s lines =
   try
     let (rn, rs), (nn, ns) = Sparse.parse_string r n s lines in
-    { r; n; s; rn; rs; nn; ns }
+    { r; n; s; rn; rs; nn; ns; trans = None }
   with Assert_failure _ | Invalid_argument _ ->
     invalid_arg "Arguments do not specify a valid place graph"
 
@@ -45,6 +46,7 @@ let apply i p =
     rn = Sparse.apply_cols i p.rn;
     nn = Sparse.apply i p.nn;
     ns = Sparse.apply_rows i p.ns;
+    trans = None
   }
 
 (* Elementary place graphs *)
@@ -58,6 +60,7 @@ let elementary_id n =
     rs = Sparse.diag n;
     nn = Sparse.make 0 0;
     ns = Sparse.make 0 n;
+    trans = None
   }
 
 let elementary_merge n =
@@ -70,6 +73,7 @@ let elementary_merge n =
     rs = Sparse.row n;
     nn = Sparse.make 0 0;
     ns = Sparse.make 0 n;
+    trans = None
   }
 
 let elementary_split n =
@@ -82,6 +86,7 @@ let elementary_split n =
     rs = Sparse.col n;
     nn = Sparse.make 0 0;
     ns = Sparse.make 0 1;
+    trans = None
   }
 
 let id0 = elementary_id 0
@@ -104,6 +109,7 @@ let elementary_sym m n =
         (Sparse.append (Sparse.diag m) (Sparse.make m n));
     nn = Sparse.make 0 0;
     ns = Sparse.make 0 (m + n);
+    trans = None
   }
 
 let elementary_ion =
@@ -115,6 +121,7 @@ let elementary_ion =
     rs = Sparse.make 1 1;
     nn = Sparse.make 1 1;
     ns = Sparse.row 1;
+    trans = None
   }
 
 (* Parse a placing *)
@@ -128,6 +135,7 @@ let parse_placing l r =
     rs = Sparse.parse_vectors l r;
     nn = Sparse.make 0 0;
     ns = Sparse.make 0 (List.length l);
+    trans = None
   }
 
 (* placing equality *)
@@ -154,6 +162,7 @@ let tens a b =
     rs = Sparse.tens a.rs b.rs;
     nn = Sparse.tens a.nn b.nn;
     ns = Sparse.tens a.ns b.ns;
+    trans = None
   }
 
 let tens_of_list = List.fold_left (fun acc a -> tens acc a) id0
@@ -172,6 +181,7 @@ let comp g f =
           (Sparse.append g.nn (Sparse.mul g.ns f.rn))
           (Sparse.append (Sparse.make f.n g.n) f.nn);
       ns = Sparse.stack (Sparse.mul g.ns f.rs) f.ns;
+      trans = None
     }
   else raise (COMP_ERROR (g.s, f.r))
 
@@ -233,7 +243,12 @@ let is_epi p =
 (* Is p guarded: no region has sites as children *)
 let is_guard p = Sparse.entries p.rs = 0
 
-let trans p = Sparse.trans p.nn
+let trans p =
+  match p.trans with
+  | Some t -> t
+  | None ->
+      let t = Sparse.trans p.nn in
+      p.trans <- Some t; t
 
 (* Build the decomposition of target t given pattern p and isomorphism over
    nodes i: p -> t. The result is context c, id, d, and nodes in c and d
@@ -369,6 +384,7 @@ let decomp ~target:t ~pattern:p iso =
           t.nn (Sparse.make n n);
       ns =
         Sparse.add_list (Sparse.make n s) (edg_c_ns0 @ edg_c_ns1 @ edg_c_np);
+      trans = None
     }
   (* Parameter d *)
   and d =
@@ -398,6 +414,7 @@ let decomp ~target:t ~pattern:p iso =
               Sparse.add (safe (Iso.apply iso_v_d i)) j acc
             else acc)
           t.ns (Sparse.make n t.s);
+      trans = None
     }
   in
   (c, d, elementary_id j, iso_v_c, iso_v_d)
@@ -546,6 +563,7 @@ let build_d p first last nodes =
       rs = Sparse.make r 0;
       nn = Sparse.make n n;
       ns = Sparse.make n 0;
+      trans = None
     }
   in
   (build_comp_aux p p' nodes iso, iso)

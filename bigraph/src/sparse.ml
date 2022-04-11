@@ -12,7 +12,7 @@ type t = {
 let make r c =
   assert (r >= 0);
   assert (c >= 0);
-  { r; c; r_major = M_int.empty; c_major = M_int.empty }
+  { r; c; r_major = M_int.empty; c_major = M_int.empty; }
 
 let equal a b =
   a.r = b.r && a.c = b.c && M_int.equal IntSet.equal a.r_major b.r_major
@@ -68,7 +68,7 @@ let add i j m =
   assert (j >= 0);
   assert (i < m.r);
   assert (j < m.c);
-  { m with r_major = add_m i j m.r_major; c_major = add_m j i m.c_major }
+  { m with r_major = add_m i j m.r_major; c_major = add_m j i m.c_major; }
 
 let flip_major m =
   M_int.fold
@@ -139,7 +139,7 @@ let apply_rows iso m =
       m.r_major
       (M_int.empty, M_int.empty)
   in
-  { m with r_major; c_major }
+  { m with r_major; c_major; }
 
 let apply_cols iso m =
   assert (Iso.cardinal iso = m.c);
@@ -156,7 +156,7 @@ let apply_cols iso m =
       m.c_major
       (M_int.empty, M_int.empty)
   in
-  { m with r_major; c_major }
+  { m with r_major; c_major; }
 
 let apply iso m =
   assert (Iso.cardinal iso = m.r);
@@ -276,8 +276,8 @@ let split_rows r m =
   assert (r <= m.r);
   let top, b = aux_split r m.r_major in
   let bottom = off (-r) 0 b in
-  ( { r; c = m.c; r_major = top; c_major = flip_major top },
-    { r = m.r - r; c = m.c; r_major = bottom; c_major = flip_major bottom }
+  ( { r; c = m.c; r_major = top; c_major = flip_major top; },
+    { r = m.r - r; c = m.c; r_major = bottom; c_major = flip_major bottom; }
   )
 
 (* Dual of append *)
@@ -286,8 +286,8 @@ let split_columns c m =
   assert (c <= m.c);
   let left, right' = aux_split c m.c_major in
   let right = off (-c) 0 right' in
-  ( { r = m.r; c; r_major = flip_major left; c_major = left },
-    { r = m.r; c = m.c - c; r_major = flip_major right; c_major = right } )
+  ( { r = m.r; c; r_major = flip_major left; c_major = left; },
+    { r = m.r; c = m.c - c; r_major = flip_major right; c_major = right; } )
 
 let split r c m =
   let t, b = split_rows r m in
@@ -318,7 +318,7 @@ let parse_string r n s rows =
       (fun (i, acc) r -> (i + 1, M_int.add i (to_int r) acc))
       (0, M_int.empty) rows
   in
-  { r = r + n; c = n + s; r_major; c_major = flip_major r_major }
+  { r = r + n; c = n + s; r_major; c_major = flip_major r_major; }
   |> split r n
 
 (* Compute a set of rows such that the union of their children set is equal
