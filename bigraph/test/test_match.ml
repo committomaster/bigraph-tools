@@ -97,7 +97,7 @@ let do_tests =
         sprintf "Malformed %s decompositions of %s." t.p_name t.t_name
       in
       try
-        let occs = S.occurrences ~target:t.target ~pattern:t.pattern in
+        let occs = S.occurrences ~target:t.target ~pattern:t.pattern () in
         t.res <- List.map (fun o -> Solver.(o.nodes, o.edges)) occs;
         if check_res t.res t.exp_res t.pattern then
           match

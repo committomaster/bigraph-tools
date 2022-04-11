@@ -99,7 +99,7 @@ let () =
       (n0, (e0, h0))
       (n1, (e1, h1))
   in
-  let occ_gen = S.occurrences ~target:s1 ~pattern:lhs |> List.hd
+  let occ_gen = S.occurrences ~target:s1 ~pattern:lhs () |> List.hd
   (* There is only one occurrence *)
   and occ_min = List.sort occ_compare occs |> List.hd in
   (* Check decompositions of isomorphic occurrences are also isomorphic *)

@@ -71,6 +71,6 @@ let () =
     | SAT -> (module SAT_SOL : Solver.M)
     | PB -> (module PB_SOL : Solver.M)
   in
-  let res = S.occurrences ~target:t ~pattern:p in
+  let res = S.occurrences ~target:t ~pattern:p () in
   let e = Mtime_clock.now () in
   print_sol res (Mtime.span s e)

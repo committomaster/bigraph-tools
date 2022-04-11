@@ -104,24 +104,6 @@ module type T = sig
   val step : Big.t -> t list -> (Big.t * label * t list) list * int
 
   val random_step : Big.t -> t list -> (Big.t * label * t list) option * int
-
-  module Memo : sig
-    val is_enabled : Big.t -> Sparse.t -> t -> bool
-
-    val fix : Big.t -> Sparse.t -> t list -> Big.t * int
-
-    val step :
-      Big.t ->
-      Sparse.t ->
-      t list ->
-      (Big.t * label * t list) list * int
-
-    val random_step :
-      Big.t ->
-      Sparse.t ->
-      t list ->
-      (Big.t * label * t list) option * int
-  end
 end
 
 module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
@@ -208,99 +190,86 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
         ~i_e:Solver.(o.edges)
         Solver.(o.hyper_edges)
     in
-    let ctx_trans = Place.trans ctx.p
-    and param_trans = Place.trans param.p in
-    List.for_all
-      (fun cnd -> AC.check_cond_memo cnd ~ctx ~ctx_trans ~param ~param_trans)
-      conds
+    List.for_all (fun cnd -> AC.check_cond cnd ~ctx ~param) conds
 
   (* Generic step function - lhs automorphisms and s transitive closure are
      precomputed *)
-  let step_aux s s_trans rules =
+  let step_aux s rules =
     List.fold_left
       (fun acc r ->
-        S.Memo.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) s_trans
-        |> List.filter (filter_conds s (lhs r) (conds r))
-        |> List.rev_map (fun o ->
-               ( Big.rewrite
-                   Solver.(o.nodes, o.edges, o.hyper_edges)
-                   ~s ~r0:(lhs r) ~r1:(rhs r) (map r),
-                 l r,
-                 [ r ] ))
-        |> Base.flip List.rev_append acc)
+         S.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) ()
+         |> List.filter (filter_conds s (lhs r) (conds r))
+         |> List.rev_map (fun o ->
+             ( Big.rewrite
+                 Solver.(o.nodes, o.edges, o.hyper_edges)
+                 ~s ~r0:(lhs r) ~r1:(rhs r) (map r),
+               l r,
+               [ r ] ))
+         |> Base.flip List.rev_append acc)
       [] rules
     |> fun l -> (filter_iso l, List.length l)
 
-  module Memo = struct
-    let is_enabled b b_trans r =
-      match S.Memo.occurrence ~target:b ~pattern:(lhs r) b_trans with
-      | Some o -> filter_conds b (lhs r) (conds r) o
-      | None -> false
+  let is_enabled b r =
+    match S.occurrence ~target:b ~pattern:(lhs r) with
+    | Some o -> filter_conds b (lhs r) (conds r) o
+    | None -> false
 
-    let fix b b_trans = function
-      | [] -> (b, 0)
-      | rules ->
-          let _apply_one occs s r =
-            Base.iter_till_some
-              (fun occ ->
-                match (occ : Solver.occ) with
-                | { nodes = i_n; edges = i_e; hyper_edges = i_h } ->
-                    if filter_conds s (lhs r) (conds r) occ then
-                      Some
-                        (Big.rewrite (i_n, i_e, i_h) ~s ~r0:(lhs r)
-                           ~r1:(rhs r) (map r))
-                    else None)
-              occs
-          in
-          let rec _step s s_trans = function
-            | [] -> None
-            | r :: rs -> (
-                let occs =
-                  S.Memo.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) s_trans
-                in
-                match _apply_one occs s r with
-                | Some x -> Some x
-                | None -> _step s s_trans rs)
-          in
-          let rec _fix s s_trans rules i =
-            match _step s s_trans rules with
-            | Some b -> _fix b (Place.trans b.p) rules (i + 1)
-            | None -> (s, i)
-          in
-          _fix b b_trans rules 0
+  (* Reduce a reducible class to the fixed point. Return the input state if
+     no rewriting is performed. *)
+  let fix b = function
+    | [] -> (b, 0)
+    | rules ->
+      let _apply_one occs s r =
+        Base.iter_till_some
+          (fun occ ->
+             match (occ : Solver.occ) with
+             | { nodes = i_n; edges = i_e; hyper_edges = i_h } ->
+               if filter_conds s (lhs r) (conds r) occ then
+                 Some
+                   (Big.rewrite (i_n, i_e, i_h) ~s ~r0:(lhs r)
+                      ~r1:(rhs r) (map r))
+               else None)
+          occs
+      in
+      let rec _step s = function
+        | [] -> None
+        | r :: rs -> (
+            let occs =
+              S.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) ()
+            in
+            match _apply_one occs s r with
+            | Some x -> Some x
+            | None -> _step s rs)
+      in
+      let rec _fix s rules i =
+        match _step s rules with
+        | Some b -> _fix b rules (i + 1)
+        | None -> (s, i)
+      in
+      _fix b rules 0
 
-    let step b b_trans rules = step_aux b b_trans rules |> step_post
+  let step b rules = step_aux b rules |> step_post
 
-    let random_step b b_trans rules =
-      step_aux b b_trans rules |> random_step_post
-  end
-
-  let is_enabled b r = Memo.is_enabled b (Place.trans b.p) r
+  let random_step b rules =
+    step_aux b rules |> random_step_post
 
   let apply b reacts =
-    let apply_rule b b_trans r =
-      match S.Memo.occurrence ~target:b ~pattern:(lhs r) b_trans with
+    let apply_rule b r =
+      match S.occurrence ~target:b ~pattern:(lhs r) with
       | Some ({ nodes = i_n; edges = i_e; hyper_edges = i_h } as o) ->
-          if filter_conds b (lhs r) (conds r) o then
-            Some
-              (Big.rewrite (i_n, i_e, i_h) ~s:b ~r0:(lhs r) ~r1:(rhs r)
-                 (map r))
-          else None
+        if filter_conds b (lhs r) (conds r) o then
+          Some
+            (Big.rewrite (i_n, i_e, i_h) ~s:b ~r0:(lhs r) ~r1:(rhs r)
+               (map r))
+        else None
       | None -> None
     in
     List.fold_left
       (fun (s, n) r ->
-        match apply_rule s (Place.trans s.p) r with
-        | Some s' -> (s', n + 1)
-        | None -> (s, n))
+         match apply_rule s r with
+         | Some s' -> (s', n + 1)
+         | None -> (s, n))
       (b, 0) reacts
     |> fun (b, n) -> if n = 0 then None else Some b
 
-  (* Reduce a reducible class to the fixed point. Return the input state if
-     no rewriting is performed. *)
-  let fix b = Memo.fix b (Place.trans b.p)
-
-  let step b = Memo.step b (Place.trans b.p)
-
-  let random_step b = Memo.random_step b (Place.trans b.p)
 end

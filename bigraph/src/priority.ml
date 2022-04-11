@@ -36,30 +36,6 @@ module type P = sig
 
   val scan_sim :
     Big.t -> p_class list -> (Big.t * r_label * r_t list) option * int
-
-  module Memo : sig
-    val rewrite : Big.t -> Sparse.t -> p_class list -> Big.t * int
-
-    val scan :
-      Big.t * int ->
-      Sparse.t ->
-      part_f:
-        ((Big.t * r_label * r_t list) list ->
-        (int * (Big.t * r_label * r_t list)) list
-        * (int * r_label * r_t list) list
-        * int) ->
-      p_class list ->
-      ((int * (Big.t * r_label * r_t list)) list
-      * (int * r_label * r_t list) list
-      * int)
-      * int
-
-    val scan_sim :
-      Big.t ->
-      Sparse.t ->
-      p_class list ->
-      (Big.t * r_label * r_t list) option * int
-  end
 end
 
 module Make
@@ -77,78 +53,65 @@ struct
   let is_valid_list =
     List.exists (function P_class _ -> true | P_rclass _ -> false)
 
-  module Memo = struct
-    let is_enabled b b_trans =
-      List.exists (fun r ->
-          S.Memo.occurs ~target:b ~pattern:(R.lhs r) b_trans)
-
-    let rewrite b b_trans const_pri =
-      let rec _rewrite b b_trans m = function
-        | [] -> (b, m)
-        | P_class rr :: classes ->
-            if is_enabled b b_trans rr then (b, m)
-            else _rewrite b b_trans m classes
-        | P_rclass rr :: classes ->
-            let b', i = R.Memo.fix b b_trans rr in
-            if i = 0 then _rewrite b' (Place.trans b'.p) m classes
-            else _rewrite b' (Place.trans b'.p) (m + i) const_pri
-      in
-      _rewrite b b_trans 0 const_pri
-
-    (* Iterate over priority classes *)
-    let scan (b, i) b_trans ~part_f priorities =
-      let rec _scan (b, i) ~matches ~part_f ~const_pri = function
-        | [] -> (([], [], i), matches)
-        | P_class rr :: cs ->
-            let ss, l = R.Memo.step b b_trans rr in
-            if l = 0 then _scan (b, i) ~matches ~part_f ~const_pri cs
-            else
-              (* Apply rewriting - instantaneous *)
-              let ss', l' =
-                List.fold_left
-                  (fun (ss, l) (a, b, c) ->
-                    let s', l' = rewrite a (Place.trans a.p) const_pri in
-                    ((s', b, c) :: ss, l + l'))
-                  ([], l) ss
-                (* Merge isomorphic states *)
-                |> fun (ss, l) -> (R.filter_iso ss, l)
-              in
-              (part_f ss', matches + l')
-        | P_rclass _ :: cs ->
-            (* Skip *)
-            _scan (b, i) ~matches ~part_f ~const_pri cs
-      in
-      _scan (b, i) ~matches:0 ~part_f ~const_pri:priorities priorities
-
-    let scan_sim b b_trans priorities =
-      let rec _scan_sim b m ~const_pri = function
-        | [] -> (None, m)
-        | P_class rr :: cs -> (
-            match R.Memo.random_step b b_trans rr with
-            | None, m' ->
-                (* Skip *)
-                _scan_sim b (m + m') ~const_pri cs
-            | Some (a, b, c), m' ->
-                let b', m'' = rewrite a (Place.trans a.p) const_pri in
-                (Some (b', b, c), m + m' + m''))
-        | P_rclass _ :: cs ->
-            (* Skip *)
-            _scan_sim b m ~const_pri cs
-      in
-      _scan_sim b 0 ~const_pri:priorities priorities
-  end
+  let is_enabled b =
+    List.exists (fun r -> S.occurs ~target:b ~pattern:(R.lhs r))
 
   (* Stop when there are no more classes or when a non reducible class is
      enabled *)
-  let rewrite b priorities =
-    Memo.rewrite b (Place.trans b.p) priorities
+  let rewrite b const_pri =
+    let rec _rewrite b m = function
+      | [] -> (b, m)
+      | P_class rr :: classes ->
+        if is_enabled b rr then (b, m)
+        else _rewrite b m classes
+      | P_rclass rr :: classes ->
+        let b', i = R.fix b rr in
+        if i = 0 then _rewrite b' m classes
+        else _rewrite b' (m + i) const_pri
+    in
+    _rewrite b 0 const_pri
 
   (* Iterate over priority classes *)
   let scan (b, i) ~part_f priorities =
-    Memo.scan (b, i) (Place.trans b.p) ~part_f priorities
+    let rec _scan (b, i) ~matches ~part_f ~const_pri = function
+      | [] -> (([], [], i), matches)
+      | P_class rr :: cs ->
+        let ss, l = R.step b rr in
+        if l = 0 then _scan (b, i) ~matches ~part_f ~const_pri cs
+        else
+          (* Apply rewriting - instantaneous *)
+          let ss', l' =
+            List.fold_left
+              (fun (ss, l) (a, b, c) ->
+                 let s', l' = rewrite a const_pri in
+                 ((s', b, c) :: ss, l + l'))
+              ([], l) ss
+            (* Merge isomorphic states *)
+            |> fun (ss, l) -> (R.filter_iso ss, l)
+          in
+          (part_f ss', matches + l')
+      | P_rclass _ :: cs ->
+        (* Skip *)
+        _scan (b, i) ~matches ~part_f ~const_pri cs
+    in
+    _scan (b, i) ~matches:0 ~part_f ~const_pri:priorities priorities
 
   let scan_sim b priorities =
-    Memo.scan_sim b (Place.trans b.p) priorities
+    let rec _scan_sim b m ~const_pri = function
+      | [] -> (None, m)
+      | P_class rr :: cs -> (
+          match R.random_step b rr with
+          | None, m' ->
+            (* Skip *)
+            _scan_sim b (m + m') ~const_pri cs
+          | Some (a, b, c), m' ->
+            let b', m'' = rewrite a const_pri in
+            (Some (b', b, c), m + m' + m''))
+      | P_rclass _ :: cs ->
+        (* Skip *)
+        _scan_sim b m ~const_pri cs
+    in
+    _scan_sim b 0 ~const_pri:priorities priorities
 
   let cardinal =
     List.fold_left
