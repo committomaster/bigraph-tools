@@ -1,0 +1,38 @@
+# River crossing puzzle, based loosely on the example in "A Rewriting Semantics
+# for Maude Strategies" by Marti-Oliet et al.
+
+# Shepherd needs to move a wolf, goat, and gabbage to the other side of the river
+# using a boat with only space for 2. However, without the shepherd present the
+# wolf would eat the goat, and the goat eat the cabbage.
+# Can the shepherd cross the river with all three items
+
+# River sides
+ctrl Place = 0;
+atomic ctrl Left  = 0;
+atomic ctrl Right = 0;
+
+atomic ctrl Wolf = 0;
+atomic ctrl Cabbage = 0;
+atomic ctrl Goat = 0;
+atomic ctrl Shepherd = 0;
+
+# Eating
+react wolf_goat = Place.(Wolf | Goat | id) --> Place.(Wolf | id) if !Shepherd in param;
+react goat_cabbage = Place.(Goat | Cabbage | id) --> Place.(Goat | id) if !Shepherd in param;
+
+# Moving
+react move_shep = Place.(Shepherd | id) || Place.id --> Place.id || Place.(Shepherd | id);
+react move_goat = Place.(Shepherd | Goat | id) || Place.id --> Place.id || Place.(Shepherd | Goat | id);
+react move_wolf = Place.(Shepherd | Wolf | id) || Place.id --> Place.id || Place.(Shepherd | Wolf | id);
+react move_cabbage = Place.(Shepherd | Cabbage | id) || Place.id --> Place.id || Place.(Shepherd | Cabbage | id);
+
+big initial = Place.(Wolf | Cabbage | Goat | Shepherd | Left) || Place.Right;
+
+big goal = Place.(Wolf | Cabbage | Goat | Shepherd | Right);
+
+begin brs
+  init initial;
+  # Here eating always takes priority so we can't get lucky and return from the other side before the item is eaten
+  rules = [{wolf_goat, goat_cabbage}, {move_shep, move_goat, move_wolf, move_cabbage}];
+  preds = {goal};
+end

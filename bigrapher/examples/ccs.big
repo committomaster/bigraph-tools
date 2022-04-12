@@ -1,0 +1,21 @@
+# (Unsorted) Bigraph version of CCS. Based on the version in "Space and Motion of Communicating Agents"
+ctrl Alt = 0;
+ctrl Send = 1;
+ctrl Get = 1;
+
+react send =
+ Alt.(Send{x}.id | id) | Alt.(Get{x}.id | id)
+ -->
+ {x} | id | id
+ @[0,2];
+
+# Classic vending machine example
+big user = Alt.Send{coin}.Alt.Get{tea}.1;
+big machine = Alt.Get{coin}.Alt.Send{tea}.1;
+
+big vending = user | machine;
+
+begin brs
+  init vending;
+  rules = [{send}];
+end

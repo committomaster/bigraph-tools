@@ -1,0 +1,34 @@
+# (Unsorted) Bigraph version of CCS.
+# Based on the version in "Space and Motion of Communicating Agents"
+# But also trying out recursive defns
+ctrl Alt = 0;
+ctrl Par = 0; # Let's us detect recursive defns at top level
+ctrl Send = 1;
+ctrl Get = 1;
+
+react send =
+ Par.(Alt.(Send{x}.id | id) | Alt.(Get{x}.id | id))
+ -->
+ Par.({x} | id | id)
+ @[0,2];
+
+# Encoding resursive processes
+atomic ctrl REC = 1;
+ctrl Defn = 1;
+
+react recurse =
+  Par.(REC{p} | id) || Defn{p}.id
+  -->
+  Par.(id | id) || Defn{p}.id
+  @[1,0,1];
+
+# Classic vending machine example
+big user = Alt.Send{coin}.Alt.Get{tea}.1;
+big machine = Alt.Get{coin}.Alt.Send{tea}.REC{machine};
+
+big vending = Par.(user | machine) || Defn{machine}.(machine);
+
+begin brs
+  init vending;
+  rules = [{recurse}, {send}];
+end
