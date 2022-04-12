@@ -13,6 +13,7 @@ type t = {
   rs : m;  (** Boolean adjacency matrix regions X sites *)
   nn : m;  (** Boolean adjacency matrix nodes X nodes *)
   ns : m;  (** Boolean adjacency matrix nodes X sites *)
+  mutable trans : m Option.t (** Cached transitive closure for efficiency *)
 }
 (** The type of place graphs. *)
 
@@ -175,7 +176,7 @@ val decomp_d : t -> int -> t * t * Iso.t * Iso.t
     @raise NOT_PRIME when some region is shared *)
 
 val trans : t -> m
-(** Compute the transitive closure of the nodes X nodes matrix of a place
+(** Compute or retrieve the transitive closure of the nodes X nodes matrix of a place
     graph. *)
 
 (**/**)

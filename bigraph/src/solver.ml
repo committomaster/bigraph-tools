@@ -34,6 +34,20 @@ let pp_occ out { nodes; edges; hyper_edges } =
   fprintf out "@[{@[<v>%a,@;%a,@;%a@]}@]" Iso.pp nodes Iso.pp edges Fun.pp
     hyper_edges
 
+(* Automorphism Cache for Memoisation *)
+let autos_cache = Base.H_string.create 200
+
+let lookup_autos rname compute_autos =
+  let get_autos () =
+    let autos = compute_autos () in
+    Base.H_string.add autos_cache rname autos;
+    autos
+  in
+  if String.equal rname "" then get_autos () else
+    match Base.H_string.find autos_cache rname with
+    | Some xs -> xs
+    | None -> get_autos ()
+
 (* External solver interface *)
 module type E = sig
   type t
@@ -883,30 +897,16 @@ module type M = sig
 
   val auto : Big.t -> (Iso.t * Iso.t) list
 
-  val occurrences : target:Big.t -> pattern:Big.t -> occ list
+  val occurrences :
+    ?rname:string
+    -> target:Big.t
+    -> pattern:Big.t
+    -> unit
+    -> occ list
 
   val occurrences_raw : target:Big.t -> pattern:Big.t -> occ list
 
   val equal : Big.t -> Big.t -> bool
-
-  (* Memoised interface *)
-  module Memo : sig
-    val auto : Big.t -> Sparse.t -> (Iso.t * Iso.t) list
-
-    val occurs : target:Big.t -> pattern:Big.t -> Sparse.t -> bool
-
-    val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
-
-    val occurrences :
-      target:Big.t ->
-      pattern:Big.t ->
-      Sparse.t ->
-      (Iso.t * Iso.t) list ->
-      occ list
-
-    val occurrences_raw :
-      target:Big.t -> pattern:Big.t -> Sparse.t -> occ list
-  end
 end
 
 (* Bigraph mathing engine based on solver S *)
@@ -1858,124 +1858,90 @@ module Make_SAT (S : S) : M = struct
       || Link.closed_edges p.l > Link.closed_edges t.l
       || Link.max_ports p.l > Link.max_ports t.l)
 
-  (* Memoised interface *)
-  module Memo : sig
-    val auto : Big.t -> Sparse.t -> (Iso.t * Iso.t) list
-
-    val occurs : target:Big.t -> pattern:Big.t -> Sparse.t -> bool
-
-    val occurrence : target:Big.t -> pattern:Big.t -> Sparse.t -> occ option
-
-    val occurrences :
-      target:Big.t ->
-      pattern:Big.t ->
-      Sparse.t ->
-      (Iso.t * Iso.t) list ->
-      occ list
-
-    val occurrences_raw :
-      target:Big.t -> pattern:Big.t -> Sparse.t -> occ list
-  end = struct
-    let auto b b_trans =
+    let auto b =
       (try
-         solver_setup b b |> filter_solve_all b b b_trans |> fun occs ->
+         solver_setup b b |> filter_solve_all b b (Place.trans b.p) |> fun occs ->
          O.fold (fun o acc -> (o.nodes, o.edges) :: acc) occs []
        with NO_MATCH -> [])
       |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
-    let occurs ~target:t ~pattern:p t_trans =
+    let occurs ~target:t ~pattern:p =
       Big.(
         try
           if Nodes.size p.n = 0 then true
           else if quick_unsat t p then false
           else (
-            ignore (solver_setup t p |> filter_solve t p t_trans);
+            ignore (solver_setup t p |> filter_solve t p (Place.trans t.p));
             true)
         with NO_MATCH -> false)
 
-    let occurrence ~target:t ~pattern:p t_trans =
+    let occurrence ~target:t ~pattern:p =
       Big.(
         if Nodes.size p.n = 0 then raise NODE_FREE
         else if quick_unsat t p then None
         else
           try
             Some
-              ( solver_setup t p |> filter_solve t p t_trans
-              |> fun (s, vars) -> occ_of_vars s vars )
+              ( solver_setup t p |> filter_solve t p (Place.trans t.p)
+                |> fun (s, vars) -> occ_of_vars s vars )
           with NO_MATCH -> None)
 
     (* Compute all the occurrences, including isomorphic ones *)
-    let occurrences_raw_aux ~target:t ~pattern:p t_trans =
+    let occurrences_raw_aux ~target:t ~pattern:p =
       Big.(
         if Nodes.size p.n = 0 then raise NODE_FREE
         else if quick_unsat t p then O.empty
         else
-          try solver_setup t p |> filter_solve_all t p t_trans
+          try solver_setup t p |> filter_solve_all t p (Place.trans t.p)
           with NO_MATCH -> O.empty)
 
-    let occurrences ~target:t ~pattern:p t_trans p_autos =
+    let occurrences ?(rname="") ~target:t ~pattern:p () =
       let rec filter_iso_occs p_autos (res : O.t) (occs : O.t) =
         match O.min_elt occs with
         | None -> res
         | Some min_occ ->
-            let apply_auto iso auto =
-              Iso.(
-                fold
-                  (fun i j iso' ->
-                    match apply auto i with
-                    | None -> iso'
-                    | Some i' -> add i' j iso')
-                  iso empty)
-            in
-            (* Occurrences isomorphic to min_occ *)
-            List.rev_map
-              (fun (auto_n, auto_e) ->
-                ( apply_auto min_occ.nodes auto_n,
-                  apply_auto min_occ.edges auto_e ))
-              p_autos
-            (* Remove from occs all the isomorphic occurrences *)
-            |> List.fold_left
-                 (fun res (iso_n, iso_e) ->
-                   let eq_occ =
-                     O.scan_first
-                       (fun o ->
-                         Iso.equal o.nodes iso_n && Iso.equal o.edges iso_e)
-                       res
-                     |> Base.safe
-                   in
-                   O.remove eq_occ res)
-                 occs
-            |> O.remove min_occ
-            |> filter_iso_occs p_autos (O.add min_occ res)
+          let apply_auto iso auto =
+            Iso.(
+              fold
+                (fun i j iso' ->
+                   match apply auto i with
+                   | None -> iso'
+                   | Some i' -> add i' j iso')
+                iso empty)
+          in
+          (* Occurrences isomorphic to min_occ *)
+          List.rev_map
+            (fun (auto_n, auto_e) ->
+               ( apply_auto min_occ.nodes auto_n,
+                 apply_auto min_occ.edges auto_e ))
+            p_autos
+          (* Remove from occs all the isomorphic occurrences *)
+          |> List.fold_left
+            (fun res (iso_n, iso_e) ->
+               let eq_occ =
+                 O.scan_first
+                   (fun o ->
+                      Iso.equal o.nodes iso_n && Iso.equal o.edges iso_e)
+                   res
+                 |> Base.safe
+               in
+               O.remove eq_occ res)
+            occs
+          |> O.remove min_occ
+          |> filter_iso_occs p_autos (O.add min_occ res)
       in
-      occurrences_raw_aux ~target:t ~pattern:p t_trans
-      |> filter_iso_occs p_autos O.empty
-      |> O.elements
-
-    let occurrences_raw ~target ~pattern t_trans =
-      occurrences_raw_aux ~target ~pattern t_trans |> O.elements
-  end
-
-  let occurs ~target ~pattern =
-    Memo.occurs ~target ~pattern (Place.trans target.p)
-
-  let auto b = Memo.auto b (Place.trans b.p)
-
-  let occurrence ~target ~pattern =
-    Memo.occurrence ~target ~pattern (Place.trans target.p)
-
-  let occurrences ~target ~pattern =
-    Big.(
-      if Nodes.size pattern.n = 0 then raise NODE_FREE
-      else if quick_unsat target pattern then []
+      if Nodes.size p.Big.n = 0 then raise NODE_FREE
+      else if quick_unsat t p then []
       else
-        Memo.occurrences ~target ~pattern (Place.trans target.p)
-          (auto pattern))
+        let p_autos = lookup_autos rname (fun () -> auto p) in
+        occurrences_raw_aux ~target:t ~pattern:p
+        |> filter_iso_occs p_autos O.empty
+        |> O.elements
 
-  let occurrences_raw ~target ~pattern =
-    Memo.occurrences_raw ~target ~pattern (Place.trans target.p)
+    let occurrences_raw ~target ~pattern =
+      occurrences_raw_aux ~target ~pattern |> O.elements
 
-  let equal_SAT a b =
+    let equal_SAT a b =
     Big.(
       try
         let solver = S.create () in
