@@ -465,7 +465,11 @@ let copts_t =
 
 (* Sim options *)
 let sim_opts time steps seed =
-  defaults.seed <- seed;
+  match seed with
+  | None ->
+    (Random.self_init ();
+     defaults.seed <- Some (Random.bits ()))
+  | Some _ as s -> defaults.seed <- s;
   match time with
   | Some t ->
       defaults.time_flag <- true;
