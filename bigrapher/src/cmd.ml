@@ -33,6 +33,7 @@ type settings = {
   mutable time : float;
   mutable time_flag : bool;
   mutable verb : bool;
+  mutable warn : bool;
   mutable colors : bool;
   mutable running_time : bool;
   mutable solver : Bigraph.Solver.solver_t;
@@ -64,6 +65,7 @@ let defaults =
     time = 1000.0;
     time_flag = false;
     verb = false;
+    warn = false;
     colors = true;
     running_time = false;
     solver = Bigraph.Solver.MCARD (* MiniCARD *);
@@ -239,6 +241,7 @@ let eval_config fmt () =
             | None -> ()
             | Some _ -> defaults.verb <- true);
             fprintf fmt "@[<hov>%b@]" defaults.verb );
+        ("warn", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.warn);
       ]
     in
     print_table fmt conf (fun (x, _) -> x) (fun fmt (_, f) -> f fmt ())
@@ -342,7 +345,7 @@ let empty_to_none = function
   | None -> None
 
 let copts consts debug ext graph lbls prism decls quiet states srew trew
-    verbose nocols rtime solver =
+    verbose warn nocols rtime solver =
   defaults.consts <- consts;
   defaults.debug <- debug;
   defaults.out_format <- ext;
@@ -358,6 +361,7 @@ let copts consts debug ext graph lbls prism decls quiet states srew trew
   defaults.export_state_rewards <- empty_to_none srew;
   defaults.export_transition_rewards <- empty_to_none trew;
   defaults.verb <- verbose;
+  defaults.warn <- warn;
   defaults.colors <- not nocols;
   defaults.running_time <- rtime;
   defaults.solver <- parse_solver_type solver
@@ -439,6 +443,10 @@ let copts_t =
     let env = Arg.env_var "BIGVERBOSE" ~doc in
     Arg.(value & flag & info [ "v"; "verbose" ] ~doc ~env)
   in
+  let warn =
+    let doc = "Enable useful warnings" in
+    Arg.(value & flag & info [ "w"; ] ~doc)
+  in
   let nocols =
     let doc = "Disable colored output." in
     let env = Arg.env_var "BIGNOCOLORS" ~doc in
@@ -453,7 +461,7 @@ let copts_t =
   in
   Term.(
     const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ decls $ quiet
-    $ states $ srew $ trew $ verbose $ nocols $ rtime $ solver)
+    $ states $ srew $ trew $ verbose $ warn $ nocols $ rtime $ solver)
 
 (* Sim options *)
 let sim_opts time steps seed =

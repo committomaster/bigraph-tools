@@ -459,6 +459,7 @@ struct
     try
       let env = S.init_env fmt c Cmd.(defaults.consts) in
       let s0, pri, preds, env_t = S.eval_model fmt c m env in
+      if Cmd.defaults.warn then S.warn_unused env;
       if Option.is_some Cmd.defaults.export_decls then
         export_decs fmt (Option.get Cmd.defaults.export_decls) m env env_t;
       if not Cmd.defaults.running_time then print_stats_store fmt env pri;
