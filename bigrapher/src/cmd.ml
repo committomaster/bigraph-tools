@@ -36,6 +36,7 @@ type settings = {
   mutable warn : bool;
   mutable colors : bool;
   mutable running_time : bool;
+  mutable initfile : file option;
   mutable solver : Bigraph.Solver.solver_t;
 }
 
@@ -68,6 +69,7 @@ let defaults =
     warn = false;
     colors = true;
     running_time = false;
+    initfile = None;
     solver = Bigraph.Solver.MCARD (* MiniCARD *);
   }
 
@@ -242,6 +244,11 @@ let eval_config fmt () =
             | Some _ -> defaults.verb <- true);
             fprintf fmt "@[<hov>%b@]" defaults.verb );
         ("warn", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.warn);
+        ( "initfile",
+          fun fmt () ->
+            match defaults.initfile with
+            | None -> fprintf fmt "@[<hov>%s@]" "-"
+            | Some x -> fprintf fmt "@[<hov>%s@]" x );
       ]
     in
     print_table fmt conf (fun (x, _) -> x) (fun fmt (_, f) -> f fmt ())
@@ -345,7 +352,7 @@ let empty_to_none = function
   | None -> None
 
 let copts consts debug ext graph lbls prism decls quiet states srew trew
-    verbose warn nocols rtime solver =
+    verbose warn nocols rtime solver initf =
   defaults.consts <- consts;
   defaults.debug <- debug;
   defaults.out_format <- ext;
@@ -364,7 +371,8 @@ let copts consts debug ext graph lbls prism decls quiet states srew trew
   defaults.warn <- warn;
   defaults.colors <- not nocols;
   defaults.running_time <- rtime;
-  defaults.solver <- parse_solver_type solver
+  defaults.solver <- parse_solver_type solver;
+  defaults.initfile <- initf
 
 let copts_t =
   let opt_str = Arg.opt (Arg.some Arg.string) None in
@@ -459,9 +467,14 @@ let copts_t =
     let env = Arg.env_var "BIGSOLVER" ~doc in
     Arg.(value & opt string "MCARD" & info [ "solver" ] ~doc ~env)
   in
+  let initfile =
+    let doc = "Use bigraph specified in $(docv) as the intial state" in
+    Arg.(value & opt_str & info [ "initfile"; "i" ] ~docv:"FILE" ~doc)
+  in
   Term.(
-    const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ decls $ quiet
-    $ states $ srew $ trew $ verbose $ warn $ nocols $ rtime $ solver)
+    const copts $ consts $ debug $ ext $ graph $ lbls $ prism
+    $ decls $ quiet $ states $ srew $ trew $ verbose $ warn
+    $ nocols $ rtime $ solver $ initfile)
 
 (* Sim options *)
 let sim_opts time steps seed =

@@ -916,12 +916,30 @@ struct
     List.fold_left aux' ([], env_t) preds
 
   let eval_init exp env env_t =
-    let (b, store), p =
+    let read_from_file file =
+      let ch = open_in file in
+      let s =
+        really_input_string ch (in_channel_length ch)
+        |> Big.of_string in
+      close_in ch;
+      (s, []), Loc.dummy_loc
+    in
+    let read_from_model =
       match exp with
       | Init (id, p) ->
-          (eval_big (Big_var (id, p)) ScopeMap.empty env env_t, p)
+        (eval_big (Big_var (id, p)) ScopeMap.empty env env_t, p)
       | Init_fun (id, args, p) ->
-          (eval_big (Big_var_fun (id, args, p)) ScopeMap.empty env env_t, p)
+        (eval_big (Big_var_fun (id, args, p)) ScopeMap.empty env env_t, p)
+    in
+    let (b, store), p =
+      match Cmd.defaults.initfile with
+      | Some f -> (
+          (** TODO: Generalise info log output *)
+          if not Cmd.defaults.quiet then
+          fprintf err_formatter
+            "@[<v>@[Info: Reading initial bigraph from file: %s@]@." f;
+          read_from_file f)
+      | None -> read_from_model
     in
     if Big.is_ground b then (b, store)
     else raise (ERROR (Init_not_ground, p))
