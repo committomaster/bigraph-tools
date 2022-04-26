@@ -13,7 +13,7 @@
   (progn
    (chdir
     glasgow-subgraph-solver
-    (run make -j4))
+    (run make -j4 glasgow_bigraph.a glasgow_bigraph.so))
    (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a)
    (run cp glasgow-subgraph-solver/glasgow_bigraph.so dllglasgow_bigraph.so))))
 

@@ -31,11 +31,13 @@ pkgsStatic.stdenv.mkDerivation rec {
   src = lib.cleanSource ./.;
 
   buildInputs = with ocamlPackages; [ pkgsStatic.zlib
+                                      pkgsStatic.bzip2
                                       jsonm
                                       cmdliner
                                       dune-configurator
                                       mtime
                                       ocamlPackagesStatic.ppx_optcomp
+                                      pkgsStatic.boost
                                     ];
   nativeBuildInputs = with ocamlPackages; [ dune_2
                                             ocaml_static

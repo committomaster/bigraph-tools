@@ -7,6 +7,7 @@ let () =
           libs = [ "-lstdc++";
                    "-lpthread";
                    "-lboost_thread -lboost_system -lboost_program_options -lboost_iostreams";
+                   "-lbz2";
                    "-Lgbs/src/";
                    "-lglasgow_bigraph"
                  ];
