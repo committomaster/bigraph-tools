@@ -1,7 +1,5 @@
 [%%import "solver_config.h"]
 
-open Base
-
 (* Solver type *)
 type solver_t =
   | MSAT
@@ -9,7 +7,7 @@ type solver_t =
   | KSAT [@if defined BIG_ALL_SOLVERS]
   | MAPLE [@if defined BIG_ALL_SOLVERS]
   | CADICAL [@if defined BIG_ALL_SOLVERS]
-  | MSIP [@if defined BIG_ALL_SOLVERS]
+  | MSIP
 
 (* Solver type wrapper*)
 module type ST = sig
@@ -1968,7 +1966,6 @@ module Make_SAT (S : S) : M = struct
 
 end
 
-[%%if defined BIG_ALL_SOLVERS]
 module MSIP_Impl : M = struct
   exception NODE_FREE
 
@@ -2003,7 +2000,7 @@ module MSIP_Impl : M = struct
     |> List.rev_map (fun o -> (o.nodes, o.edges))
     |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
-  let occurrences ?(rname="") ~target:t ~pattern:p () =
+  let occurrences ?rname:_ ~target:t ~pattern:p () =
     let get_all () =
       Gbs.match_all (Big.to_string p) (Big.to_string t)
       |> solver_sols_to_occs
@@ -2041,12 +2038,13 @@ module MSIP_Impl : M = struct
 
   include Equal (struct let equal_solver = equal_SIP end)
 end
-[%%endif]
 
 module BasicInstances : sig
   module MS : S
 
   module MC : S
+
+  module MSIP : M
 end = struct
   (* Instance of MiniSat solver *)
   module MS =
@@ -2069,6 +2067,8 @@ end = struct
       end)
       ((
       MC_W : E))
+
+  module MSIP = MSIP_Impl
 end
 
 [%%if defined BIG_ALL_SOLVERS]
@@ -2079,8 +2079,6 @@ module ExtraInstances : sig
   module MP : S
 
   module CD : S
-
-  module MSIP : M
 end = struct
   module KS =
     Make
@@ -2114,6 +2112,5 @@ end = struct
       ((
       CD_W : E))
 
-  module MSIP = MSIP_Impl
 end
 [%%endif]

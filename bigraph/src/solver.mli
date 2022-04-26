@@ -11,7 +11,7 @@ type solver_t =
   | KSAT [@if defined BIG_ALL_SOLVERS]  (** Kissat *)
   | MAPLE [@if defined BIG_ALL_SOLVERS]  (** MapleLCMDiscChronoBT-DL-v3 *)
   | CADICAL [@if defined BIG_ALL_SOLVERS]  (** CaDiCal *)
-  | MSIP  [@if defined BIG_ALL_SOLVERS] (** GSS SIP **)
+  | MSIP (** GSS SIP **)
 
 type stats = {
   v : int;  (** Number of variables. *)
@@ -177,6 +177,9 @@ module BasicInstances : sig
 
   module MC : S
   (** Instance of MiniCARD solver. *)
+
+  module MSIP : M
+  (** Instance of SIP solver. *)
 end
 
 (* Module attributes not well supported by ppx_optcomp so we wrap everything
@@ -192,9 +195,6 @@ module ExtraInstances : sig
 
   module CD : S
   (** Instance of CaDiCaL solver. *)
-
-  module MSIP : M
-  (** Instance of SIP solver. *)
 end
 
 [%%endif]

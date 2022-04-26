@@ -120,7 +120,7 @@ let string_of_solver_type = function
   | (Bigraph.Solver.MAPLE [@if defined BIG_ALL_SOLVERS]) ->
       "MapleLCMDiscChronoBT-DL-v3"
   | (Bigraph.Solver.CADICAL [@if defined BIG_ALL_SOLVERS]) -> "CaDiCaL"
-  | (Bigraph.Solver.MSIP [@if defined BIG_ALL_SOLVERS]) -> "SIP"
+  | Bigraph.Solver.MSIP -> "SIP"
 
 let string_of_file = function None -> "-" (* Not set *) | Some f -> f
 
@@ -145,7 +145,7 @@ let parse_solver_type = function
   | ("KSAT" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.KSAT
   | ("MAPLE" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.MAPLE
   | ("CADICAL" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.CADICAL
-  | ("MSIP" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.MSIP
+  | "MSIP" -> Bigraph.Solver.MSIP
   | x ->
       fprintf err_formatter "@[<v>%s: %s@]%!"
         (warn_opt defaults.colors)
@@ -162,7 +162,8 @@ let supported_solvers_str =
 [%%else]
 
 let supported_solvers_str =
-  "Supported solvers are `MSAT' (MiniSAT) and `MCARD' (MiniCARD)."
+  "Supported solvers are `MSAT' (MiniSAT), `MCARD' (MiniCARD), \
+   and MSIP (Glasgow subgraph solver)"
 
 [%%endif]
 

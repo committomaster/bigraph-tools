@@ -4,7 +4,7 @@ open Jbuild_plugin.V1
 let get_additional_solvers () =
     match Sys.getenv_opt "BIG_ALL_SOLVERS" with
     | None -> ""
-    | Some _ -> "kissat maple cadical gbs"
+    | Some _ -> "kissat maple cadical"
 
 let () =
   let dune_stanzas =
@@ -22,7 +22,7 @@ let () =
     (public_name bigraph)
     (synopsis
     "Library to programmatically manipulate bigraphs and Bigraphical Reactive Systems")
-    (libraries unix str minisat minicard
+    (libraries unix str minisat minicard gbs
   |}
   ^ (get_additional_solvers ()) ^
   {|
