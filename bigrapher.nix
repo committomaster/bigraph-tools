@@ -15,6 +15,7 @@ let self = rec {
                                         cmdliner
                                         mtime
                                         boost
+                                        bzip2
                                       ];
     nativeBuildInputs = with ocamlPackages; [ dune_2
                                               ocaml

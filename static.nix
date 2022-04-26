@@ -26,7 +26,9 @@ pkgsStatic.stdenv.mkDerivation rec {
   patches = [ ./nix/minisat_static.patch
               ./nix/minisat_static_dune.patch
               ./nix/minicard_static_build.patch
-              ./nix/minicard_static.patch ];
+              ./nix/minicard_static.patch
+              ./nix/gbs_static_build.patch
+            ];
 
   src = lib.cleanSource ./.;
 
