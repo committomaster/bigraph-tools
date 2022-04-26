@@ -1,0 +1,48 @@
+# Plato-graphical model from "Bigraphical Models of Context-aware Systems. Birkedal et al"
+# Location aware version (sec 5.2)
+
+# Context C
+ctrl Loc = 0;
+atomic ctrl Dev = 1;
+ctrl Prt = 1;
+atomic ctrl Pcl = 0;
+atomic ctrl Raw = 0;
+atomic ctrl Dat = 1;
+# Proxy P
+ctrl Prts = 1;
+ctrl Jobs = 0;
+atomic ctrl Doc = 2;
+# Agents A
+# Controls already defined
+
+# Rules ----
+
+# Context C
+react r1 = Loc.id --> Loc.(id | /x Prt{x}.Raw);
+react r2 = Loc.id --> Loc.(id | /x Prt{x}.Pcl);
+react r3 = Loc.(id | Prt{x}.id) --> Loc.id | {x} @[0];
+react r4 = Prt{x}.(Dat{z} | id) --> Prt{x}.id | {z};
+
+# Proxy P
+react r5 =
+  Jobs.(Doc{z,x} | id) || Prts{y}.Pcl || Loc.(Dev{x} | Prt{y}.Pcl)
+  -->
+  Jobs.id || Prts{y}.Pcl || Loc.(Dev{x} | Prt{y}.(Pcl | Dat{z}));
+
+react r6 =
+  Jobs.(Doc{z,x} | id) || (/x Prts{x}.Pcl | Prts{y}.Raw) || Loc.(Dev{x} | Prt{y}.Raw)
+  -->
+  Jobs.id || (/x Prts{x}.Pcl | Prts{y}.Raw) || Loc.(Dev{x} | Prt{y}.(Raw | Dat{z}));
+
+react r7 = /x Prt{x}.Pcl || Prts{y}.Pcl --> Prt{y}.Pcl || Prts{y}.Pcl;
+react r8 = /x Prt{x}.Raw || Prts{y}.Raw --> Prt{y}.Raw || Prts{y}.Raw;
+
+# Agent
+react r9 = Loc.(Dev{x} | id) || Jobs.id --> Loc.(Dev{x} | id) || Jobs.(id | /z Doc{z,x});
+
+big s0 = Jobs.1 || (Prts{p1}.Pcl | Prts{p2}.Raw) || Loc.Dev{d1} | Loc.Dev{d2};
+
+begin brs
+  init s0;
+  rules = [ {r1,r2,r3,r4,r5,r6,r7,r8,r9} ];
+end

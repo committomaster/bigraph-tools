@@ -33,8 +33,11 @@ type settings = {
   mutable time : float;
   mutable time_flag : bool;
   mutable verb : bool;
+  mutable warn : bool;
   mutable colors : bool;
   mutable running_time : bool;
+  mutable initfile : file option;
+  mutable checkpoint: int option;
   mutable solver : Bigraph.Solver.solver_t;
 }
 
@@ -64,8 +67,11 @@ let defaults =
     time = 1000.0;
     time_flag = false;
     verb = false;
+    warn = false;
     colors = true;
     running_time = false;
+    initfile = None;
+    checkpoint = None;
     solver = Bigraph.Solver.MCARD (* MiniCARD *);
   }
 
@@ -241,6 +247,17 @@ let eval_config fmt () =
             | None -> ()
             | Some _ -> defaults.verb <- true);
             fprintf fmt "@[<hov>%b@]" defaults.verb );
+        ("warn", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.warn);
+        ( "initfile",
+          fun fmt () ->
+            match defaults.initfile with
+            | None -> fprintf fmt "@[<hov>%s@]" "-"
+            | Some x -> fprintf fmt "@[<hov>%s@]" x );
+        ( "checkpoint",
+          fun fmt () ->
+            match defaults.checkpoint with
+            | None -> fprintf fmt "@[<hov>%s@]" "-"
+            | Some x -> fprintf fmt "@[<hov>%d@]" x )
       ]
     in
     print_table fmt conf (fun (x, _) -> x) (fun fmt (_, f) -> f fmt ())
@@ -344,7 +361,7 @@ let empty_to_none = function
   | None -> None
 
 let copts consts debug ext graph lbls prism decls quiet states srew trew
-    verbose nocols rtime solver =
+    verbose warn nocols rtime solver initf checkpoint =
   defaults.consts <- consts;
   defaults.debug <- debug;
   defaults.out_format <- ext;
@@ -360,11 +377,15 @@ let copts consts debug ext graph lbls prism decls quiet states srew trew
   defaults.export_state_rewards <- empty_to_none srew;
   defaults.export_transition_rewards <- empty_to_none trew;
   defaults.verb <- verbose;
+  defaults.warn <- warn;
   defaults.colors <- not nocols;
   defaults.running_time <- rtime;
-  defaults.solver <- parse_solver_type solver
+  defaults.solver <- parse_solver_type solver;
+  defaults.initfile <- initf;
+  defaults.checkpoint <- checkpoint
 
 let copts_t =
+  let vopt_int = Arg.opt ~vopt:(Some 0) (Arg.some Arg.int) None in
   let opt_str = Arg.opt (Arg.some Arg.string) None in
   let vopt_str = Arg.opt ~vopt:(Some "") (Arg.some Arg.string) None in
   let debug = Arg.(value & flag & info [ "debug" ]) in
@@ -441,6 +462,10 @@ let copts_t =
     let env = Arg.env_var "BIGVERBOSE" ~doc in
     Arg.(value & flag & info [ "v"; "verbose" ] ~doc ~env)
   in
+  let warn =
+    let doc = "Enable useful warnings" in
+    Arg.(value & flag & info [ "w"; ] ~doc)
+  in
   let nocols =
     let doc = "Disable colored output." in
     let env = Arg.env_var "BIGNOCOLORS" ~doc in
@@ -453,13 +478,26 @@ let copts_t =
     let env = Arg.env_var "BIGSOLVER" ~doc in
     Arg.(value & opt string "MCARD" & info [ "solver" ] ~doc ~env)
   in
+  let initfile =
+    let doc = "Use bigraph specified in $(docv) as the intial state." in
+    Arg.(value & opt_str & info [ "initfile"; "i" ] ~docv:"FILE" ~doc)
+  in
+  let checkpoint =
+    let doc = "Checkpoint (approximately) every $(docv) state to txt." in
+    Arg.(value & vopt_int & info [ "checkpoint" ] ~docv:"ith" ~doc)
+  in
   Term.(
-    const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ decls $ quiet
-    $ states $ srew $ trew $ verbose $ nocols $ rtime $ solver)
+    const copts $ consts $ debug $ ext $ graph $ lbls $ prism
+    $ decls $ quiet $ states $ srew $ trew $ verbose $ warn
+    $ nocols $ rtime $ solver $ initfile $ checkpoint)
 
 (* Sim options *)
 let sim_opts time steps seed =
-  defaults.seed <- seed;
+  match seed with
+  | None ->
+    (Random.self_init ();
+     defaults.seed <- Some (Random.bits ()))
+  | Some _ as s -> defaults.seed <- s;
   match time with
   | Some t ->
       defaults.time_flag <- true;

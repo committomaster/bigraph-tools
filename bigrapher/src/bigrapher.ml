@@ -151,7 +151,8 @@ let open_progress_bar () =
   if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
     print_string "\n["
 
-let print_loop i _ =
+
+let print_callback i _ =
   if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
     let m =
       if Cmd.(defaults.max_states) >= 1000 then
@@ -160,16 +161,34 @@ let print_loop i _ =
     in
     match (i + 1) mod (max_width * m) with
     | 0 ->
-        print_char '.';
-        print_string "  ";
-        print_int (i + 1);
-        print_newline ();
-        print_char ' ';
-        flush stdout
+      print_char '.';
+      print_string "  ";
+      print_int (i + 1);
+      print_newline ();
+      print_char ' ';
+      flush stdout
     | i when i mod m = 0 ->
-        print_char '.';
-        flush stdout
+      print_char '.';
+      flush stdout
     | _ -> ()
+
+let checkpoint_callback c i s =
+  let m =
+    if Cmd.(defaults.max_states) >= 1000 then
+      Cmd.(defaults.max_states) / 1000
+    else 1
+  in
+  let c' = if c = 0 then (max_width*m) else c in
+  if i mod c' = 0 then
+    let n = string_of_int i ^ ".txt" in
+    let p = Option.value ~default:"." Cmd.defaults.export_states in
+    ignore (Export.B.write_txt s ~name:n ~path:p);
+  print_callback i s
+
+let callback_fn =
+  match Cmd.defaults.checkpoint with
+  | None -> print_callback
+  | Some c -> fun i s -> checkpoint_callback c i s; print_callback i s
 
 let close_progress_bar () =
   if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
@@ -385,11 +404,11 @@ struct
     | None ->
         T.sim ~s0 ~priorities ~predicates:preds
           ~init_size:Cmd.(defaults.max_states)
-          ~stop:L.stop print_loop
+          ~stop:L.stop callback_fn
     | Some x ->
         T.sim ~s0 ~seed:x ~priorities ~predicates:preds
           ~init_size:Cmd.(defaults.max_states)
-          ~stop:L.stop print_loop)
+          ~stop:L.stop callback_fn)
     |> after fmt close_progress_bar
 
   let full fmt s0 priorities preds =
@@ -404,7 +423,7 @@ struct
     open_progress_bar ();
     T.bfs ~s0 ~priorities ~predicates:preds
       ~max:Cmd.(defaults.max_states)
-      print_loop
+      callback_fn
     |> after fmt close_progress_bar
 
   let set_trap fmt =
@@ -459,6 +478,7 @@ struct
     try
       let env = S.init_env fmt c Cmd.(defaults.consts) in
       let s0, pri, preds, env_t = S.eval_model fmt c m env in
+      if Cmd.defaults.warn then S.warn_unused env;
       if Option.is_some Cmd.defaults.export_decls then
         export_decs fmt (Option.get Cmd.defaults.export_decls) m env env_t;
       if not Cmd.defaults.running_time then print_stats_store fmt env pri;

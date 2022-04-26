@@ -151,18 +151,6 @@ module Equal (SE : SE) = struct
         Place.equal_placing a.p b.p && Link.Lg.equal a.l b.l
       else
         SE.equal_solver a b)
-
-  (* let equal_key a b = *)
-  (*   Big.( *)
-  (*       Base.list_equal Base.int_equal (deg_regions a.p) (deg_regions b.p) *)
-  (*     && Base.list_equal Base.int_equal (deg_sites a.p) (deg_sites b.p) *)
-  (*     && Sparse.equal a.p.Place.rs b.p.Place.rs *)
-  (*     && *)
-  (*     (\* Placing or wiring *\) *)
-  (*     if Nodes.size b.n = 0 then *)
-  (*       Place.equal_placing a.p b.p && Link.Lg.equal a.l b.l *)
-  (*     else *)
-  (*       SE.equal_solver a b) *)
 end
 
 (* True when p is not a match *)
@@ -1870,7 +1858,6 @@ module Make_SAT (S : S) : M = struct
              then O.add o acc
              else acc)
            O.empty)
-
 
     let auto b =
       (try
