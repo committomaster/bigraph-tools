@@ -24,7 +24,8 @@
  (applies_to bigrapher bigrapher_prism_output)
  (deps
   %{bin:bigrapher}
-  (glob_files ../examples/*.big)))
+  (glob_files ../examples/*.big)
+  (glob_files extra/*.big)))
 
 (cram
  (applies_to bigrapher-full)

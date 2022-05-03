@@ -489,6 +489,30 @@ struct
     | EOp op -> eval_op op scope env
     | EFn fn -> eval_fn fn scope env
 
+  (* Upcast exps to use floats throughout. Means labels such as 1/8 eval correctly *)
+  (* TODO: Will not upcast variables if they are ints; needs casting experssions *)
+  let rec upcast_to_float (exp : exp) : exp =
+    let upcast_num = function
+      | Num_int_val (v, p) -> Num_float_val (float_of_int v, p)
+      | e -> e
+    in
+    let upcast_op = function
+        | Plus (e1, e2, loc) -> Plus (upcast_to_float e1, upcast_to_float e2, loc)
+        | Minus (e1, e2, loc) -> Minus (upcast_to_float e1, upcast_to_float e2, loc)
+        | UMinus (e1, loc) -> UMinus (upcast_to_float e1, loc)
+        | Prod (e1, e2, loc) -> Prod (upcast_to_float e1, upcast_to_float e2, loc)
+        | Div (e1, e2, loc) -> Div (upcast_to_float e1, upcast_to_float e2, loc)
+        | Pow (e1, e2, loc) -> Pow (upcast_to_float e1, upcast_to_float e2, loc)
+    in
+    let upcast_fn = function
+      | Abs (e, loc) -> Abs (upcast_to_float e, loc)
+    in
+    match exp with
+    | ENum ne -> ENum (upcast_num ne)
+    | EOp op -> EOp (upcast_op op)
+    | EFn fn -> EFn (upcast_fn fn)
+    | _ -> exp
+
   let as_int (e : store_val) p =
     match e with
     | Int v -> v
@@ -734,13 +758,15 @@ struct
     let lhs_v, rhs_v, conds', env_t' =
       eval_react_aux lhs rhs conds scope env env_t
     in
+    let lblf f_exp = as_float (eval_exp (upcast_to_float f_exp) scope env) in
     match
       P.parse_react name lhs_v rhs_v ~conds:conds'
         (match l with
         | Some f_exp ->
-            if String.equal action "" then
-              `F (as_float (eval_exp f_exp scope env) p)
-            else `P (action, reward, as_float (eval_exp f_exp scope env) p)
+          if String.equal action "" then
+            `F (lblf f_exp p)
+          else
+            `P (action, reward, lblf f_exp p)
         | None -> `E ())
         eta p
     with
