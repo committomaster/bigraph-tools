@@ -204,32 +204,24 @@ let orphans p =
 
 (* Is p monomorphic?: no two sites are siblings and no site is an orphan *)
 let is_mono p =
-  let m = Sparse.glue p.rn p.rs p.nn p.ns in
+  let m = Sparse.stack p.rs p.ns in
   if
-    Sparse.orphans m
-    |> IntSet.filter (fun x -> x >= p.n) (* only sites *)
-    |> IntSet.is_empty
+    Sparse.orphans m |> IntSet.is_empty
   then
-    IntSet.of_int p.s |> IntSet.off p.n
+    IntSet.of_int p.s
     |> IntSet.for_all (fun j ->
-           Sparse.siblings m j
-           |> IntSet.filter (fun x -> x >= p.n) (* only sites *)
-           |> IntSet.is_empty)
+        Sparse.siblings m j |> IntSet.is_empty)
   else false
 
 (* Is p epimorphic: no region is idle and no two regions are partners *)
 let is_epi p =
-  let m = Sparse.glue p.rn p.rs p.nn p.ns in
+  let m = Sparse.append p.rn p.rs in
   if
-    Sparse.leaves m
-    |> IntSet.filter (fun x -> x < p.r) (* only regions *)
-    |> IntSet.is_empty
+    Sparse.leaves m |> IntSet.is_empty
   then
     IntSet.of_int p.r
     |> IntSet.for_all (fun i ->
-           Sparse.partners m i
-           |> IntSet.filter (fun x -> x < p.r) (* only regions *)
-           |> IntSet.is_empty)
+        Sparse.partners m i |> IntSet.is_empty)
   else false
 
 (* Is p guarded: no region has sites as children *)
