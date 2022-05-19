@@ -207,7 +207,7 @@ val orphans : t -> IntSet.t
 (** Returns the set of nodes without parents. *)
 
 val siblings : t -> int -> IntSet.t
-(** [siblings i m] returns the set of siblings of [i]. Two nodes are siblings
+(** [siblings m i] returns the set of siblings of [i]. Two nodes are siblings
     if they share a parent. *)
 
 val partners : t -> int -> IntSet.t
