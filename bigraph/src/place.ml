@@ -196,19 +196,11 @@ let is_ground p = p.s = 0
 
 (* Nodes with no children (both nodes and sites children). *)
 let leaves p =
-  Sparse.glue p.rn p.rs p.nn p.ns
-  |> Sparse.leaves (* regions and nodes *) |> IntSet.off (-p.r)
-  |> IntSet.filter (fun x -> x >= 0)
-
-(* only nodes *)
+  Sparse.append p.nn p.ns |> Sparse.leaves
 
 (* Dual *)
 let orphans p =
-  Sparse.glue p.rn p.rs p.nn p.ns
-  |> Sparse.orphans (* nodes and sites *)
-  |> IntSet.filter (fun x -> x < p.n)
-
-(* only nodes *)
+  Sparse.stack p.rn p.nn |> Sparse.orphans
 
 (* Is p monomorphic?: no two sites are siblings and no site is an orphan *)
 let is_mono p =
