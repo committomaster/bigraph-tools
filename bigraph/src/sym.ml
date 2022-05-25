@@ -1,4 +1,6 @@
 (* Power set over integers *)
+open IntSet
+
 module PS = struct
   include
     Base.S_opt

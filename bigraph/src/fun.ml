@@ -1,4 +1,5 @@
 open Base
+open IntSet
 
 type t = int M_int.t
 

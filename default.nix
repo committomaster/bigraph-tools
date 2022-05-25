@@ -8,6 +8,7 @@ let bigrapher_all = callPackage ./bigrapher.nix {}; in
 # for example: nix-build -A bigrapher_static
 let self = rec {
     bigrapher = bigrapher_all.bigrapher;
+    bigrapher_flambda = (callPackage ./bigrapher.nix {flambda = true;}).bigrapher;
     bigrapher_full = bigrapher_all.bigrapher_full;
     bigrapher_static = callPackage ./static.nix {};
     bigrapher_docker = lib.callPackageWith (self // pkgs) ./bigraph-docker/bigrapher-docker.nix {};

@@ -1,22 +1,31 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, flambda? false, ... }:
 
 with pkgs;
 
+let
+ocamlComp = if flambda then ocaml.override {flambdaSupport = true;} else ocaml;
+in
+let ocamlPackagesComp = ocamlPackages.overrideScope' (self: super: {
+    ocaml = ocamlComp;
+  });
+in
+
 let self = rec {
   bigrapher = stdenv.mkDerivation rec {
-    name = "bigrapher-${version}";
+    name = "bigrapher-${version}" + (if flambda then "-flambda" else "");
     version = "1.9.4";
 
     src = lib.cleanSource ./.;
 
-    buildInputs = with ocamlPackages; [ pkgs.minisat
+    buildInputs = with ocamlPackagesComp; [
                                         zlib
                                         jsonm
                                         cmdliner
                                         mtime
+                                        zarith
                                       ];
-    nativeBuildInputs = with ocamlPackages; [ dune_2
-                                              ocaml
+    nativeBuildInputs = with ocamlPackagesComp; [ dune_2
+                                              ocamlComp
                                               findlib
                                               dune-configurator
                                               menhir

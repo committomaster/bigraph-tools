@@ -36,6 +36,7 @@ pkgsStatic.stdenv.mkDerivation rec {
                                       dune-configurator
                                       mtime
                                       ocamlPackagesStatic.ppx_optcomp
+                                      ocamlPackagesStatic.zarith
                                     ];
   nativeBuildInputs = with ocamlPackages; [ dune_2
                                             ocaml_static

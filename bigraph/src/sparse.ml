@@ -1,4 +1,5 @@
 open Base
+open IntSet
 
 type t = {
   r : int;

@@ -57,6 +57,14 @@ module M_opt (M_lib : Map.S) (P : Pp with type t = M_lib.key) = struct
     pp_close_box out ()
 end
 
+module type S_opt_int = sig
+  include Set.S with type elt = int
+  val find : elt -> t -> elt option
+  val min_elt : t -> elt option
+  val max_elt : t -> elt option
+  val choose : t -> elt option
+end
+
 module S_opt (S_lib : Set.S) (P : Pp with type t = S_lib.elt) = struct
   include S_lib
 

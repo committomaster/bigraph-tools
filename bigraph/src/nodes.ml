@@ -1,4 +1,5 @@
 open Base
+open IntSet
 
 type t = {
   ctrl : Ctrl.t M_int.t;

@@ -1,5 +1,7 @@
 [%%import "solver_config.h"]
 
+open IntSet
+
 (* Solver type *)
 type solver_t =
   | MSAT

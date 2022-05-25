@@ -1,5 +1,6 @@
 open Printf
 open Base
+open IntSet
 
 type m = Sparse.t
 

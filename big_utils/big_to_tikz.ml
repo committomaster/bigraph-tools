@@ -2,6 +2,7 @@
    from scratch. Output files *WILL* need modifed. But should save some
    typing and speed things along *)
 open Bigraph
+open IntSet
 
 (* Read all lines from a channel and return a string *)
 let read_ch ch =

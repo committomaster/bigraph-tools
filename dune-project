@@ -71,6 +71,7 @@
     (ocaml (>= 4.07))
     (minisat (>= 0.5.3))
     (minicard (>= 0.1.0))
+    (zarith (>= 1.3))
     (odoc :with-doc))
   (depopts
     (kissat (>= 0.1.0))

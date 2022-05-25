@@ -1,4 +1,5 @@
 open Printf
+open IntSet
 
 type t = {
   p : Place.t;

@@ -17,5 +17,6 @@ mkShell {
     ocamlPackages.dune-configurator
     ocamlPackages.ppx_jane
     ocamlPackages.mtime
+    ocamlPackages.zarith
   ];
 }
