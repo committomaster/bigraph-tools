@@ -29,9 +29,7 @@ type settings = {
   mutable quiet : bool;
   mutable seed : int option;
   mutable steps : int;
-  mutable steps_flag : bool;
   mutable time : float;
-  mutable time_flag : bool;
   mutable verb : bool;
   mutable warn : bool;
   mutable colors : bool;
@@ -63,9 +61,7 @@ let defaults =
     quiet = false;
     seed = None;
     steps = 1000;
-    steps_flag = false;
     time = 1000.0;
-    time_flag = false;
     verb = false;
     warn = false;
     colors = true;
@@ -491,22 +487,13 @@ let copts_t =
 
 (* Sim options *)
 let sim_opts time steps seed =
+  defaults.time <- time;
+  defaults.steps <- steps;
   match seed with
   | None ->
     (Random.self_init ();
      defaults.seed <- Some (Random.bits ()))
-  | Some _ as s -> defaults.seed <- s;
-  match time with
-  | Some t ->
-      defaults.time_flag <- true;
-      defaults.time <- t
-  | None -> (
-      ();
-      match steps with
-      | Some s ->
-          defaults.steps_flag <- true;
-          defaults.steps <- s
-      | None -> ())
+  | Some _ as s -> defaults.seed <- s
 
 let sim_opts_t =
   let time =
@@ -516,7 +503,7 @@ let sim_opts_t =
     in
     Arg.(
       value
-      & opt (some float) None
+      & opt float (defaults.time)
       & info [ "T"; "simulation-time" ] ~docv:"FLOAT" ~doc)
   in
   let steps =
@@ -526,7 +513,7 @@ let sim_opts_t =
     in
     Arg.(
       value
-      & opt (some int) None
+      & opt int (defaults.steps)
       & info [ "S"; "simulation-steps" ] ~docv:"INT" ~doc)
   in
   let seed =
@@ -543,7 +530,9 @@ let full_opts states = defaults.max_states <- states
 let full_opts_t =
   let states =
     let doc = "Set the maximum number of states" in
-    Arg.(value & opt int 1000 & info [ "M"; "max-states" ] ~docv:"INT" ~doc)
+    Arg.(value
+      & opt int (defaults.max_states)
+      & info [ "M"; "max-states" ] ~docv:"INT" ~doc)
   in
   Term.(const full_opts $ states)
 
