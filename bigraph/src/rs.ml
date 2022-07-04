@@ -300,6 +300,7 @@ module MakeE (G : G) = struct
       Str.global_replace (Str.regexp_string "(") "_" s
       |> Str.global_replace (Str.regexp_string ",") "_"
       |> Str.global_replace (Str.regexp_string ")") ""
+      |> Str.global_replace (Str.regexp_string "\"") ""
     in
     let preds, h = G.label g in
     let labs =
