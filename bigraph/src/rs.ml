@@ -250,6 +250,7 @@ module MakeE (G : G) = struct
       string_of_int i ^ " -- " ^ print_predicates
 
   let to_dot g ~path ~name =
+    let sanitise_lbl = Str.global_replace (Str.regexp_string "\"") "\\\"" in
     let rank = "{ rank=source; 0 };\n" in
     let mdp = is_mdp g in
     let actions, mapping = construct_action_nodes g mdp in
@@ -263,7 +264,7 @@ module MakeE (G : G) = struct
           Printf.sprintf
             "%s%d [ label=<%s%s>, URL=\"%s\", fontsize=9.0, id=\"s%d\", \
              fontname=\"monospace\", width=.60, height=.30%s ];\n"
-            buff i label reward filename i bolding)
+            buff i (sanitise_lbl label) reward filename i bolding)
         (G.states g) ""
     and edges =
       Base.H_int.fold
@@ -280,13 +281,13 @@ module MakeE (G : G) = struct
             Printf.sprintf
               "%s%d -> %d [ label=\"%s\", fontname=\"monospace\", \
                fontsize=7.0,arrowhead=\"vee\", arrowsize=0.5 ];\n"
-              buff action_node vertex2 edge_label
+              buff action_node vertex2 (sanitise_lbl edge_label)
           else
             let edge_label = construct_edge_label label_str reaction_rules in
             Printf.sprintf
               "%s%d -> %d [ label=\"%s\", fontname=\"monospace\", \
                fontsize=7.0,arrowhead=\"vee\", arrowsize=0.5 ];\n"
-              buff vertex1 vertex2 edge_label)
+              buff vertex1 vertex2 (sanitise_lbl edge_label))
         (G.edges g) ""
     in
     Printf.sprintf
