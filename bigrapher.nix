@@ -9,6 +9,9 @@ let ocamlPackagesComp = ocamlPackages.overrideScope' (self: super: {
     ocaml = ocamlComp;
   });
 in
+let
+cmdliner_1_1 = lib.callPackageWith (pkgs // ocamlPackagesComp) ./nix/cmdliner_1_1.nix {};
+in
 
 let self = rec {
   bigrapher = stdenv.mkDerivation rec {
@@ -20,7 +23,7 @@ let self = rec {
     buildInputs = with ocamlPackagesComp; [
                                         zlib
                                         jsonm
-                                        cmdliner
+                                        cmdliner_1_1
                                         mtime
                                         zarith
                                       ];
