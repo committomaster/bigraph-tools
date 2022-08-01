@@ -436,7 +436,7 @@ struct
            exit 0))
 
   let run_aux fmt s0 priorities preds = function
-    | `sim -> (
+    | Cmd.Sim -> (
         set_trap fmt;
         try sim fmt s0 priorities preds with
         | T.LIMIT (graph, stats) ->
@@ -462,7 +462,7 @@ struct
                   ("Deadlock state reached at " ^ limit_type T.typ ^ " "
                  ^ T.string_of_limit limit ^ "."))
               (graph, stats))
-    | `full -> (
+    | Cmd.Full -> (
         set_trap fmt;
         try full fmt s0 priorities preds
         with T.MAX (graph, stats) ->
@@ -471,8 +471,8 @@ struct
               close_progress_bar ();
               print_msg fmt `yellow "Maximum number of states reached.")
             (graph, stats))
-    | `check -> check fmt
-    | `exit -> ()
+    | Cmd.Check -> check fmt
+    | Cmd.Exit -> ()
 
   let run fmt c m exec_type =
     try
@@ -531,11 +531,13 @@ let report_invalid_arrow name loc =
   exit 1
 
 let () =
-  let exec_type = Cmd.parse_cmds in
   (* Allow early exit, e.g. when the config is to be printed *)
-  match exec_type with
-  | `exit -> exit 1
-  | _ -> (
+  match Cmd.parse_cmds with
+  | Ok `Ok Cmd.Exit
+  | Error _ -> exit 1
+  | Ok `Version
+  | Ok `Help -> exit 0
+  | Ok `Ok exec_type -> (
       ignore_flags ();
       try
         let fmt = set_output_ch () in

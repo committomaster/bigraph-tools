@@ -69,6 +69,7 @@
   (depends
     (dune (and :build (>= 2.0.0)))
     (ocaml (>= 4.07))
+    (ppx_optcomp :build)
     (minisat (>= 0.5.3))
     (minicard (>= 0.1.0))
     (zarith (>= 1.3))
@@ -91,6 +92,7 @@ the big_match command line tool.")
   (tags ("bigraphs" "json" "codec" "org:dcs"))
   (depends
     (dune (and :build (>= 2.0.0)))
+    (ppx_optcomp :build)
     (jsonm (>= 1.0.1))
     (bigraph (>= 1.3.1))
     (odoc :with-doc)))
@@ -107,9 +109,11 @@ exported to probabilistic model checker PRISM.")
   (depends
     (dune (and :build (>= 2.0.0)))
     (menhir :build)
+    (ocaml (>= 4.08))
+    (ppx_optcomp :build)
     (bigraph (>= 1.3.3))
     (big_json (>= 0.2.1))
-    (cmdliner (= 1.0.4))
+    (cmdliner (> 1.0.4))
     (odoc :with-doc)))
 
 (package

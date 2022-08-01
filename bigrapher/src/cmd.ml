@@ -71,7 +71,7 @@ let defaults =
     solver = Bigraph.Solver.MCARD (* MiniCARD *);
   }
 
-type cmd_t = [ `check | `full | `sim | `exit ]
+type cmd_t = Check | Full | Sim | Exit
 
 (* Stand alone options *)
 let print_table fmt rows ?(offset = 0) f_l f_r =
@@ -399,7 +399,7 @@ let copts_t =
       "A comma-separated list of output formats.\n\
       \               Supported formats are `dot', `json', `svg' and `txt'."
     in
-    let env = Arg.env_var "BIGFORMAT" ~doc in
+    let env = Cmd.Env.info "BIGFORMAT" ~doc in
     Arg.(
       value
       & opt (list (conv fconv)) [ Dot ]
@@ -439,7 +439,7 @@ let copts_t =
   in
   let quiet =
     let doc = "Disable progress indicator." in
-    let env = Arg.env_var "BIGQUIET" ~doc in
+    let env = Cmd.Env.info "BIGQUIET" ~doc in
     Arg.(value & flag & info [ "q"; "quiet" ] ~doc ~env)
   in
   let states =
@@ -453,7 +453,7 @@ let copts_t =
   in
   let verbose =
     let doc = "Be more verbose." in
-    let env = Arg.env_var "BIGVERBOSE" ~doc in
+    let env = Cmd.Env.info "BIGVERBOSE" ~doc in
     Arg.(value & flag & info [ "v"; "verbose" ] ~doc ~env)
   in
   let warn =
@@ -462,14 +462,14 @@ let copts_t =
   in
   let nocols =
     let doc = "Disable colored output." in
-    let env = Arg.env_var "BIGNOCOLORS" ~doc in
+    let env = Cmd.Env.info "BIGNOCOLORS" ~doc in
     Arg.(value & flag & info [ "n"; "no-colors" ] ~doc ~env)
   in
   let solver =
     let doc =
       "Select solver for matching engine.\n" ^ supported_solvers_str
     in
-    let env = Arg.env_var "BIGSOLVER" ~doc in
+    let env = Cmd.Env.info "BIGSOLVER" ~doc in
     Arg.(value & opt string "MCARD" & info [ "solver" ] ~doc ~env)
   in
   let initfile =
@@ -542,36 +542,39 @@ let run f typ =
   if check_states () then (
     defaults.model <- f;
     typ)
-  else `exit
+  else Exit
 
-let run_sim _copts _sopts f = run f `sim
+let run_sim _copts _sopts f = run f Sim
 
-let run_check _copts f = run f `check
+let run_check _copts f = run f Check
 
-let run_full _copts _fopts f = run f `full
+let run_full _copts _fopts f = run f Full
 
 let mdl_file = Arg.(value & pos 0 (some file) None & info [] ~docv:"FILE")
 
 let sim_cmd =
   let doc = "Simulate a model" in
-  ( Term.(const run_sim $ copts_t $ sim_opts_t $ mdl_file),
-    Term.info "sim" ~doc ~exits:Term.default_exits ~man:[] )
+  Cmd.v
+    (Cmd.info "sim" ~doc ~exits:Cmd.Exit.defaults ~man:[])
+    (Term.(const run_sim $ copts_t $ sim_opts_t $ mdl_file))
 
 let check_cmd =
   let doc = "Parse a model and check its validity" in
-  ( Term.(const run_check $ copts_t $ mdl_file),
-    Term.info "validate" ~doc ~exits:Term.default_exits ~man:[] )
+  Cmd.v
+    (Cmd.info "validate" ~doc ~exits:Cmd.Exit.defaults ~man:[])
+    (Term.(const run_check $ copts_t $ mdl_file))
 
 let full_cmd =
   let doc = "Compute the transition system of a model" in
-  ( Term.(const run_full $ copts_t $ full_opts_t $ mdl_file),
-    Term.info "full" ~doc ~exits:Term.default_exits ~man:[] )
+  Cmd.v
+    (Cmd.info "full" ~doc ~exits:Cmd.Exit.defaults ~man:[])
+    (Term.(const run_full $ copts_t $ full_opts_t $ mdl_file))
 
 let run_default cfg =
   match cfg with
   | true ->
       eval_config Format.std_formatter ();
-      `Ok `exit
+      `Ok Exit
   | false -> `Help (`Pager, None)
 
 let default_cmd =
@@ -579,24 +582,20 @@ let default_cmd =
     let doc = "Print a summary of your configuration" in
     Arg.(value & flag & info [ "C"; "config" ] ~doc)
   in
+  Term.(ret (const run_default $ cfg))
+
+let cmds = [ check_cmd; sim_cmd; full_cmd ]
+
+let parse_cmds =
   let doc =
     "An implementation of Bigraphical Reactive System (BRS)\n\
     \             that supports bigraphs with sharing, stochastic reaction \
      rules,\n\
     \             rule priorities and functional rules."
+
   in
-  ( Term.(ret (const run_default $ cfg)),
-    Term.info "bigrapher" ~version:Version.version ~doc
-      ~exits:Term.default_exits ~man:[] )
-
-let cmds = [ check_cmd; sim_cmd; full_cmd ]
-
-let parse_cmds =
-  let res = Term.(eval_choice default_cmd cmds) in
-  match res with
-  | `Ok e -> e
-  | _ ->
-      Term.exit res;
-      `check
-
-(* This check is never reached *)
+  (Cmd.group
+    (Cmd.info "bigrapher" ~version:Version.version ~doc
+       ~exits:Cmd.Exit.defaults ~man:[])
+    ~default:default_cmd cmds)
+  |> Cmd.eval_value
