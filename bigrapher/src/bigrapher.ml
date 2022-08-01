@@ -535,7 +535,9 @@ let report_invalid_arrow name loc =
 let () =
   (* Allow early exit, e.g. when the config is to be printed *)
   match Cmd.parse_cmds with
-  | Ok (`Ok Cmd.Exit) | Error _ -> exit 1
+  | Ok (`Ok Cmd.Exit) -> exit 1
+  | Error `Parse | Error `Term -> exit Cmdliner.Cmd.Exit.cli_error
+  | Error `Exn -> exit Cmdliner.Cmd.Exit.internal_error
   | Ok `Version | Ok `Help -> exit 0
   | Ok (`Ok exec_type) -> (
       ignore_flags ();
