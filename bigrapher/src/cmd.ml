@@ -5,9 +5,7 @@ open Utils
 open Cmdliner
 
 type path = string
-
 type file = string
-
 type format_op = Dot | Svg | Txt | Json
 
 type settings = {
@@ -35,7 +33,7 @@ type settings = {
   mutable colors : bool;
   mutable running_time : bool;
   mutable initfile : file option;
-  mutable checkpoint: int option;
+  mutable checkpoint : int option;
   mutable solver : Bigraph.Solver.solver_t;
 }
 
@@ -251,7 +249,7 @@ let eval_config fmt () =
           fun fmt () ->
             match defaults.checkpoint with
             | None -> fprintf fmt "@[<hov>%s@]" "-"
-            | Some x -> fprintf fmt "@[<hov>%d@]" x )
+            | Some x -> fprintf fmt "@[<hov>%d@]" x );
       ]
     in
     print_table fmt conf (fun (x, _) -> x) (fun fmt (_, f) -> f fmt ())
@@ -458,7 +456,7 @@ let copts_t =
   in
   let warn =
     let doc = "Enable useful warnings" in
-    Arg.(value & flag & info [ "w"; ] ~doc)
+    Arg.(value & flag & info [ "w" ] ~doc)
   in
   let nocols =
     let doc = "Disable colored output." in
@@ -481,9 +479,9 @@ let copts_t =
     Arg.(value & vopt_int & info [ "checkpoint" ] ~docv:"ith" ~doc)
   in
   Term.(
-    const copts $ consts $ debug $ ext $ graph $ lbls $ prism
-    $ decls $ quiet $ states $ srew $ trew $ verbose $ warn
-    $ nocols $ rtime $ solver $ initfile $ checkpoint)
+    const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ decls $ quiet
+    $ states $ srew $ trew $ verbose $ warn $ nocols $ rtime $ solver
+    $ initfile $ checkpoint)
 
 (* Sim options *)
 let sim_opts time steps seed =
@@ -491,8 +489,8 @@ let sim_opts time steps seed =
   defaults.steps <- steps;
   match seed with
   | None ->
-    (Random.self_init ();
-     defaults.seed <- Some (Random.bits ()))
+      Random.self_init ();
+      defaults.seed <- Some (Random.bits ())
   | Some _ as s -> defaults.seed <- s
 
 let sim_opts_t =
@@ -502,8 +500,7 @@ let sim_opts_t =
       \               This option is only valid for stochastic models"
     in
     Arg.(
-      value
-      & opt float (defaults.time)
+      value & opt float defaults.time
       & info [ "T"; "simulation-time" ] ~docv:"FLOAT" ~doc)
   in
   let steps =
@@ -512,8 +509,7 @@ let sim_opts_t =
       \               only for deterministic and probabilistic models."
     in
     Arg.(
-      value
-      & opt int (defaults.steps)
+      value & opt int defaults.steps
       & info [ "S"; "simulation-steps" ] ~docv:"INT" ~doc)
   in
   let seed =
@@ -530,8 +526,9 @@ let full_opts states = defaults.max_states <- states
 let full_opts_t =
   let states =
     let doc = "Set the maximum number of states" in
-    Arg.(value
-      & opt int (defaults.max_states)
+    Arg.(
+      value
+      & opt int defaults.max_states
       & info [ "M"; "max-states" ] ~docv:"INT" ~doc)
   in
   Term.(const full_opts $ states)
@@ -545,30 +542,27 @@ let run f typ =
   else Exit
 
 let run_sim _copts _sopts f = run f Sim
-
 let run_check _copts f = run f Check
-
 let run_full _copts _fopts f = run f Full
-
 let mdl_file = Arg.(value & pos 0 (some file) None & info [] ~docv:"FILE")
 
 let sim_cmd =
   let doc = "Simulate a model" in
   Cmd.v
     (Cmd.info "sim" ~doc ~exits:Cmd.Exit.defaults ~man:[])
-    (Term.(const run_sim $ copts_t $ sim_opts_t $ mdl_file))
+    Term.(const run_sim $ copts_t $ sim_opts_t $ mdl_file)
 
 let check_cmd =
   let doc = "Parse a model and check its validity" in
   Cmd.v
     (Cmd.info "validate" ~doc ~exits:Cmd.Exit.defaults ~man:[])
-    (Term.(const run_check $ copts_t $ mdl_file))
+    Term.(const run_check $ copts_t $ mdl_file)
 
 let full_cmd =
   let doc = "Compute the transition system of a model" in
   Cmd.v
     (Cmd.info "full" ~doc ~exits:Cmd.Exit.defaults ~man:[])
-    (Term.(const run_full $ copts_t $ full_opts_t $ mdl_file))
+    Term.(const run_full $ copts_t $ full_opts_t $ mdl_file)
 
 let run_default cfg =
   match cfg with
@@ -592,10 +586,10 @@ let parse_cmds =
     \             that supports bigraphs with sharing, stochastic reaction \
      rules,\n\
     \             rule priorities and functional rules."
-
   in
-  (Cmd.group
+
+  Cmd.group
     (Cmd.info "bigrapher" ~version:Version.version ~doc
        ~exits:Cmd.Exit.defaults ~man:[])
-    ~default:default_cmd cmds)
+    ~default:default_cmd cmds
   |> Cmd.eval_value

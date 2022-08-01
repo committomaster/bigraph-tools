@@ -8,7 +8,9 @@ module type S = sig
   val to_string : t -> string
   (** Return the string representation of a set. Example:
 
-      {[ {1,4,7} ]} *)
+      {[
+        {1,4,7}
+      ]} *)
 
   val pp : Format.formatter -> t -> unit
   (** Pretty printer. *)
@@ -46,8 +48,9 @@ end
 module BitIntSet : S
 module StdIntSet : S
 
-(** Currently used IntSet type; allows toggling to bitsets *)
 module IntSet : S
+(** Currently used IntSet type; allows toggling to bitsets *)
+
 type t = IntSet.t
 
 (**/**)

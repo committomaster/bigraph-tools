@@ -2,23 +2,17 @@ module type Val_Check = sig
   type t
 
   val f_val : t -> bool
-
   val f_r_val : t -> bool
 end
 
 module type P = sig
   type r_t
-
   type r_label
-
   type p_class = P_class of r_t list | P_rclass of r_t list
 
   val is_valid : p_class -> bool
-
   val is_valid_list : p_class list -> bool
-
   val cardinal : p_class list -> int
-
   val rewrite : Big.t -> p_class list -> Big.t * int
 
   val scan :
@@ -62,12 +56,11 @@ struct
     let rec _rewrite b m = function
       | [] -> (b, m)
       | P_class rr :: classes ->
-        if is_enabled b rr then (b, m)
-        else _rewrite b m classes
+          if is_enabled b rr then (b, m) else _rewrite b m classes
       | P_rclass rr :: classes ->
-        let b', i = R.fix b rr in
-        if i = 0 then _rewrite b' m classes
-        else _rewrite b' (m + i) const_pri
+          let b', i = R.fix b rr in
+          if i = 0 then _rewrite b' m classes
+          else _rewrite b' (m + i) const_pri
     in
     _rewrite b 0 const_pri
 
@@ -76,23 +69,23 @@ struct
     let rec _scan (b, i) ~matches ~part_f ~const_pri = function
       | [] -> (([], [], i), matches)
       | P_class rr :: cs ->
-        let ss, l = R.step b rr in
-        if l = 0 then _scan (b, i) ~matches ~part_f ~const_pri cs
-        else
-          (* Apply rewriting - instantaneous *)
-          let ss', l' =
-            List.fold_left
-              (fun (ss, l) (a, b, c) ->
-                 let s', l' = rewrite a const_pri in
-                 ((s', b, c) :: ss, l + l'))
-              ([], l) ss
-            (* Merge isomorphic states *)
-            |> fun (ss, l) -> (R.filter_iso ss, l)
-          in
-          (part_f ss', matches + l')
+          let ss, l = R.step b rr in
+          if l = 0 then _scan (b, i) ~matches ~part_f ~const_pri cs
+          else
+            (* Apply rewriting - instantaneous *)
+            let ss', l' =
+              List.fold_left
+                (fun (ss, l) (a, b, c) ->
+                  let s', l' = rewrite a const_pri in
+                  ((s', b, c) :: ss, l + l'))
+                ([], l) ss
+              (* Merge isomorphic states *)
+              |> fun (ss, l) -> (R.filter_iso ss, l)
+            in
+            (part_f ss', matches + l')
       | P_rclass _ :: cs ->
-        (* Skip *)
-        _scan (b, i) ~matches ~part_f ~const_pri cs
+          (* Skip *)
+          _scan (b, i) ~matches ~part_f ~const_pri cs
     in
     _scan (b, i) ~matches:0 ~part_f ~const_pri:priorities priorities
 
@@ -102,14 +95,14 @@ struct
       | P_class rr :: cs -> (
           match R.random_step b rr with
           | None, m' ->
-            (* Skip *)
-            _scan_sim b (m + m') ~const_pri cs
+              (* Skip *)
+              _scan_sim b (m + m') ~const_pri cs
           | Some (a, b, c), m' ->
-            let b', m'' = rewrite a const_pri in
-            (Some (b', b, c), m + m' + m''))
+              let b', m'' = rewrite a const_pri in
+              (Some (b', b, c), m + m' + m''))
       | P_rclass _ :: cs ->
-        (* Skip *)
-        _scan_sim b m ~const_pri cs
+          (* Skip *)
+          _scan_sim b m ~const_pri cs
     in
     _scan_sim b 0 ~const_pri:priorities priorities
 

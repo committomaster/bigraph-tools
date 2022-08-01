@@ -20,23 +20,14 @@ type value = False | True | Unknown
 type solution = SAT | UNSAT
 
 val create : unit -> t
-
 val solve : t -> (solution, int) result
-
 val value_of : t -> var -> value
-
 val var_of_int : int -> var
-
 val add_clause_empty : t -> unit
-
 val add_clause_unit : t -> lit -> unit
-
 val add_clause_binary : t -> lit -> lit -> unit
-
 val add_clause_ternary : t -> lit -> lit -> lit -> unit
-
 val add_clause_quaternary : t -> lit -> lit -> lit -> lit -> unit
-
 val add_clause : t -> lit list -> unit
 
 val string_of_value : value -> string
@@ -52,9 +43,7 @@ val negate : lit -> lit
 (** Negate a literal. *)
 
 val print_stats : t -> unit
-
 val set_option : t -> string -> int -> int
-
 val get_option : t -> string -> int
 
 (**/**)

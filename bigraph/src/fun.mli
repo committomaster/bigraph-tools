@@ -12,15 +12,10 @@ type t
     standard library}. *)
 
 val add : int -> int -> t -> t
-
 val compare : t -> t -> int
-
 val empty : t
-
 val equal : t -> t -> bool
-
 val fold : (int -> int -> 'b -> 'b) -> t -> 'b -> 'b
-
 val iter : (int -> int -> unit) -> t -> unit
 
 (** {2 Additional functions} *)
@@ -52,7 +47,9 @@ val parse : int list -> t
 val to_string : t -> string
 (** Return the string representation of a function. Example:
 
-    {[ {(1, 2), (2, 3), (3, 3)} ]} *)
+    {[
+      {(1, 2), (2, 3), (3, 3)}
+    ]} *)
 
 val pp : Format.formatter -> t -> unit
 (** Pretty printer. *)

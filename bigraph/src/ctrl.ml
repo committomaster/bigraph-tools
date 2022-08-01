@@ -1,5 +1,4 @@
 type param = I of int | F of float | S of String.t
-
 type t = C of String.t * param list * int
 
 (* name, parameters and arity *)

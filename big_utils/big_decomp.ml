@@ -4,9 +4,7 @@ open Printf
 module S = Solver.Make_SAT (Solver.BasicInstances.MS)
 
 let b_in_ch = ref stdin
-
 let m_in_ch = ref stdin
-
 let basename = ref "decomp"
 
 let options =

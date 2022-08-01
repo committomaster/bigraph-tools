@@ -1,5 +1,4 @@
 type loc = Ctx | Param
-
 type t = { neg : bool; where : loc; pred : Big.t }
 
 module type C = sig
@@ -15,8 +14,6 @@ module Make (S : Solver.M) : C = struct
         let found = S.occurs ~target:ctx ~pattern:cnd.pred in
         if cnd.neg then not found else found
     | Param ->
-        let found =
-          S.occurs ~target:param ~pattern:cnd.pred
-        in
+        let found = S.occurs ~target:param ~pattern:cnd.pred in
         if cnd.neg then not found else found
 end

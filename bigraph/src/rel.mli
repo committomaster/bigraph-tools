@@ -13,15 +13,10 @@ type t
     standard library}. *)
 
 val cardinal : t -> int
-
 val empty : t
-
 val fold : (int -> IntSet.t -> 'b -> 'b) -> t -> 'b -> 'b
-
 val is_empty : t -> bool
-
 val iter : (int -> IntSet.t -> unit) -> t -> unit
-
 val mem : int -> t -> bool
 
 (** {2 Additional functions} *)
@@ -42,7 +37,9 @@ val of_list : (int * int list) list -> t
 val to_string : t -> string
 (** Return the string representation of a binary relation. Example:
 
-    {[ {(1, {1, 2, 3}), (2, {3, 4})} ]} *)
+    {[
+      {(1, {1, 2, 3}), (2, {3, 4})}
+    ]} *)
 
 val pp : Format.formatter -> t -> unit
 (** Pretty printer. *)

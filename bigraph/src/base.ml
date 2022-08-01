@@ -1,5 +1,4 @@
 let int_equal (a : int) (b : int) = a = b [@@inline]
-
 let int_compare a b = a - b [@@inline]
 
 module type Pp = sig
@@ -21,13 +20,9 @@ module M_opt (M_lib : Map.S) (P : Pp with type t = M_lib.key) = struct
   include M_lib
 
   let find_exn = find
-
   let find = find_opt
-
   let choose = choose_opt
-
   let min_binding = min_binding_opt
-
   let max_binding = max_binding_opt
 
   let pp ~open_b ~first ~last ~sep pp_b out m =
@@ -59,6 +54,7 @@ end
 
 module type S_opt_int = sig
   include Set.S with type elt = int
+
   val find : elt -> t -> elt option
   val min_elt : t -> elt option
   val max_elt : t -> elt option
@@ -69,11 +65,8 @@ module S_opt (S_lib : Set.S) (P : Pp with type t = S_lib.elt) = struct
   include S_lib
 
   let find = find_opt
-
   let min_elt = min_elt_opt
-
   let max_elt = max_elt_opt
-
   let choose = choose_opt
 
   let is_singleton s =
@@ -104,9 +97,7 @@ module Predicate = struct
   type t = string * int
 
   let compare = compare
-
   let equal x y = x = y
-
   let hash = Hashtbl.hash
 end
 
@@ -150,7 +141,6 @@ module H_int = struct
     type t = int
 
     let equal = int_equal
-
     let hash = Hashtbl.hash
   end)
 
@@ -162,7 +152,6 @@ module H_string = struct
     type t = string
 
     let equal (x : string) y = x = y
-
     let hash = Hashtbl.hash
   end)
 
@@ -194,7 +183,6 @@ let opt_equal eq a b =
   | Some v, Some v' -> eq v v'
 
 let flip f x y = f y x [@@inline]
-
 let flip2 f a b c = f a c b [@@inline]
 
 (* "\n12\n4\n678\n" -> ["12"; "4"; "678"] "01234\n" -> ["01234"] "0123" ->

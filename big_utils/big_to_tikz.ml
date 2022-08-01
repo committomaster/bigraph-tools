@@ -16,9 +16,7 @@ let read_ch ch =
 
 (* Arg handling *)
 let draw_rr = ref false
-
 let standalone = ref false
-
 let spacing = ref 1.0
 
 let options =
@@ -35,7 +33,6 @@ let options =
   ]
 
 let in_files = ref []
-
 let gather_files f = in_files := !in_files @ [ f ]
 
 (* Standalone Header *)
@@ -368,8 +365,7 @@ let gen_leaf_nodes b =
   let ls, _ =
     List.fold_right
       (fun n (s, prev) -> (s ^ leafDefn n prev, n))
-      leafs
-      ("", `None)
+      leafs ("", `None)
   in
   ls ^ gen_fit_nodes (List.map IntSet.elements levels) b
 

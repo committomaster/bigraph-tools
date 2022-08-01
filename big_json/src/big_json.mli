@@ -232,7 +232,6 @@ val sreact_to_json : ?minify:bool -> Bigraph.Sbrs.react -> String.t
 
 (* Encoder for non-deterministic reaction rules *)
 val nreact_to_json : ?minify:bool -> Bigraph.Abrs.react -> String.t
-
 val occs_to_json : ?minify:bool -> Bigraph.Big.t list -> String.t
 
 val p_occs_to_json : ?minify:bool -> (Bigraph.Big.t * float) list -> String.t

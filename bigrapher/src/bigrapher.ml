@@ -151,7 +151,6 @@ let open_progress_bar () =
   if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
     print_string "\n["
 
-
 let print_callback i _ =
   if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
     let m =
@@ -161,15 +160,15 @@ let print_callback i _ =
     in
     match (i + 1) mod (max_width * m) with
     | 0 ->
-      print_char '.';
-      print_string "  ";
-      print_int (i + 1);
-      print_newline ();
-      print_char ' ';
-      flush stdout
+        print_char '.';
+        print_string "  ";
+        print_int (i + 1);
+        print_newline ();
+        print_char ' ';
+        flush stdout
     | i when i mod m = 0 ->
-      print_char '.';
-      flush stdout
+        print_char '.';
+        flush stdout
     | _ -> ()
 
 let checkpoint_callback c i s =
@@ -178,17 +177,20 @@ let checkpoint_callback c i s =
       Cmd.(defaults.max_states) / 1000
     else 1
   in
-  let c' = if c = 0 then (max_width*m) else c in
-  if i mod c' = 0 then
+  let c' = if c = 0 then max_width * m else c in
+  if i mod c' = 0 then (
     let n = string_of_int i ^ ".txt" in
     let p = Option.value ~default:"." Cmd.defaults.export_states in
     ignore (Export.B.write_txt s ~name:n ~path:p);
-  print_callback i s
+    print_callback i s)
 
 let callback_fn =
   match Cmd.defaults.checkpoint with
   | None -> print_callback
-  | Some c -> fun i s -> checkpoint_callback c i s; print_callback i s
+  | Some c ->
+      fun i s ->
+        checkpoint_callback c i s;
+        print_callback i s
 
 let close_progress_bar () =
   if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
@@ -533,11 +535,9 @@ let report_invalid_arrow name loc =
 let () =
   (* Allow early exit, e.g. when the config is to be printed *)
   match Cmd.parse_cmds with
-  | Ok `Ok Cmd.Exit
-  | Error _ -> exit 1
-  | Ok `Version
-  | Ok `Help -> exit 0
-  | Ok `Ok exec_type -> (
+  | Ok (`Ok Cmd.Exit) | Error _ -> exit 1
+  | Ok `Version | Ok `Help -> exit 0
+  | Ok (`Ok exec_type) -> (
       ignore_flags ();
       try
         let fmt = set_output_ch () in

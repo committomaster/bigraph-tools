@@ -13,8 +13,7 @@ let r =
     (comp (ion (Link.parse_face [ "x" ]) (Ctrl.C ("A", [], 1))) one)
 
 let s =
-  close
-    (Link.parse_face [ "x" ])
+  close (Link.parse_face [ "x" ])
     (par
        (comp (ion (Link.parse_face [ "x" ]) (Ctrl.C ("B", [], 1))) one)
        (par_seq ~start:0 ~stop:29 (fun _ ->

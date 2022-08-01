@@ -10,55 +10,31 @@ type name = Name of string
 (** This module provides set operations for faces. *)
 module Face : sig
   type elt = name
-
   type t
 
   val add : elt -> t -> t
-
   val cardinal : t -> int
-
   val choose : t -> elt option
-
   val compare : t -> t -> int
-
   val diff : t -> t -> t
-
   val elements : t -> elt list
-
   val empty : t
-
   val equal : t -> t -> bool
-
   val exists : (elt -> bool) -> t -> bool
-
   val filter : (elt -> bool) -> t -> t
-
   val fold : (elt -> 'a -> 'a) -> t -> 'a -> 'a
-
   val for_all : (elt -> bool) -> t -> bool
-
   val inter : t -> t -> t
-
   val is_empty : t -> bool
-
   val iter : (elt -> unit) -> t -> unit
-
   val max_elt : t -> elt option
-
   val mem : elt -> t -> bool
-
   val min_elt : t -> elt option
-
   val partition : (elt -> bool) -> t -> t * t
-
   val remove : elt -> t -> t
-
   val singleton : elt -> t
-
   val split : elt -> t -> t * bool * t
-
   val subset : t -> t -> bool
-
   val union : t -> t -> t
 end
 
@@ -71,23 +47,14 @@ module Ports : sig
   (** {2 Standard operations on maps} *)
 
   val choose : t -> (int * int) option
-
   val compare : (int -> int -> int) -> t -> t -> int
-
   val empty : t
-
   val equal : t -> t -> bool
-
   val filter : (int -> int -> bool) -> t -> t
-
   val fold : (int -> int -> 'b -> 'b) -> t -> 'b -> 'b
-
   val is_empty : t -> bool
-
   val iter : (int -> int -> unit) -> t -> unit
-
   val max_binding : t -> (int * int) option
-
   val min_binding : t -> (int * int) option
 
   (** {2 Additional functions} *)
@@ -99,9 +66,7 @@ module Ports : sig
       not in the domain of [i] are dropped. *)
 
   val arity : t -> int -> int option
-
   val cardinal : t -> int
-
   val of_list : (int * int) list -> t
 
   val of_nodes : Nodes.t -> t
@@ -131,55 +96,31 @@ type edg = {
 (** This module provides set operations for link graphs. *)
 module Lg : sig
   type elt = edg
-
   type t
 
   val empty : t
-
   val is_empty : t -> bool
-
   val mem : elt -> t -> bool
-
   val add : elt -> t -> t
-
   val singleton : elt -> t
-
   val remove : elt -> t -> t
-
   val union : t -> t -> t
-
   val inter : t -> t -> t
-
   val diff : t -> t -> t
-
   val compare : t -> t -> int
-
   val equal : t -> t -> bool
-
   val subset : t -> t -> bool
-
   val iter : (elt -> unit) -> t -> unit
-
   val fold : (elt -> 'a -> 'a) -> t -> 'a -> 'a
-
   val for_all : (elt -> bool) -> t -> bool
-
   val exists : (elt -> bool) -> t -> bool
-
   val filter : (elt -> bool) -> t -> t
-
   val partition : (elt -> bool) -> t -> t * t
-
   val cardinal : t -> int
-
   val elements : t -> elt list
-
   val min_elt : t -> elt option
-
   val max_elt : t -> elt option
-
   val choose : t -> elt option
-
   val split : elt -> t -> t * bool * t
 end
 

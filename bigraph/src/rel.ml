@@ -4,23 +4,14 @@ open IntSet
 type t = IntSet.t M_int.t
 
 let cardinal = M_int.cardinal
-
 let empty = M_int.empty
-
 let fold = M_int.fold
-
 let is_empty = M_int.is_empty
-
 let iter = M_int.iter
-
 let mem = M_int.mem
-
 let equal = M_int.equal IntSet.equal
-
 let compare = M_int.compare IntSet.compare
-
 let dom r = fold (fun i _ acc -> IntSet.add i acc) r IntSet.empty
-
 let codom r = fold (fun _ j acc -> IntSet.union j acc) r IntSet.empty
 
 let apply r i =

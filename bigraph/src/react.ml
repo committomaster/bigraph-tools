@@ -1,22 +1,14 @@
 module type R = sig
   type t
-
   type ac
-
   type label
 
   val name : t -> string
-
   val lhs : t -> Big.t
-
   val rhs : t -> Big.t
-
   val conds : t -> ac list
-
   val l : t -> label
-
   val equal : t -> t -> bool
-
   val map : t -> Fun.t option
 
   val merge_occ :
@@ -25,9 +17,7 @@ module type R = sig
     Big.t * label * t list
 
   val val_chk : t -> bool
-
   val val_chk_error_msg : string
-
   val string_of_label : label -> string
 
   val make :
@@ -50,27 +40,18 @@ end
 
 module type T = sig
   type t
-
   type ac
-
   type label
-
   type react_error
 
   exception NOT_VALID of react_error
 
   val name : t -> string
-
   val lhs : t -> Big.t
-
   val rhs : t -> Big.t
-
   val conds : t -> ac list
-
   val l : t -> label
-
   val equal : t -> t -> bool
-
   val map : t -> Fun.t option
 
   val make :
@@ -83,26 +64,18 @@ module type T = sig
     t
 
   val to_string : t -> string
-
   val is_valid : t -> bool
-
   val is_valid_exn : t -> bool
-
   val is_valid_err : t -> (bool, react_error) result
-
   val string_of_react_err : react_error -> string
-
   val is_enabled : Big.t -> t -> bool
 
   val filter_iso :
     (Big.t * label * t list) list -> (Big.t * label * t list) list
 
   val apply : Big.t -> t list -> Big.t option
-
   val fix : Big.t -> t list -> Big.t * int
-
   val step : Big.t -> t list -> (Big.t * label * t list) list * int
-
   val random_step : Big.t -> t list -> (Big.t * label * t list) option * int
 end
 
@@ -162,7 +135,6 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
     true
 
   let is_valid r = try is_valid_exn r with _ -> false
-
   let is_valid_err r = try Ok (is_valid_exn r) with NOT_VALID e -> Error e
 
   (* Merge isomorphic occurrences *)
@@ -197,15 +169,15 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
   let step_aux s rules =
     List.fold_left
       (fun acc r ->
-         S.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) ()
-         |> List.filter (filter_conds s (lhs r) (conds r))
-         |> List.rev_map (fun o ->
-             ( Big.rewrite
-                 Solver.(o.nodes, o.edges, o.hyper_edges)
-                 ~s ~r0:(lhs r) ~r1:(rhs r) (map r),
-               l r,
-               [ r ] ))
-         |> Base.flip List.rev_append acc)
+        S.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) ()
+        |> List.filter (filter_conds s (lhs r) (conds r))
+        |> List.rev_map (fun o ->
+               ( Big.rewrite
+                   Solver.(o.nodes, o.edges, o.hyper_edges)
+                   ~s ~r0:(lhs r) ~r1:(rhs r) (map r),
+                 l r,
+                 [ r ] ))
+        |> Base.flip List.rev_append acc)
       [] rules
     |> fun l -> (filter_iso l, List.length l)
 
@@ -219,57 +191,52 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
   let fix b = function
     | [] -> (b, 0)
     | rules ->
-      let _apply_one occs s r =
-        Base.iter_till_some
-          (fun occ ->
-             match (occ : Solver.occ) with
-             | { nodes = i_n; edges = i_e; hyper_edges = i_h } ->
-               if filter_conds s (lhs r) (conds r) occ then
-                 Some
-                   (Big.rewrite (i_n, i_e, i_h) ~s ~r0:(lhs r)
-                      ~r1:(rhs r) (map r))
-               else None)
-          occs
-      in
-      let rec _step s = function
-        | [] -> None
-        | r :: rs -> (
-            let occs =
-              S.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) ()
-            in
-            match _apply_one occs s r with
-            | Some x -> Some x
-            | None -> _step s rs)
-      in
-      let rec _fix s rules i =
-        match _step s rules with
-        | Some b -> _fix b rules (i + 1)
-        | None -> (s, i)
-      in
-      _fix b rules 0
+        let _apply_one occs s r =
+          Base.iter_till_some
+            (fun occ ->
+              match (occ : Solver.occ) with
+              | { nodes = i_n; edges = i_e; hyper_edges = i_h } ->
+                  if filter_conds s (lhs r) (conds r) occ then
+                    Some
+                      (Big.rewrite (i_n, i_e, i_h) ~s ~r0:(lhs r) ~r1:(rhs r)
+                         (map r))
+                  else None)
+            occs
+        in
+        let rec _step s = function
+          | [] -> None
+          | r :: rs -> (
+              let occs =
+                S.occurrences ~rname:(name r) ~target:s ~pattern:(lhs r) ()
+              in
+              match _apply_one occs s r with
+              | Some x -> Some x
+              | None -> _step s rs)
+        in
+        let rec _fix s rules i =
+          match _step s rules with
+          | Some b -> _fix b rules (i + 1)
+          | None -> (s, i)
+        in
+        _fix b rules 0
 
   let step b rules = step_aux b rules |> step_post
-
-  let random_step b rules =
-    step_aux b rules |> random_step_post
+  let random_step b rules = step_aux b rules |> random_step_post
 
   let apply b reacts =
     let apply_rule b r =
       match S.occurrence ~target:b ~pattern:(lhs r) with
       | Some ({ nodes = i_n; edges = i_e; hyper_edges = i_h } as o) ->
-        if filter_conds b (lhs r) (conds r) o then
-          Some
-            (Big.rewrite (i_n, i_e, i_h) ~s:b ~r0:(lhs r) ~r1:(rhs r)
-               (map r))
-        else None
+          if filter_conds b (lhs r) (conds r) o then
+            Some
+              (Big.rewrite (i_n, i_e, i_h) ~s:b ~r0:(lhs r) ~r1:(rhs r)
+                 (map r))
+          else None
       | None -> None
     in
     List.fold_left
       (fun (s, n) r ->
-         match apply_rule s r with
-         | Some s' -> (s', n + 1)
-         | None -> (s, n))
+        match apply_rule s r with Some s' -> (s', n + 1) | None -> (s, n))
       (b, 0) reacts
     |> fun (b, n) -> if n = 0 then None else Some b
-
 end

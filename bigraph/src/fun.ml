@@ -4,28 +4,19 @@ open IntSet
 type t = int M_int.t
 
 let add = M_int.add
-
 let empty = M_int.empty
-
 let equal = M_int.equal int_equal
-
 let compare = M_int.compare int_compare
-
 let fold = M_int.fold
-
 let iter = M_int.iter
-
 let to_list = M_int.bindings
-
 let dom f = fold (fun i _ acc -> IntSet.add i acc) f IntSet.empty
-
 let codom f = fold (fun _ j acc -> IntSet.add j acc) f IntSet.empty
 
 let inverse f =
   fold (fun i j rel -> Rel.add j (IntSet.singleton i) rel) f Rel.empty
 
 let of_list = List.fold_left (fun acc (i, j) -> M_int.add i j acc) empty
-
 let parse l = of_list (List.mapi (fun i j -> (i, j)) l)
 
 let pp =

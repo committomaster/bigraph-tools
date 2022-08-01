@@ -2,24 +2,17 @@
 
 module Make (S : sig
   type lit
-
   type var
-
   type solver
 
   val add_clause : solver -> lit list -> unit
-
   val add_clause_binary : solver -> lit -> lit -> unit
-
   val negate : lit -> lit
-
   val new_var : solver -> var
-
   val positive_lit : var -> lit
 end) =
 struct
   type group = S.lit list
-
   type cmd_tree = Leaf of group | Node of (S.lit * cmd_tree) list
 
   (* Parameters t and g are used for configure the commander-variable

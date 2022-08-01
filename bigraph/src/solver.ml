@@ -13,15 +13,12 @@ type solver_t =
 (* Solver type wrapper*)
 module type ST = sig
   val solver_type : solver_t
-
   val string_of_solver_t : string
 end
 
 (* Shared types *)
 type value = False | True | Unknown
-
 type solution = SAT | UNSAT
-
 type stats = { v : int; c : int; mem : float; cpu : float }
 
 let string_of_value = function
@@ -45,7 +42,8 @@ let lookup_autos rname compute_autos =
     Base.H_string.add autos_cache rname autos;
     autos
   in
-  if String.equal rname "" then get_autos () else
+  if String.equal rname "" then get_autos ()
+  else
     match Base.H_string.find autos_cache rname with
     | Some xs -> xs
     | None -> get_autos ()
@@ -53,78 +51,46 @@ let lookup_autos rname compute_autos =
 (* External solver interface *)
 module type E = sig
   type t
-
   type var
-
   type lit
 
   val create : unit -> t
-
   val set_verbosity : t -> int -> unit
-
   val add_clause : t -> lit list -> unit
-
   val add_clause_empty : t -> unit
-
   val add_clause_unit : t -> lit -> unit
-
   val add_clause_binary : t -> lit -> lit -> unit
-
   val add_clause_ternary : t -> lit -> lit -> lit -> unit
-
   val add_clause_quaternary : t -> lit -> lit -> lit -> lit -> unit
-
   val add_at_most : t -> lit list -> int -> unit
-
   val add_at_least : t -> lit list -> int -> unit
-
   val add_exactly : t -> lit list -> int -> unit
-
   val new_var : t -> var
-
   val simplify : t -> unit
-
   val solve : t -> solution
-
   val solve_all : t -> var list -> var list list
-
   val value_of : t -> var -> value
-
   val get_stats : t -> stats
-
   val positive_lit : var -> lit
-
   val negative_lit : var -> lit
-
   val negate : lit -> lit
 end
 
 (* Wrapper for the Minisat module *)
 module MS_W : E = struct
   type t = Minisat.t
-
   type var = Minisat.var
-
   type lit = Minisat.lit
 
   let create = Minisat.create
-
   let set_verbosity = Minisat.set_verbosity
-
   let add_clause = Minisat.add_clause
-
   let add_clause_empty = Minisat.add_clause_empty
-
   let add_clause_unit = Minisat.add_clause_unit
-
   let add_clause_binary = Minisat.add_clause_binary
-
   let add_clause_ternary = Minisat.add_clause_ternary
-
   let add_clause_quaternary = Minisat.add_clause_quaternary
-
   let new_var = Minisat.new_var
-
   let simplify = Minisat.simplify
 
   let solve s =
@@ -148,26 +114,18 @@ module MS_W : E = struct
     }
 
   let positive_lit = Minisat.pos_lit
-
   let negative_lit = Minisat.neg_lit
-
   let negate = Minisat.negate
 
   module CMD = Cmd_encoding.Make (struct
     type lit = Minisat.lit
-
     type var = Minisat.var
-
     type solver = t
 
     let add_clause = add_clause
-
     let add_clause_binary = add_clause_binary
-
     let negate = negate
-
     let new_var = new_var
-
     let positive_lit = positive_lit
   end)
 
@@ -199,9 +157,7 @@ end
 (* Wrapper for the Minicard module *)
 module MC_W : E = struct
   type t = Minicard.t
-
   type var = Minicard.var
-
   type lit = Minicard.lit
 
   let create () =
@@ -216,21 +172,13 @@ module MC_W : E = struct
       s)
 
   let set_verbosity = Minicard.set_verbosity
-
   let add_clause = Minicard.add_clause
-
   let add_clause_empty = Minicard.add_clause_empty
-
   let add_clause_unit = Minicard.add_clause_unit
-
   let add_clause_binary = Minicard.add_clause_binary
-
   let add_clause_ternary = Minicard.add_clause_ternary
-
   let add_clause_quaternary = Minicard.add_clause_quaternary
-
   let new_var = Minicard.new_var
-
   let simplify = Minicard.simplify
 
   let solve s =
@@ -256,9 +204,7 @@ module MC_W : E = struct
     }
 
   let positive_lit = Minicard.(pos_lit)
-
   let negative_lit = Minicard.(neg_lit)
-
   let negate = Minicard.(negate)
 
   let add_at_most s lits k =
@@ -279,7 +225,6 @@ end
 (* Wrapper for the Kissat module *)
 module KS_W : E = struct
   type var = Kissat.var
-
   type lit = Kissat.lit
 
   type w =
@@ -354,9 +299,7 @@ module KS_W : E = struct
         | Kissat.Unknown -> Unknown)
 
   let positive_lit = Kissat.pos_lit
-
   let negative_lit = Kissat.neg_lit
-
   let negate = Kissat.negate
 
   let solve_all s vars =
@@ -397,19 +340,13 @@ module KS_W : E = struct
 
   module CMD = Cmd_encoding.Make (struct
     type lit = Kissat.lit
-
     type var = Kissat.var
-
     type solver = t
 
     let add_clause = add_clause
-
     let add_clause_binary = add_clause_binary
-
     let negate = negate
-
     let new_var = new_var
-
     let positive_lit = positive_lit
   end)
 
@@ -439,35 +376,23 @@ module KS_W : E = struct
 end
 
 [%%endif]
-
 [%%if defined BIG_ALL_SOLVERS]
 
 (* Wrapper for the Maple module *)
 module MP_W : E = struct
   type t = Maple.t
-
   type var = Maple.var
-
   type lit = Maple.lit
 
   let create = Maple.create
-
   let set_verbosity = Maple.set_verbosity
-
   let add_clause = Maple.add_clause
-
   let add_clause_empty = Maple.add_clause_empty
-
   let add_clause_unit = Maple.add_clause_unit
-
   let add_clause_binary = Maple.add_clause_binary
-
   let add_clause_ternary = Maple.add_clause_ternary
-
   let add_clause_quaternary = Maple.add_clause_quaternary
-
   let new_var = Maple.new_var
-
   let simplify = Maple.simplify
 
   let solve s =
@@ -491,26 +416,18 @@ module MP_W : E = struct
     }
 
   let positive_lit = Maple.pos_lit
-
   let negative_lit = Maple.neg_lit
-
   let negate = Maple.negate
 
   module CMD = Cmd_encoding.Make (struct
     type lit = Maple.lit
-
     type var = Maple.var
-
     type solver = t
 
     let add_clause = add_clause
-
     let add_clause_binary = add_clause_binary
-
     let negate = negate
-
     let new_var = new_var
-
     let positive_lit = positive_lit
   end)
 
@@ -540,27 +457,19 @@ module MP_W : E = struct
 end
 
 [%%endif]
-
 [%%if defined BIG_ALL_SOLVERS]
 
 (* Wrapper for the Cadical module *)
 module CD_W : E = struct
   type var = Cadical.var
-
   type lit = Cadical.lit
-
   type t = { solver : Cadical.t; mutable vars : int }
 
   let create () = { solver = Cadical.create (); vars = 0 }
-
   let set_verbosity _ _ = () (* Not implemented *)
-
   let add_clause s lits = Cadical.add_clause s.solver lits
-
   let add_clause_empty s = Cadical.add_clause_empty s.solver
-
   let add_clause_unit s l = Cadical.add_clause_unit s.solver l
-
   let add_clause_binary s l0 l1 = Cadical.add_clause_binary s.solver l0 l1
 
   let add_clause_ternary s l0 l1 l2 =
@@ -588,11 +497,8 @@ module CD_W : E = struct
     | Cadical.Unknown -> Unknown
 
   let positive_lit = Cadical.pos_lit
-
   let negative_lit = Cadical.neg_lit
-
   let negate = Cadical.negate
-
   let solve_all s vars = Cadical.get_models ~vars s.solver
 
   let get_stats s =
@@ -608,19 +514,13 @@ module CD_W : E = struct
 
   module CMD = Cmd_encoding.Make (struct
     type lit = Cadical.lit
-
     type var = Cadical.var
-
     type solver = t
 
     let add_clause = add_clause
-
     let add_clause_binary = add_clause_binary
-
     let negate = negate
-
     let new_var = new_var
-
     let positive_lit = positive_lit
   end)
 
@@ -653,31 +553,19 @@ end
 
 module type S = sig
   include ST
-
   include E
 
   val new_var_vector : t -> int -> var array
-
   val new_var_matrix : t -> int -> int -> var array array
-
   val add_clauses : t -> lit list list -> unit
-
   val add_implication : t -> lit -> lit list list -> unit
-
   val add_iff : t -> lit -> lit list list -> unit
-
   val add_conj_pairs : t -> (lit * lit) list -> unit
-
   val add_fun : t -> var array array -> unit
-
   val add_injection : t -> var array array -> unit
-
   val add_bijection : t -> var array array -> unit
-
   val ban : t -> var list -> unit
-
   val get_iso : t -> var array array -> Iso.t
-
   val get_fun : t -> var array array -> Fun.t
 end
 
@@ -815,7 +703,6 @@ end
 (*Instance of Kissat solver *)
 module BasicInstances : sig
   module MS : S
-
   module MC : S
 end = struct
   (* Instance of MiniSat solver *)
@@ -823,64 +710,52 @@ end = struct
     Make
       (struct
         let solver_type = MSAT
-
         let string_of_solver_t = "MiniSAT"
       end)
-      ((
-      MS_W : E))
+      ((MS_W : E))
 
   (*Instance of MiniCARD solver *)
   module MC =
     Make
       (struct
         let solver_type = MCARD
-
         let string_of_solver_t = "MiniCARD"
       end)
-      ((
-      MC_W : E))
+      ((MC_W : E))
 end
 
 [%%if defined BIG_ALL_SOLVERS]
 
 module ExtraInstances : sig
   module KS : S
-
   module MP : S
-
   module CD : S
 end = struct
   module KS =
     Make
       (struct
         let solver_type = KSAT
-
         let string_of_solver_t = "Kissat"
       end)
-      ((
-      KS_W : E))
+      ((KS_W : E))
 
   (* Instance of MapleLCMDiscChronoBT-DL-v3 solver *)
   module MP =
     Make
       (struct
         let solver_type = MAPLE
-
         let string_of_solver_t = "MapleLCMDiscChronoBT-DL-v3"
       end)
-      ((
-      MP_W : E))
+      ((MP_W : E))
 
   (*Instance of CaDiCaL solver *)
   module CD =
     Make
       (struct
         let solver_type = CADICAL
-
         let string_of_solver_t = "CaDiCaL"
       end)
-      ((
-      CD_W : E))
+      ((CD_W : E))
 end
 
 [%%endif]
@@ -890,37 +765,25 @@ module type M = sig
   exception NODE_FREE
 
   val solver_type : solver_t
-
   val string_of_solver_t : string
-
   val occurs : target:Big.t -> pattern:Big.t -> bool
-
   val occurrence : target:Big.t -> pattern:Big.t -> occ option
-
   val auto : Big.t -> (Iso.t * Iso.t) list
 
   val occurrences :
-    ?rname:string
-    -> target:Big.t
-    -> pattern:Big.t
-    -> unit
-    -> occ list
+    ?rname:string -> target:Big.t -> pattern:Big.t -> unit -> occ list
 
   val occurrences_raw : target:Big.t -> pattern:Big.t -> occ list
-
   val equal : Big.t -> Big.t -> bool
 end
 
 (* Bigraph mathing engine based on solver S *)
 module Make_SAT (S : S) : M = struct
   let solver_type = S.solver_type
-
   let string_of_solver_t = S.string_of_solver_t
 
   exception NODE_FREE
-
   exception NOT_TOTAL
-
   exception NO_MATCH
 
   type sat_vars = {
@@ -980,7 +843,6 @@ module Make_SAT (S : S) : M = struct
       type t = Ctrl.t * Ctrl.t
 
       let equal (a, b) (a', b') = Ctrl.equal a a' && Ctrl.equal b b'
-
       let hash = Hashtbl.hash
     end)
 
@@ -1595,7 +1457,6 @@ module Make_SAT (S : S) : M = struct
       type t = int * int * int
 
       let equal (x : int * int * int) y = x = y
-
       let hash = Hashtbl.hash
     end)
 
@@ -1737,9 +1598,7 @@ module Make_SAT (S : S) : M = struct
     type var_m = N of int * int | E of int * int | H of int * int
 
     let wrap_ij_N i j = N (i, j)
-
     let wrap_ij_E i j = E (i, j)
-
     let wrap_ij_H i j = H (i, j)
 
     let create vars =
@@ -1860,90 +1719,90 @@ module Make_SAT (S : S) : M = struct
       || Link.closed_edges p.l > Link.closed_edges t.l
       || Link.max_ports p.l > Link.max_ports t.l)
 
-    let auto b =
-      (try
-         solver_setup b b |> filter_solve_all b b (Place.trans b.p) |> fun occs ->
-         O.fold (fun o acc -> (o.nodes, o.edges) :: acc) occs []
-       with NO_MATCH -> [])
-      |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
+  let auto b =
+    (try
+       solver_setup b b |> filter_solve_all b b (Place.trans b.p)
+       |> fun occs -> O.fold (fun o acc -> (o.nodes, o.edges) :: acc) occs []
+     with NO_MATCH -> [])
+    |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
-    let occurs ~target:t ~pattern:p =
-      Big.(
+  let occurs ~target:t ~pattern:p =
+    Big.(
+      try
+        if Nodes.size p.n = 0 then true
+        else if quick_unsat t p then false
+        else (
+          ignore (solver_setup t p |> filter_solve t p (Place.trans t.p));
+          true)
+      with NO_MATCH -> false)
+
+  let occurrence ~target:t ~pattern:p =
+    Big.(
+      if Nodes.size p.n = 0 then raise NODE_FREE
+      else if quick_unsat t p then None
+      else
         try
-          if Nodes.size p.n = 0 then true
-          else if quick_unsat t p then false
-          else (
-            ignore (solver_setup t p |> filter_solve t p (Place.trans t.p));
-            true)
-        with NO_MATCH -> false)
+          Some
+            ( solver_setup t p |> filter_solve t p (Place.trans t.p)
+            |> fun (s, vars) -> occ_of_vars s vars )
+        with NO_MATCH -> None)
 
-    let occurrence ~target:t ~pattern:p =
-      Big.(
-        if Nodes.size p.n = 0 then raise NODE_FREE
-        else if quick_unsat t p then None
-        else
-          try
-            Some
-              ( solver_setup t p |> filter_solve t p (Place.trans t.p)
-                |> fun (s, vars) -> occ_of_vars s vars )
-          with NO_MATCH -> None)
+  (* Compute all the occurrences, including isomorphic ones *)
+  let occurrences_raw_aux ~target:t ~pattern:p =
+    Big.(
+      if Nodes.size p.n = 0 then raise NODE_FREE
+      else if quick_unsat t p then O.empty
+      else
+        try solver_setup t p |> filter_solve_all t p (Place.trans t.p)
+        with NO_MATCH -> O.empty)
 
-    (* Compute all the occurrences, including isomorphic ones *)
-    let occurrences_raw_aux ~target:t ~pattern:p =
-      Big.(
-        if Nodes.size p.n = 0 then raise NODE_FREE
-        else if quick_unsat t p then O.empty
-        else
-          try solver_setup t p |> filter_solve_all t p (Place.trans t.p)
-          with NO_MATCH -> O.empty)
-
-    let occurrences ?(rname="") ~target:t ~pattern:p () =
-      let rec filter_iso_occs p_autos (res : O.t) (occs : O.t) =
-        match O.min_elt occs with
-        | None -> res
-        | Some min_occ ->
+  let occurrences ?(rname = "") ~target:t ~pattern:p () =
+    let rec filter_iso_occs p_autos (res : O.t) (occs : O.t) =
+      match O.min_elt occs with
+      | None -> res
+      | Some min_occ ->
           let apply_auto iso auto =
             Iso.(
               fold
                 (fun i j iso' ->
-                   match apply auto i with
-                   | None -> iso'
-                   | Some i' -> add i' j iso')
+                  match apply auto i with
+                  | None -> iso'
+                  | Some i' -> add i' j iso')
                 iso empty)
           in
           (* Occurrences isomorphic to min_occ *)
           List.rev_map
             (fun (auto_n, auto_e) ->
-               ( apply_auto min_occ.nodes auto_n,
-                 apply_auto min_occ.edges auto_e ))
+              ( apply_auto min_occ.nodes auto_n,
+                apply_auto min_occ.edges auto_e ))
             p_autos
           (* Remove from occs all the isomorphic occurrences *)
           |> List.fold_left
-            (fun res (iso_n, iso_e) ->
-               let eq_occ =
-                 O.scan_first
-                   (fun o ->
-                      Iso.equal o.nodes iso_n && Iso.equal o.edges iso_e)
-                   res
-                 |> Base.safe
-               in
-               O.remove eq_occ res)
-            occs
+               (fun res (iso_n, iso_e) ->
+                 let eq_occ =
+                   O.scan_first
+                     (fun o ->
+                       Iso.equal o.nodes iso_n && Iso.equal o.edges iso_e)
+                     res
+                   |> Base.safe
+                 in
+                 O.remove eq_occ res)
+               occs
           |> O.remove min_occ
           |> filter_iso_occs p_autos (O.add min_occ res)
-      in
-      if Nodes.size p.Big.n = 0 then raise NODE_FREE
-      else if quick_unsat t p then []
-      else
-        let p_autos = lookup_autos rname (fun () -> auto p) in
-        occurrences_raw_aux ~target:t ~pattern:p
-        |> filter_iso_occs p_autos O.empty
-        |> O.elements
+    in
+    if Nodes.size p.Big.n = 0 then raise NODE_FREE
+    else if quick_unsat t p then []
+    else
+      let p_autos = lookup_autos rname (fun () -> auto p) in
+      occurrences_raw_aux ~target:t ~pattern:p
+      |> filter_iso_occs p_autos O.empty
+      |> O.elements
 
-    let occurrences_raw ~target ~pattern =
-      occurrences_raw_aux ~target ~pattern |> O.elements
+  let occurrences_raw ~target ~pattern =
+    occurrences_raw_aux ~target ~pattern |> O.elements
 
-    let equal_SAT a b =
+  let equal_SAT a b =
     Big.(
       try
         let solver = S.create () in

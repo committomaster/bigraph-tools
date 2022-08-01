@@ -2,7 +2,6 @@
 
 open Bigraph
 module Default_S = Solver.Make_SAT (Solver.BasicInstances.MS) (* Minisat *)
-
 module BRS = Brs.Make (Default_S)
 module SBRS = Sbrs.Make (Default_S)
 module PBRS = Pbrs.Make (Default_S)
@@ -11,13 +10,9 @@ module ABRS = Abrs.Make (Default_S)
 (* Encoder *)
 
 let lexeme e l = ignore (Jsonm.encode e (`Lexeme l))
-
 let string e s = lexeme e (`String s)
-
 let float e f = lexeme e (`Float f)
-
 let int e i = float e (float_of_int i)
-
 let option e f = function None -> lexeme e `Null | Some v -> f e v
 
 let field e n f v =
@@ -252,32 +247,21 @@ let to_json ?(minify = true) f v =
   Buffer.contents b
 
 let big_to_json ?(minify = true) = to_json ~minify big
-
 let react_to_json ?(minify = true) = to_json ~minify react
-
 let preact_to_json ?(minify = true) = to_json ~minify preact
-
 let sreact_to_json ?(minify = true) = to_json ~minify sreact
-
 let nreact_to_json ?(minify = true) = to_json ~minify nreact
-
 let occs_to_json ?(minify = true) = to_json ~minify occs
-
 let p_occs_to_json ?(minify = true) = to_json ~minify (p_occs "prob")
-
 let s_occs_to_json ?(minify = true) = to_json ~minify (p_occs "rate")
 
 let n_occs_to_json ?(minify = true) =
   to_json ~minify (n_occs "action" "reward" "prob")
 
 let matches_to_json ?(minify = true) = to_json ~minify matches
-
 let ts_to_json ?(minify = true) = to_json ~minify brs
-
 let dtmc_to_json ?(minify = true) = to_json ~minify pbrs
-
 let ctmc_to_json ?(minify = true) = to_json ~minify sbrs
-
 let mdp_to_json ?(minify = true) = to_json ~minify abrs
 
 (* Decoder *)
@@ -304,7 +288,6 @@ let err_cmp l =
   "'" ^ n ^ "' = '" ^ n' ^ "'"
 
 let type_err _ msg = "Error: " ^ msg ^ " expected."
-
 let disj_type_err = String.concat "|"
 
 let json_of_src ?(encoding = `UTF_8) src =
@@ -347,7 +330,6 @@ let exp_int = function
   | (`A _ | `Bool _ | `String _ | `Null | `O _) as j -> Error (j, "'int'")
 
 let bind f = function Ok v -> f v | Error _ as e -> e
-
 let ( >>= ) f g = bind g f
 
 let exp_singleton name f = function
@@ -542,7 +524,8 @@ let exp_place = function
         exp_bmatrix v3 r n >>= fun rn ->
         exp_bmatrix v4 r s >>= fun rs ->
         exp_bmatrix v5 n n >>= fun nn ->
-        exp_bmatrix v6 n s >>= fun ns -> Ok Place.{ r; n; s; rn; rs; nn; ns; trans = None }
+        exp_bmatrix v6 n s >>= fun ns ->
+        Ok Place.{ r; n; s; rn; rs; nn; ns; trans = None }
       else
         Error
           ( t,
@@ -628,13 +611,9 @@ let of_json encoding s f =
   | `JSON j -> parse_err @@ f j
 
 let big_of_json ?(encoding = `UTF_8) s = of_json encoding s exp_big
-
 let react_of_json ?(encoding = `UTF_8) s = of_json encoding s exp_react
-
 let preact_of_json ?(encoding = `UTF_8) s = of_json encoding s exp_preact
-
 let sreact_of_json ?(encoding = `UTF_8) s = of_json encoding s exp_sreact
-
 let nreact_of_json ?(encoding = `UTF_8) s = of_json encoding s exp_nreact
 
 (* INTERFACE TO MATCHING ENGINE *)

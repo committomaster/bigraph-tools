@@ -84,11 +84,12 @@ struct
     | `b `float -> ENum (Num_float_val (0.0, Loc.dummy_loc))
     | `b `string -> EStr (Str_val ("str", Loc.dummy_loc))
 
-  type typed_store_val =
-    { sval : store_val;
-      styp : store_type;
-      loc : Loc.t;
-      mutable used : bool }
+  type typed_store_val = {
+    sval : store_val;
+    styp : store_type;
+    loc : Loc.t;
+    mutable used : bool;
+  }
 
   let assign_type (v : store_val) env_t =
     let assign_type_forms = List.map (fun _ -> next_gen ()) in
@@ -114,7 +115,6 @@ struct
   type store = typed_store_val Base.H_string.t
 
   let get_type t = t.styp
-
   let bindings = Base.H_string.length
 
   type p_class_list = T.p_class list
@@ -203,7 +203,8 @@ struct
 
   (******** GET FUNCTIONS *********)
 
-  let fetch id p (aux : typed_store_val -> 'a) (scope : scope) (env : store) =
+  let fetch id p (aux : typed_store_val -> 'a) (scope : scope) (env : store)
+      =
     try aux (ScopeMap.find id scope)
     with Not_found -> (
       match Base.H_string.find env id with
@@ -230,24 +231,22 @@ struct
     let aux = function
       | { sval = Float _ as v; _ }
       | { sval = Int _ as v; _ }
-      | { sval = Str _ as v; _ }
-          -> v
+      | { sval = Str _ as v; _ } ->
+          v
       | x -> badly_typed x (`core_val (`g core_type_str)) p
     in
     fetch id p aux scope env
 
   let get_num id p scope env =
     let aux = function
-      | { sval = Float _ as v; _ }
-      | { sval = Int _ as v; _ }
-        -> v
+      | { sval = Float _ as v; _ } | { sval = Int _ as v; _ } -> v
       | x -> badly_typed x (`core_val (`g int_or_float)) p
     in
     fetch id p aux scope env
 
   let get_str id p scope env =
     let aux = function
-      | { sval = Str s; _} -> s
+      | { sval = Str s; _ } -> s
       | x -> badly_typed x (`core_val (`b `string)) p
     in
     fetch id p aux scope env
@@ -255,10 +254,12 @@ struct
   let get_ctrl id arity p env =
     match Base.H_string.find env id with
     | None -> raise (ERROR (Unbound_variable id, p))
-    | Some ( { sval = A_ctrl c; _ } as s)
-    | Some ( { sval = Ctrl c; _ } as s) ->
+    | Some ({ sval = A_ctrl c; _ } as s) | Some ({ sval = Ctrl c; _ } as s)
+      ->
         let a = Ctrl.arity c in
-        if a = arity then (s.used <- true; c)
+        if a = arity then (
+          s.used <- true;
+          c)
         else raise (ERROR (Arity (id, a, arity), p))
     | Some x -> badly_typed x (`big_val (`ctrl arity)) p
 
@@ -267,7 +268,9 @@ struct
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some ({ sval = A_ctrl_fun (a, forms); styp = t; _ } as s)
     | Some ({ sval = Ctrl_fun (a, forms); styp = t; _ } as s) ->
-        if a = arity then (s.used <- true; (a, forms, t))
+        if a = arity then (
+          s.used <- true;
+          (a, forms, t))
         else raise (ERROR (Arity (id, a, arity), p))
     | Some x -> badly_typed x (`lambda (act_types, `ctrl arity)) p
 
@@ -290,27 +293,35 @@ struct
     match Base.H_string.find env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some ({ sval = Big b; _ } as s) ->
-        s.used <- true; b
+        s.used <- true;
+        b
     | Some x -> badly_typed x (`big_val `big) p
 
   let get_big_fun id arg_types p env =
     match Base.H_string.find env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some ({ sval = Big_fun (exp, forms); styp = t; _ } as s) ->
-        s.used <- true; (exp, forms, t)
+        s.used <- true;
+        (exp, forms, t)
     | Some x -> badly_typed x (`lambda (arg_types, `big)) p
 
   let get_react id p (env : store) =
     match Base.H_string.find env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some ({ sval = React r; _ } as s) ->
-        s.used <- true; r
+        s.used <- true;
+        r
     | Some x -> badly_typed x (`big_val `react) p
 
   let get_react_fun id arg_types p env =
     match Base.H_string.find env id with
     | None -> raise (ERROR (Unbound_variable id, p))
-    | Some ({ sval = React_fun (a, rew, l, r, eta, conds, label, forms); styp = t; _ } as s) ->
+    | Some
+        ({
+           sval = React_fun (a, rew, l, r, eta, conds, label, forms);
+           styp = t;
+           _;
+         } as s) ->
         s.used <- true;
         (a, rew, l, r, label, eta, conds, forms, t)
     | Some x -> badly_typed x (`lambda (arg_types, `react)) p
@@ -489,20 +500,25 @@ struct
     | EOp op -> eval_op op scope env
     | EFn fn -> eval_fn fn scope env
 
-  (* Upcast exps to use floats throughout. Means labels such as 1/8 eval correctly *)
-  (* TODO: Will not upcast variables if they are ints; needs casting experssions *)
+  (* Upcast exps to use floats throughout. Means labels such as 1/8 eval
+     correctly *)
+  (* TODO: Will not upcast variables if they are ints; needs casting
+     experssions *)
   let rec upcast_to_float (exp : exp) : exp =
     let upcast_num = function
       | Num_int_val (v, p) -> Num_float_val (float_of_int v, p)
       | e -> e
     in
     let upcast_op = function
-        | Plus (e1, e2, loc) -> Plus (upcast_to_float e1, upcast_to_float e2, loc)
-        | Minus (e1, e2, loc) -> Minus (upcast_to_float e1, upcast_to_float e2, loc)
-        | UMinus (e1, loc) -> UMinus (upcast_to_float e1, loc)
-        | Prod (e1, e2, loc) -> Prod (upcast_to_float e1, upcast_to_float e2, loc)
-        | Div (e1, e2, loc) -> Div (upcast_to_float e1, upcast_to_float e2, loc)
-        | Pow (e1, e2, loc) -> Pow (upcast_to_float e1, upcast_to_float e2, loc)
+      | Plus (e1, e2, loc) ->
+          Plus (upcast_to_float e1, upcast_to_float e2, loc)
+      | Minus (e1, e2, loc) ->
+          Minus (upcast_to_float e1, upcast_to_float e2, loc)
+      | UMinus (e1, loc) -> UMinus (upcast_to_float e1, loc)
+      | Prod (e1, e2, loc) ->
+          Prod (upcast_to_float e1, upcast_to_float e2, loc)
+      | Div (e1, e2, loc) -> Div (upcast_to_float e1, upcast_to_float e2, loc)
+      | Pow (e1, e2, loc) -> Pow (upcast_to_float e1, upcast_to_float e2, loc)
     in
     let upcast_fn = function
       | Abs (e, loc) -> Abs (upcast_to_float e, loc)
@@ -538,9 +554,7 @@ struct
              (Wrong_type (fst (assign_type e []), `core_val (`b `string)), p))
 
   let cast_int (e : store_val) p = Int (as_int e p)
-
   let cast_float (e : store_val) p = Float (as_float e p)
-
   let cast_str (e : store_val) p = Str (as_str e p)
 
   let eval_exps exps (scope : scope) (env : store) =
@@ -565,7 +579,9 @@ struct
 
   let extend_scope (scope : scope) (forms : Id.t list)
       (nums : store_val list) (args_t : core_type list) (p : Loc.t) =
-    let aux id v t = ScopeMap.add id { sval = v; styp = t; loc = p; used = false } in
+    let aux id v t =
+      ScopeMap.add id { sval = v; styp = t; loc = p; used = false }
+    in
     List.combine forms (List.combine nums args_t)
     |> List.fold_left (fun s (id, (v, t)) -> aux id v (`core_val t) s) scope
 
@@ -726,7 +742,6 @@ struct
           (Big.ppar_seq ~start:0 ~stop:n' (fun _ -> b_v), env_t')
 
   let eval_eta = function Some (l, _) -> Some (Fun.parse l) | None -> None
-
   let is_some = function Some _ -> true | None -> false
 
   let eval_conds conds scope env env_t =
@@ -763,10 +778,8 @@ struct
       P.parse_react name lhs_v rhs_v ~conds:conds'
         (match l with
         | Some f_exp ->
-          if String.equal action "" then
-            `F (lblf f_exp p)
-          else
-            `P (action, reward, lblf f_exp p)
+            if String.equal action "" then `F (lblf f_exp p)
+            else `P (action, reward, lblf f_exp p)
         | None -> `E ())
         eta p
     with
@@ -787,11 +800,35 @@ struct
 
   let param_to_vals = function
     | { sval = Int_param vals; loc = p; _ } ->
-        List.map (fun v -> { sval = Int v; styp = `core_val (`b `int); loc = p; used = false} ) vals
+        List.map
+          (fun v ->
+            {
+              sval = Int v;
+              styp = `core_val (`b `int);
+              loc = p;
+              used = false;
+            })
+          vals
     | { sval = Float_param vals; loc = p; _ } ->
-        List.map (fun v -> { sval = Float v; styp = `core_val (`b `float); loc = p; used = false }) vals
+        List.map
+          (fun v ->
+            {
+              sval = Float v;
+              styp = `core_val (`b `float);
+              loc = p;
+              used = false;
+            })
+          vals
     | { sval = Str_param vals; loc = p; _ } ->
-        List.map (fun v -> { sval = Str v; styp = `core_val (`b `string); loc = p; used = false }) vals
+        List.map
+          (fun v ->
+            {
+              sval = Str v;
+              styp = `core_val (`b `string);
+              loc = p;
+              used = false;
+            })
+          vals
     | _ -> assert false
 
   let is_param id env p =
@@ -849,11 +886,13 @@ struct
            try
              let env_t' = app_exn env_t (dom_of_lambda t) args_t in
              let scope' = extend_scope scope forms exps args_t p in
-             let full_name = Printf.sprintf "%s(%s)"
-               id (List.map string_of_store_val exps |> String.concat ",") in
+             let full_name =
+               Printf.sprintf "%s(%s)" id
+                 (List.map string_of_store_val exps |> String.concat ",")
+             in
              let r, env_t'' =
-               eval_react full_name action reward l r eta conds label scope' env
-                 env_t' p
+               eval_react full_name action reward l r eta conds label scope'
+                 env env_t' p
              in
              (r :: acc, env_t'')
            with UNIFICATION ->
@@ -945,26 +984,26 @@ struct
     let read_from_file file =
       let ch = open_in file in
       let s =
-        really_input_string ch (in_channel_length ch)
-        |> Big.of_string in
+        really_input_string ch (in_channel_length ch) |> Big.of_string
+      in
       close_in ch;
-      (s, []), Loc.dummy_loc
+      ((s, []), Loc.dummy_loc)
     in
     let read_from_model =
       match exp with
       | Init (id, p) ->
-        (eval_big (Big_var (id, p)) ScopeMap.empty env env_t, p)
+          (eval_big (Big_var (id, p)) ScopeMap.empty env env_t, p)
       | Init_fun (id, args, p) ->
-        (eval_big (Big_var_fun (id, args, p)) ScopeMap.empty env env_t, p)
+          (eval_big (Big_var_fun (id, args, p)) ScopeMap.empty env env_t, p)
     in
     let (b, store), p =
       match Cmd.defaults.initfile with
-      | Some f -> (
-          (** TODO: Generalise info log output *)
+      | Some f ->
+          (* TODO: Generalise info log output *)
           if not Cmd.defaults.quiet then
-          fprintf err_formatter
-            "@[<v>@[Info: Reading initial bigraph from file: %s@]@." f;
-          read_from_file f)
+            fprintf err_formatter
+              "@[<v>@[Info: Reading initial bigraph from file: %s@]@." f;
+          read_from_file f
       | None -> read_from_model
     in
     if Big.is_ground b then (b, store)
@@ -975,8 +1014,7 @@ struct
   let add_to_store fmt c env id (v : typed_store_val) =
     (match Base.H_string.find env id with
     | Some x ->
-        report_warning fmt c
-          (Multiple_declaration (id, x.loc, v.loc))
+        report_warning fmt c (Multiple_declaration (id, x.loc, v.loc))
     | None -> ());
     Base.H_string.replace env id v
 
@@ -1084,8 +1122,8 @@ struct
           let v = cast_int (eval_exp exp ScopeMap.empty env) p in
           List.iter
             (fun id ->
-               add_to_store fmt c env id @@
-                 create_tval v (fst (assign_type v [])) p)
+              add_to_store fmt c env id
+              @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_int (ids, Param_int_range (start, incr, stop, _), p) ->
           let s = as_int (eval_exp start ScopeMap.empty env) p in
@@ -1098,8 +1136,8 @@ struct
           in
           List.iter
             (fun id ->
-               add_to_store fmt c env id @@
-                 create_tval v (fst (assign_type v [])) p)
+              add_to_store fmt c env id
+              @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_int (ids, Param_int_set (exps, _), p) ->
           let v =
@@ -1109,15 +1147,15 @@ struct
           in
           List.iter
             (fun id ->
-               add_to_store fmt c env id @@
-                 create_tval v (fst (assign_type v [])) p)
+              add_to_store fmt c env id
+              @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_float (ids, Param_float_val (exp, _), p) ->
           let v = cast_float (eval_exp exp ScopeMap.empty env) p in
           List.iter
             (fun id ->
-              add_to_store fmt c env id @@
-                 create_tval v (fst (assign_type v [])) p)
+              add_to_store fmt c env id
+              @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_float (ids, Param_float_range (start, incr, stop, _), p) ->
           let s = as_float (eval_exp start ScopeMap.empty env) p in
@@ -1130,8 +1168,8 @@ struct
           in
           List.iter
             (fun id ->
-              add_to_store fmt c env id @@
-                 create_tval v (fst (assign_type v [])) p)
+              add_to_store fmt c env id
+              @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_float (ids, Param_float_set (exps, _), p) ->
           let v =
@@ -1142,15 +1180,15 @@ struct
           in
           List.iter
             (fun id ->
-              add_to_store fmt c env id @@
-                 create_tval v (fst (assign_type v [])) p)
+              add_to_store fmt c env id
+              @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_str (ids, Param_str_val (exp, _), p) ->
           let s = cast_str (eval_exp exp ScopeMap.empty env) p in
           List.iter
             (fun id ->
-              add_to_store fmt c env id @@
-                 create_tval s (fst (assign_type s [])) p)
+              add_to_store fmt c env id
+              @@ create_tval s (fst (assign_type s [])) p)
             ids
       | Param_str (ids, Param_str_set (exps, _), p) ->
           let v =
@@ -1160,8 +1198,8 @@ struct
           in
           List.iter
             (fun id ->
-              add_to_store fmt c env id @@
-                 create_tval v (fst (assign_type v [])) p)
+              add_to_store fmt c env id
+              @@ create_tval v (fst (assign_type v [])) p)
             ids
     in
     List.iter aux params
@@ -1242,18 +1280,20 @@ struct
   let warn_unused env =
     let warn typ n p =
       fprintf err_formatter
-        "@[<v>@[Warning: %s %s is defined but not used (%s) @]@."
-        typ n (Loc.string_of_pos p) in
-    let check_unused id v = match v with
+        "@[<v>@[Warning: %s %s is defined but not used (%s) @]@." typ n
+        (Loc.string_of_pos p)
+    in
+    let check_unused id v =
+      match v with
       | { sval = React _; loc = p; used = false; _ }
-      | { sval = React_fun _; loc = p; used = false; _ }
-          -> warn "react" id p
+      | { sval = React_fun _; loc = p; used = false; _ } ->
+          warn "react" id p
       | { sval = A_ctrl _; loc = p; used = false; _ }
-      | { sval = Ctrl _; loc = p; used = false; _ }
-          -> warn "ctrl" id p
+      | { sval = Ctrl _; loc = p; used = false; _ } ->
+          warn "ctrl" id p
       | { sval = Big _; loc = p; used = false; _ }
-      | { sval = Big_fun _; loc = p; used = false; _ }
-          -> warn "big" id p
+      | { sval = Big_fun _; loc = p; used = false; _ } ->
+          warn "big" id p
       | _ -> ()
     in
     Base.H_string.iter check_unused env

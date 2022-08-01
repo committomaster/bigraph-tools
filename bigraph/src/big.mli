@@ -77,15 +77,16 @@ val of_string : string -> t
 val parse : string -> t
 (** Parse a bigraph.
 
-     {[ Example Input Format:
-       2 2 0 2
-       A A
-       10
-       10
-       01
-       00
-       1 1 2 f
-       1 2 2 f
+    {[
+      Example Input Format:
+      2 2 0 2
+      A A
+      10
+      10
+      01
+      00
+      1 1 2 f
+      1 2 2 f
     ]}
 
     The first line specifies the number of regions, nodes, sites, and links
@@ -96,8 +97,6 @@ val parse : string -> t
     documentation of {!val:Big.to_string}.
 
     @raise Invalid_argument if the input cannot be parsed. *)
-
-
 
 val to_dot : t -> string -> string
 (** [to_dot b n] compute the string expressing bigraph [b] named [n] in [dot]

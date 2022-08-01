@@ -13,17 +13,12 @@ end
 (** Output signature fo the functor {!Priority.Make}. *)
 module type P = sig
   type r_t
-
   type r_label
-
   type p_class = P_class of r_t list | P_rclass of r_t list
 
   val is_valid : p_class -> bool
-
   val is_valid_list : p_class list -> bool
-
   val cardinal : p_class list -> int
-
   val rewrite : Big.t -> p_class list -> Big.t * int
 
   val scan :

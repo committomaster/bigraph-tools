@@ -6,7 +6,9 @@ module type S = sig
   val to_string : t -> string
   (** Return the string representation of a set. Example:
 
-      {[ {1,4,7} ]} *)
+      {[
+        {1,4,7}
+      ]} *)
 
   val pp : Format.formatter -> t -> unit
   (** Pretty printer. *)
@@ -44,8 +46,11 @@ end
 (* Derived IntSet operations given a set *)
 module IntSetDerived (T : Set.S with type elt = int) = struct
   module S =
-    Base.S_opt (T) (struct
+    Base.S_opt
+      (T)
+      (struct
         type t = int
+
         let pp = Format.pp_print_int
       end)
 
@@ -60,8 +65,8 @@ module IntSetDerived (T : Set.S with type elt = int) = struct
   let to_string s =
     "{" ^ (List.map string_of_int (T.elements s) |> String.concat ",") ^ "}"
 
-  (* Given a non-negative integer i return ordinal i = {0,1,....,i-1} i.e. set
-     with cardinality i. *)
+  (* Given a non-negative integer i return ordinal i = {0,1,....,i-1} i.e.
+     set with cardinality i. *)
   let of_int i =
     assert (i >= 0);
     let rec loop i acc =
@@ -75,13 +80,15 @@ module IntSetDerived (T : Set.S with type elt = int) = struct
   let apply iso s =
     T.fold
       (fun i acc ->
-         match Iso.apply iso i with None -> acc | Some i' -> T.add i' acc)
+        match Iso.apply iso i with None -> acc | Some i' -> T.add i' acc)
       s T.empty
 
   (* Generates an isomorphism to fix the numbering of a set of int. [2;5;6;7]
      --> [(2,0),(5,1),(6,2),(7,3)] *)
   let fix s =
-    T.elements (of_int (T.cardinal s)) |> List.combine (T.elements s) |> Iso.of_list
+    T.elements (of_int (T.cardinal s))
+    |> List.combine (T.elements s)
+    |> Iso.of_list
 
   let union_list = List.fold_left (fun acc s -> T.union s acc) T.empty
 
@@ -93,34 +100,36 @@ module IntSetDerived (T : Set.S with type elt = int) = struct
   let rec merge = function
     | [] -> []
     | s :: l' ->
-      let s', l'' = augment s l' in
-      s' :: merge l''
+        let s', l'' = augment s l' in
+        s' :: merge l''
 
   let iso_dom i = Iso.fold (fun i _ acc -> T.add i acc) i T.empty
-
   let iso_codom i = Iso.fold (fun _ j acc -> T.add j acc) i T.empty
-
 end
 
 module StdIntSet = struct
-  module ST = (Set.Make (struct
-        type t = int
-        let compare = int_compare
-      end))
+  module ST = Set.Make (struct
+    type t = int
 
-  include IntSetDerived(ST)
+    let compare = int_compare
+  end)
+
+  include IntSetDerived (ST)
 end
 
 module BitIntSet : S = struct
-  include IntSetDerived(Bitset)
+  include IntSetDerived (Bitset)
 
   (** Performance overrides *)
   let of_int = Bitset.ordinal
+
   let off i s = Bitset.shift i s
   let is_singleton s = cardinal s = 1
 end
 
-(* Where the magic can happen; Later we should parameterise everything with functors *)
+(* Where the magic can happen; Later we should parameterise everything with
+   functors *)
 (* module IntSet = StdIntSet *)
 module IntSet = BitIntSet
+
 type t = IntSet.t

@@ -42,82 +42,49 @@ val pp_occ : Format.formatter -> occ -> unit
 (** External solver interface. *)
 module type E = sig
   type t
-
   type var
-
   type lit
 
   val create : unit -> t
-
   val set_verbosity : t -> int -> unit
-
   val add_clause : t -> lit list -> unit
-
   val add_clause_empty : t -> unit
-
   val add_clause_unit : t -> lit -> unit
-
   val add_clause_binary : t -> lit -> lit -> unit
-
   val add_clause_ternary : t -> lit -> lit -> lit -> unit
-
   val add_clause_quaternary : t -> lit -> lit -> lit -> lit -> unit
-
   val add_at_most : t -> lit list -> int -> unit
-
   val add_at_least : t -> lit list -> int -> unit
-
   val add_exactly : t -> lit list -> int -> unit
-
   val new_var : t -> var
-
   val simplify : t -> unit
-
   val solve : t -> solution
-
   val solve_all : t -> var list -> var list list
-
   val value_of : t -> var -> value
-
   val get_stats : t -> stats
-
   val positive_lit : var -> lit
-
   val negative_lit : var -> lit
-
   val negate : lit -> lit
 end
 
 (** Solver interface. *)
 module type S = sig
   val solver_type : solver_t
-
   val string_of_solver_t : string
 
   include E
 
   val new_var_vector : t -> int -> var array
-
   val new_var_matrix : t -> int -> int -> var array array
-
   val add_clauses : t -> lit list list -> unit
-
   val add_implication : t -> lit -> lit list list -> unit
-
   val add_iff : t -> lit -> lit list list -> unit
-
   val add_conj_pairs : t -> (lit * lit) list -> unit
-
   val add_fun : t -> var array array -> unit
-
   val add_injection : t -> var array array -> unit
-
   val add_bijection : t -> var array array -> unit
-
   val ban : t -> var list -> unit
-
   val get_iso : t -> var array array -> Iso.t
-
   val get_fun : t -> var array array -> Fun.t
 end
 
@@ -173,11 +140,12 @@ module type M = sig
       each output pair are an automorphism over the place graph and an
       automorphism over the link graph, respectively. *)
 
-  val occurrences : ?rname:string -> target:Big.t -> pattern:Big.t -> unit -> occ list
-  (** [occurrences ?rname ~target ~pattern] returns a list of occurrences. Each
-      occurrence is normalised by picking the smallest occurrence
-      (lexicographic ordering) in the symmetry group. [?rname] allows accessing
-      cached automorphisms.
+  val occurrences :
+    ?rname:string -> target:Big.t -> pattern:Big.t -> unit -> occ list
+  (** [occurrences ?rname ~target ~pattern] returns a list of occurrences.
+      Each occurrence is normalised by picking the smallest occurrence
+      (lexicographic ordering) in the symmetry group. [?rname] allows
+      accessing cached automorphisms.
 
       @raise NODE_FREE when the [~pattern] has an empty node set. *)
 

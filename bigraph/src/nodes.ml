@@ -10,9 +10,7 @@ type t = {
 }
 
 let empty = { ctrl = M_int.empty; sort = M_string.empty; size = 0 }
-
 let is_empty s = s.size = 0
-
 let size s = s.size
 
 let add_s name v m =
@@ -30,7 +28,6 @@ let add i c ns =
   }
 
 let fold f s = M_int.fold f s.ctrl
-
 let iter f s = M_int.iter f s.ctrl
 
 let pp out s =
@@ -144,5 +141,4 @@ let not_sub a b =
   with Exit -> true
 
 let norm s = List.map Ctrl.long_name (controls s)
-
 let equal a b = Base.list_equal Ctrl.equal (controls a) (controls b)
