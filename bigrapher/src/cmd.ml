@@ -288,37 +288,40 @@ let const_conv =
     try
       let i = String.index s '=' in
       let len = String.length s in
-      Some ((String.sub s 0 i), (String.sub s (i + 1) (len - i - 1)))
+      Some (String.sub s 0 i, String.sub s (i + 1) (len - i - 1))
     with Not_found -> None
-  and err_msg = "Could not parse assignment"
-  in let parse s =
-       match split s with
-       | None -> Error (`Msg err_msg)
-       | Some (id, v) -> (
-           match int_of_string_opt v with
-           | Some v ->
-             Ok
-               (Ast.Cint
-                  {
-                    d_id = id;
-                    d_exp = ENum (Num_int_val (v, Loc.dummy_loc));
-                    d_loc = Loc.dummy_loc;
-                  })
-           | None -> match float_of_string_opt v with
-             | Some v ->  Ok
-                            (Ast.Cfloat
-                               {
-                                 d_id = id;
-                                 d_exp = ENum (Num_float_val (v, Loc.dummy_loc));
-                                 d_loc = Loc.dummy_loc;
-                               })
-             | None ->  Ok
-                          (Ast.Cstr
-                             {
-                               d_id = id;
-                               d_exp = EStr (Str_val (v, Loc.dummy_loc));
-                               d_loc = Loc.dummy_loc;
-                             }))
+  and err_msg = "Could not parse assignment" in
+  let parse s =
+    match split s with
+    | None -> Error (`Msg err_msg)
+    | Some (id, v) -> (
+        match int_of_string_opt v with
+        | Some v ->
+            Ok
+              (Ast.Cint
+                 {
+                   d_id = id;
+                   d_exp = ENum (Num_int_val (v, Loc.dummy_loc));
+                   d_loc = Loc.dummy_loc;
+                 })
+        | None -> (
+            match float_of_string_opt v with
+            | Some v ->
+                Ok
+                  (Ast.Cfloat
+                     {
+                       d_id = id;
+                       d_exp = ENum (Num_float_val (v, Loc.dummy_loc));
+                       d_loc = Loc.dummy_loc;
+                     })
+            | None ->
+                Ok
+                  (Ast.Cstr
+                     {
+                       d_id = id;
+                       d_exp = EStr (Str_val (v, Loc.dummy_loc));
+                       d_loc = Loc.dummy_loc;
+                     })))
   and print_format pf = function
     | Ast.Cint i -> pp_print_string pf (i.d_id ^ "=<exp>")
     | Ast.Cfloat f -> pp_print_string pf (f.d_id ^ "=<exp>")
