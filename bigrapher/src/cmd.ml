@@ -284,43 +284,42 @@ let check_dot () =
         dot_msg)
 
 let const_conv =
-  let lexer = Genlex.make_lexer [ "=" ] in
-  let parse (s : string) =
-    let toks = lexer (Stream.of_string s) in
-    let varid = Stream.next toks in
-    let _eq = Stream.next toks in
-    let v = Stream.next toks in
-    match varid with
-    | Ident i -> (
-        match v with
-        | Int v ->
-            Ok
-              (Ast.Cint
-                 {
-                   d_id = i;
-                   d_exp = ENum (Num_int_val (v, Loc.dummy_loc));
-                   d_loc = Loc.dummy_loc;
-                 })
-        | Float v ->
-            Ok
-              (Ast.Cfloat
-                 {
-                   d_id = i;
-                   d_exp = ENum (Num_float_val (v, Loc.dummy_loc));
-                   d_loc = Loc.dummy_loc;
-                 })
-        | String v ->
-            Ok
-              (Ast.Cstr
-                 {
-                   d_id = i;
-                   d_exp = EStr (Str_val (v, Loc.dummy_loc));
-                   d_loc = Loc.dummy_loc;
-                 })
-        | _ -> Error (`Msg "Could not parse assignment"))
-    | _ -> Error (`Msg "Could not parse assignment")
-  in
-  let print_format pf = function
+  let split s =
+    try
+      let i = String.index s '=' in
+      let len = String.length s in
+      Some ((String.sub s 0 i), (String.sub s (i + 1) (len - i - 1)))
+    with Not_found -> None
+  and err_msg = "Could not parse assignment"
+  in let parse s =
+       match split s with
+       | None -> Error (`Msg err_msg)
+       | Some (id, v) -> (
+           match int_of_string_opt v with
+           | Some v ->
+             Ok
+               (Ast.Cint
+                  {
+                    d_id = id;
+                    d_exp = ENum (Num_int_val (v, Loc.dummy_loc));
+                    d_loc = Loc.dummy_loc;
+                  })
+           | None -> match float_of_string_opt v with
+             | Some v ->  Ok
+                            (Ast.Cfloat
+                               {
+                                 d_id = id;
+                                 d_exp = ENum (Num_float_val (v, Loc.dummy_loc));
+                                 d_loc = Loc.dummy_loc;
+                               })
+             | None ->  Ok
+                          (Ast.Cstr
+                             {
+                               d_id = id;
+                               d_exp = EStr (Str_val (v, Loc.dummy_loc));
+                               d_loc = Loc.dummy_loc;
+                             }))
+  and print_format pf = function
     | Ast.Cint i -> pp_print_string pf (i.d_id ^ "=<exp>")
     | Ast.Cfloat f -> pp_print_string pf (f.d_id ^ "=<exp>")
     | Ast.Cstr s -> pp_print_string pf (s.d_id ^ "=<exp>")
