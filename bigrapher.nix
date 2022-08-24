@@ -47,11 +47,11 @@ let self = rec {
     name = "bigrapher-${o.version}-full";
 
     buildPhase = ''
-        BIG_ALL_SOLVERS=1 dune build @install --profile=allsolvers
+        dune build @install --profile=allsolvers
       '';
 
     installPhase = ''
-        BIG_ALL_SOLVERS=1 dune install --profile=allsolvers --prefix=$out
+        dune install --profile=allsolvers --prefix=$out
       '';
     });
   };
