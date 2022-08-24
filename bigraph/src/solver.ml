@@ -1532,7 +1532,7 @@ module Make_SAT (S : S) : M = struct
         S.add_injection solver v;
         (* Add injection over closed edges *)
         S.add_injection solver w;
-        (* Add Tseitin C4: ctrl, edges and degrees in the palce graphs.
+        (* Add Tseitin C4: ctrl, edges and degrees in the place graphs.
            Return list of vectors of auxiliary vars. *)
         let js0 =
           P.add_c4 ~target:t.p ~pattern:p.p ~n_t:t.n ~n_p:p.n solver v
@@ -1720,11 +1720,12 @@ module Make_SAT (S : S) : M = struct
       || Link.max_ports p.l > Link.max_ports t.l)
 
   let auto b =
-    (try
-       solver_setup b b |> filter_solve_all b b (Place.trans b.p)
-       |> fun occs -> O.fold (fun o acc -> (o.nodes, o.edges) :: acc) occs []
-     with NO_MATCH -> [])
-    |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
+    try
+      solver_setup b b |> filter_solve_all b b (Place.trans b.p)
+      |> fun occs -> O.fold (fun o acc ->
+          if (Iso.is_id o.nodes && Iso.is_id o.edges) then acc
+          else (o.nodes, o.edges) :: acc) occs []
+    with NO_MATCH -> []
 
   let occurs ~target:t ~pattern:p =
     Big.(
