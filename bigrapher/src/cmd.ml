@@ -35,6 +35,9 @@ type settings = {
   mutable initfile : file option;
   mutable checkpoint : int option;
   mutable solver : Bigraph.Solver.solver_t;
+  mutable fmt_columns : int;
+  mutable fmt_norm : bool;
+  mutable fmt_out : file option;
 }
 
 let default_formats = [ Dot ]
@@ -66,10 +69,14 @@ let defaults =
     running_time = false;
     initfile = None;
     checkpoint = None;
-    solver = Bigraph.Solver.MCARD (* MiniCARD *);
+    solver = Bigraph.Solver.MCARD;
+    (* MiniCARD *)
+    fmt_columns = 80;
+    fmt_norm = false;
+    fmt_out = None;
   }
 
-type cmd_t = Check | Full | Sim | Exit
+type cmd_t = Check | Fmt | Full | Sim | Exit
 
 (* Stand alone options *)
 let print_table fmt rows ?(offset = 0) f_l f_r =
@@ -139,9 +146,11 @@ let parse_solver_type = function
   | ("MAPLE" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.MAPLE
   | ("CADICAL" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.CADICAL
   | x ->
-      fprintf err_formatter "@[<v>%s: %s@]%!"
+      fprintf err_formatter
+        "@[<h 2>%s@ \"%s\" is not a recognised solver.@;\
+         Using MiniCARD instead.@]@."
         (warn_opt defaults.colors)
-        ("\"" ^ x ^ "\" is not a recognised solver. Using MiniCARD instead.");
+        x;
       Bigraph.Solver.MCARD
 
 [%%if defined BIG_ALL_SOLVERS]
@@ -162,6 +171,11 @@ let eval_config fmt () =
   let config_str fmt () =
     let conf =
       [
+        ( "checkpoint",
+          fun fmt () ->
+            match defaults.checkpoint with
+            | None -> fprintf fmt "@[<hov>%s@]" "-"
+            | Some x -> fprintf fmt "@[<hov>%d@]" x );
         ( "colors",
           fun fmt () ->
             (match Sys.getenv_opt "BIGNOCOLORS" with
@@ -201,7 +215,19 @@ let eval_config fmt () =
           fun fmt () ->
             fprintf fmt "@[<hov>%s@]"
               (string_of_file defaults.export_transition_rewards) );
+        ( "fmt_columns",
+          fun fmt () -> fprintf fmt "@[<hov>%d@]" defaults.fmt_columns );
+        ( "fmt_norm",
+          fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.fmt_norm );
+        ( "fmt_out",
+          fun fmt () ->
+            fprintf fmt "@[<hov>%s@]" (string_of_file defaults.fmt_out) );
         ("help", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.help);
+        ( "initfile",
+          fun fmt () ->
+            match defaults.initfile with
+            | None -> fprintf fmt "@[<hov>%s@]" "-"
+            | Some x -> fprintf fmt "@[<hov>%s@]" x );
         ( "max_states",
           fun fmt () -> fprintf fmt "@[<hov>%d@]" defaults.max_states );
         ( "out_format",
@@ -240,16 +266,6 @@ let eval_config fmt () =
             | Some _ -> defaults.verb <- true);
             fprintf fmt "@[<hov>%b@]" defaults.verb );
         ("warn", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.warn);
-        ( "initfile",
-          fun fmt () ->
-            match defaults.initfile with
-            | None -> fprintf fmt "@[<hov>%s@]" "-"
-            | Some x -> fprintf fmt "@[<hov>%s@]" x );
-        ( "checkpoint",
-          fun fmt () ->
-            match defaults.checkpoint with
-            | None -> fprintf fmt "@[<hov>%s@]" "-"
-            | Some x -> fprintf fmt "@[<hov>%d@]" x );
       ]
     in
     print_table fmt conf (fun (x, _) -> x) (fun fmt (_, f) -> f fmt ())
@@ -264,8 +280,10 @@ let check_states () =
         true
     | None, None ->
         fprintf err_formatter
-          "@[A path must be specified for@ option@ \"-s\"@ unless it@ used@ \
-           with@ option@ \"-t\" @]";
+          "@[<h 2>%s@,\
+           A path must be specified for@ option@ \"-s\"@ unless it@ is@ \
+           used@ with@ option@ \"-t\" @]@."
+          (err_opt defaults.colors);
         false
     | Some _, None | Some _, Some _ -> true
   else true
@@ -274,14 +292,12 @@ let check_dot () =
   if not defaults.dot_installed then
     if List.mem Svg defaults.out_format then (
       (* reset flag *)
-      let dot_msg =
-        "`dot' is not installed on this system.\n\
-        \                        Reverting to dot output format."
-      in
       defaults.out_format <- default_formats;
-      fprintf err_formatter "@[<v>%s Warning: %s@]"
-        (warn_opt defaults.colors)
-        dot_msg)
+      fprintf err_formatter
+        "@[<h 2>%s@,\
+         `dot' is not installed on this system.@;\
+         Reverting to dot output format.@]@."
+        (warn_opt defaults.colors))
 
 let const_conv =
   let split s =
@@ -378,112 +394,131 @@ let copts consts debug ext graph lbls prism decls quiet states srew trew
   defaults.initfile <- initf;
   defaults.checkpoint <- checkpoint
 
+let vopt_int = Arg.opt ~vopt:(Some 0) (Arg.some Arg.int) None
+and opt_str = Arg.opt (Arg.some Arg.string) None
+and vopt_str = Arg.opt ~vopt:(Some "") (Arg.some Arg.string) None
+
+let debug = Arg.(value & flag & info [ "debug" ])
+and rtime = Arg.(value & flag & info [ "running-time" ])
+
+and consts =
+  let doc =
+    "Specify a comma-separated list of variable assignments.\n\
+    \               Example: `x=4,t=.56'."
+  in
+  Arg.(
+    value
+    & opt (list (conv const_conv)) []
+    & info [ "c"; "const" ] ~docv:"ASSIGNMENT" ~doc)
+
+and ext =
+  let doc =
+    "A comma-separated list of output formats.\n\
+    \               Supported formats are `dot', `json', `svg' and `txt'."
+  in
+  let env = Cmd.Env.info "BIGFORMAT" ~doc in
+  Arg.(
+    value
+    & opt (list (conv fconv)) [ Dot ]
+    & info [ "f"; "format" ] ~docv:"FORMAT" ~doc ~env)
+
+and graph =
+  let doc = "Export the transition system to $(docv)." in
+  Arg.(value & opt_str & info [ "t"; "export-ts" ] ~docv:"FILE" ~doc)
+
+and lbls =
+  let doc =
+    "Export the labelling function in PRISM csl format to $(docv)."
+  in
+  Arg.(value & opt_str & info [ "l"; "export-labels" ] ~docv:"FILE" ~doc)
+
+and prism =
+  let doc = "Export the transition system in PRISM tra format to $(docv)." in
+  Arg.(value & opt_str & info [ "p"; "export-prism" ] ~docv:"FILE" ~doc)
+
+and decls =
+  let doc = "Export each declaration to a file in $(docv)." in
+  Arg.(value & opt_str & info [ "d"; "export-decls" ] ~docv:"DIR" ~doc)
+
+and srew =
+  let doc = "Export state rewards in PRISM .rews format to $(docv)." in
+  Arg.(
+    value & opt_str & info [ "r"; "export-state-rewards" ] ~docv:"FILE" ~doc)
+
+and trew =
+  let doc = "Export transition rewards in PRISM .rewt format to $(docv)." in
+  Arg.(
+    value & opt_str
+    & info [ "R"; "export-transition-rewards" ] ~docv:"FILE" ~doc)
+
+and quiet =
+  let doc = "Disable progress indicator." in
+  let env = Cmd.Env.info "BIGQUIET" ~doc in
+  Arg.(value & flag & info [ "q"; "quiet" ] ~doc ~env)
+
+and states =
+  let doc =
+    "Export each state to a file in $(docv).\n\
+    \               State indices are used as file names.\n\
+    \               When $(docv) is omitted, it is inferred from\n\
+    \               option \"export-ts\"."
+  in
+  Arg.(value & vopt_str & info [ "s"; "export-states" ] ~docv:"DIR" ~doc)
+
+and verbose =
+  let doc = "Be more verbose." in
+  let env = Cmd.Env.info "BIGVERBOSE" ~doc in
+  Arg.(value & flag & info [ "v"; "verbose" ] ~doc ~env)
+
+and warn =
+  let doc = "Enable useful warnings." in
+  Arg.(value & flag & info [ "w"; "warnings" ] ~doc)
+
+and nocols =
+  let doc = "Disable colored output." in
+  let env = Cmd.Env.info "BIGNOCOLORS" ~doc in
+  Arg.(value & flag & info [ "n"; "no-colors" ] ~doc ~env)
+
+and solver =
+  let doc = "Select solver for matching engine.\n" ^ supported_solvers_str in
+  let env = Cmd.Env.info "BIGSOLVER" ~doc in
+  Arg.(value & opt string "MCARD" & info [ "solver" ] ~doc ~env)
+
+and initfile =
+  let doc = "Use bigraph specified in $(docv) as the intial state." in
+  Arg.(value & opt_str & info [ "initfile"; "i" ] ~docv:"FILE" ~doc)
+
+and checkpoint =
+  let doc = "Checkpoint (approximately) every $(docv) state to txt." in
+  Arg.(value & vopt_int & info [ "checkpoint" ] ~docv:"ith" ~doc)
+
+(* Common options for full and sim commands. *)
 let copts_t =
-  let vopt_int = Arg.opt ~vopt:(Some 0) (Arg.some Arg.int) None in
-  let opt_str = Arg.opt (Arg.some Arg.string) None in
-  let vopt_str = Arg.opt ~vopt:(Some "") (Arg.some Arg.string) None in
-  let debug = Arg.(value & flag & info [ "debug" ]) in
-  let rtime = Arg.(value & flag & info [ "running-time" ]) in
-  let consts =
-    let doc =
-      "Specify a comma-separated list of variable assignments.\n\
-      \               Example: `x=4,t=.56'."
-    in
-    Arg.(
-      value
-      & opt (list (conv const_conv)) []
-      & info [ "c"; "const" ] ~docv:"ASSIGNMENT" ~doc)
-  in
-  let ext =
-    let doc =
-      "A comma-separated list of output formats.\n\
-      \               Supported formats are `dot', `json', `svg' and `txt'."
-    in
-    let env = Cmd.Env.info "BIGFORMAT" ~doc in
-    Arg.(
-      value
-      & opt (list (conv fconv)) [ Dot ]
-      & info [ "f"; "format" ] ~docv:"FORMAT" ~doc ~env)
-  in
-  let graph =
-    let doc = "Export the transition system to $(docv)." in
-    Arg.(value & opt_str & info [ "t"; "export-ts" ] ~docv:"FILE" ~doc)
-  in
-  let lbls =
-    let doc =
-      "Export the labelling function in PRISM csl format to $(docv)."
-    in
-    Arg.(value & opt_str & info [ "l"; "export-labels" ] ~docv:"FILE" ~doc)
-  in
-  let prism =
-    let doc =
-      "Export the transition system in PRISM tra format to $(docv)."
-    in
-    Arg.(value & opt_str & info [ "p"; "export-prism" ] ~docv:"FILE" ~doc)
-  in
-  let decls =
-    let doc = "Export each declaration to a file in $(docv)." in
-    Arg.(value & opt_str & info [ "d"; "export-decls" ] ~docv:"DIR" ~doc)
-  in
-  let srew =
-    let doc = "Export state rewards in PRISM srew format to $(docv)." in
-    Arg.(
-      value & opt_str
-      & info [ "r"; "export-state-rewards" ] ~docv:"FILE" ~doc)
-  in
-  let trew =
-    let doc = "Export transition rewards in PRISM srew format to $(docv)." in
-    Arg.(
-      value & opt_str
-      & info [ "R"; "export-transition-rewards" ] ~docv:"FILE" ~doc)
-  in
-  let quiet =
-    let doc = "Disable progress indicator." in
-    let env = Cmd.Env.info "BIGQUIET" ~doc in
-    Arg.(value & flag & info [ "q"; "quiet" ] ~doc ~env)
-  in
-  let states =
-    let doc =
-      "Export each state to a file in $(docv).\n\
-      \               State indices are used as file names.\n\
-      \               When $(docv) is omitted, it is inferred from\n\
-      \               option \"export-ts\"."
-    in
-    Arg.(value & vopt_str & info [ "s"; "export-states" ] ~docv:"DIR" ~doc)
-  in
-  let verbose =
-    let doc = "Be more verbose." in
-    let env = Cmd.Env.info "BIGVERBOSE" ~doc in
-    Arg.(value & flag & info [ "v"; "verbose" ] ~doc ~env)
-  in
-  let warn =
-    let doc = "Enable useful warnings" in
-    Arg.(value & flag & info [ "w" ] ~doc)
-  in
-  let nocols =
-    let doc = "Disable colored output." in
-    let env = Cmd.Env.info "BIGNOCOLORS" ~doc in
-    Arg.(value & flag & info [ "n"; "no-colors" ] ~doc ~env)
-  in
-  let solver =
-    let doc =
-      "Select solver for matching engine.\n" ^ supported_solvers_str
-    in
-    let env = Cmd.Env.info "BIGSOLVER" ~doc in
-    Arg.(value & opt string "MCARD" & info [ "solver" ] ~doc ~env)
-  in
-  let initfile =
-    let doc = "Use bigraph specified in $(docv) as the intial state." in
-    Arg.(value & opt_str & info [ "initfile"; "i" ] ~docv:"FILE" ~doc)
-  in
-  let checkpoint =
-    let doc = "Checkpoint (approximately) every $(docv) state to txt." in
-    Arg.(value & vopt_int & info [ "checkpoint" ] ~docv:"ith" ~doc)
-  in
   Term.(
     const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ decls $ quiet
     $ states $ srew $ trew $ verbose $ warn $ nocols $ rtime $ solver
     $ initfile $ checkpoint)
+
+let columns =
+  let doc = "Set the line-wrap to $(docv)." in
+  Arg.(
+    value
+    & opt int defaults.fmt_columns
+    & info [ "W"; "wrap" ] ~docv:"INT" ~doc)
+
+and norm =
+  let doc =
+    "Enable model normalisation, i.e. rules, predicates, and actions\n\
+    \                are sorted in lexicographic order within the [aps]?brs \
+     block."
+  in
+  Arg.(value & flag & info [ "norm"; "N" ] ~doc)
+
+and format =
+  let doc =
+    "Export the formatted model to $(docv). Write to stdout if omitted."
+  in
+  Arg.(value & opt_str & info [ "o"; "output" ] ~docv:"FILE" ~doc)
 
 (* Sim options *)
 let sim_opts time steps seed =
@@ -499,7 +534,7 @@ let sim_opts_t =
   let time =
     let doc =
       "Set the maximum simulation time.\n\
-      \               This option is only valid for stochastic models"
+      \               This option is only valid for stochastic models."
     in
     Arg.(
       value & opt float defaults.time
@@ -527,7 +562,7 @@ let full_opts states = defaults.max_states <- states
 
 let full_opts_t =
   let states =
-    let doc = "Set the maximum number of states" in
+    let doc = "Set the maximum number of states." in
     Arg.(
       value
       & opt int defaults.max_states
@@ -544,24 +579,68 @@ let run f typ =
   else Exit
 
 let run_sim _copts _sopts f = run f Sim
-let run_check _copts f = run f Check
+let run_check _check_opts f = run f Check
 let run_full _copts _fopts f = run f Full
-let mdl_file = Arg.(value & pos 0 (some file) None & info [] ~docv:"FILE")
+let run_format _copts f = run f Fmt
+
+let mdl_file =
+  let doc = "Input model. Read from stdin if omitted." in
+  Arg.(value & pos 0 (some file) None & info [] ~docv:"FILE" ~doc)
 
 let sim_cmd =
-  let doc = "Simulate a model" in
+  let doc = "Simulate a model." in
   Cmd.v
     (Cmd.info "sim" ~doc ~exits:Cmd.Exit.defaults ~man:[])
     Term.(const run_sim $ copts_t $ sim_opts_t $ mdl_file)
 
 let check_cmd =
-  let doc = "Parse a model and check its validity" in
+  let doc = "Parse a model and check its validity."
+  and check_opts consts debug ext decls quiet verbose warn nocols =
+    defaults.consts <- consts;
+    defaults.debug <- debug;
+    defaults.out_format <- ext;
+    defaults.export_decls <- decls;
+    defaults.quiet <- quiet;
+    (* Check if it works *)
+    defaults.verb <- verbose;
+    defaults.warn <- warn;
+    defaults.colors <- not nocols
+  in
+  let check_opts_t =
+    Term.(
+      const check_opts $ consts $ debug $ ext $ decls $ verbose $ quiet
+      $ warn $ nocols)
+  in
   Cmd.v
     (Cmd.info "validate" ~doc ~exits:Cmd.Exit.defaults ~man:[])
-    Term.(const run_check $ copts_t $ mdl_file)
+    Term.(const run_check $ check_opts_t $ mdl_file)
+
+let format_cmd =
+  let doc = "Automatically reformat a model."
+  and fmt_opts consts debug quiet verbose warn nocols columns norm format =
+    defaults.consts <- consts;
+    defaults.debug <- debug;
+    defaults.quiet <- quiet;
+    (* Check if it works *)
+    defaults.verb <- verbose;
+    defaults.warn <- warn;
+    defaults.colors <- not nocols;
+    defaults.fmt_columns <- columns;
+    defaults.fmt_norm <- norm;
+    defaults.fmt_out <- format
+  in
+  let fmt_opts_t =
+    Term.(
+      const fmt_opts $ consts $ debug $ quiet $ verbose $ warn $ nocols
+      $ columns $ norm $ format)
+  in
+  Cmd.v
+    (Cmd.info "format" ~doc ~exits:Cmd.Exit.defaults ~man:[])
+    (* Check initfile and quiet *)
+    Term.(const run_format $ fmt_opts_t $ mdl_file)
 
 let full_cmd =
-  let doc = "Compute the transition system of a model" in
+  let doc = "Compute the transition system of a model." in
   Cmd.v
     (Cmd.info "full" ~doc ~exits:Cmd.Exit.defaults ~man:[])
     Term.(const run_full $ copts_t $ full_opts_t $ mdl_file)
@@ -575,12 +654,12 @@ let run_default cfg =
 
 let default_cmd =
   let cfg =
-    let doc = "Print a summary of your configuration" in
+    let doc = "Print a summary of your configuration." in
     Arg.(value & flag & info [ "C"; "config" ] ~doc)
   in
   Term.(ret (const run_default $ cfg))
 
-let cmds = [ check_cmd; sim_cmd; full_cmd ]
+let cmds = [ check_cmd; sim_cmd; full_cmd; format_cmd ]
 
 let parse_cmds =
   let doc =

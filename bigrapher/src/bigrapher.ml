@@ -206,11 +206,6 @@ let format_map = function
   | Cmd.Json -> (Export.B.write_json, ".json")
   | Cmd.Txt -> (Export.B.write_txt, ".txt")
 
-let check fmt =
-  print_msg fmt `yellow "Model file parsed correctly";
-  Format.(pp_print_flush err_formatter ());
-  exit 0
-
 module Run
     (T : Rs.RS with type ac := AppCond.t) (L : sig
       val stop : T.limit
@@ -252,7 +247,7 @@ struct
         with E.EXPORT_ERROR e ->
           Format.(
             pp_print_flush fmt ();
-            fprintf err_formatter "@[<v>@[%s: %s@]@."
+            fprintf err_formatter "@[<v>@[%s@ %s@]@."
               (Utils.err_opt Cmd.(defaults.colors))
               e))
 
@@ -267,7 +262,7 @@ struct
         with E.EXPORT_ERROR e ->
           Format.(
             pp_print_flush fmt ();
-            fprintf err_formatter "@[<v>@[%s: %s@]@."
+            fprintf err_formatter "@[<v>@[%s@ %s@]@."
               (Utils.err_opt Cmd.(defaults.colors))
               e))
 
@@ -289,7 +284,7 @@ struct
                 with Failure msg ->
                   Format.(
                     pp_print_flush fmt ();
-                    fprintf err_formatter "@[<v>@[%s: %s@]@."
+                    fprintf err_formatter "@[<v>@[%s@ %s@]@."
                       (Utils.err_opt Cmd.(defaults.colors))
                       msg)
               in
@@ -316,7 +311,7 @@ struct
             with E.EXPORT_ERROR e ->
               Format.(
                 pp_print_flush fmt ();
-                fprintf err_formatter "@[<v>@[%s: %s@]@."
+                fprintf err_formatter "@[<v>@[%s@ %s@]@."
                   (Utils.err_opt Cmd.(defaults.colors))
                   e))
           formats
@@ -437,7 +432,34 @@ struct
            Format.(pp_print_flush err_formatter ());
            exit 0))
 
-  let run_aux fmt s0 priorities preds = function
+  let check fmt =
+    print_msg fmt `yellow "Model file parsed correctly";
+    Format.(pp_print_flush err_formatter ());
+    exit 0
+
+  let format fmt ast =
+    Format.(pp_print_flush err_formatter ());
+    try
+      match Cmd.defaults.fmt_out with
+      | None ->
+          Pp_ast.pp Format.std_formatter ~margin:Cmd.defaults.fmt_columns
+            ~sort:Cmd.defaults.fmt_norm ast
+      | Some file ->
+          print_msg fmt `yellow ("Saving formatted model to " ^ file ^ " ...");
+          let ch_out = open_out file in
+          Pp_ast.pp
+            (Format.formatter_of_out_channel ch_out)
+            ~margin:Cmd.defaults.fmt_columns ~sort:Cmd.defaults.fmt_norm ast;
+          close_out ch_out;
+          exit 0
+    with Sys_error s ->
+      Format.(
+        pp_print_flush fmt ();
+        fprintf err_formatter "@[<v>@[%s@ %s@]@."
+          (Utils.err_opt Cmd.(defaults.colors))
+          s)
+
+  let run_aux fmt ast s0 priorities preds = function
     | Cmd.Sim -> (
         set_trap fmt;
         try sim fmt s0 priorities preds with
@@ -474,6 +496,7 @@ struct
               print_msg fmt `yellow "Maximum number of states reached.")
             (graph, stats))
     | Cmd.Check -> check fmt
+    | Cmd.Fmt -> format fmt ast
     | Cmd.Exit -> ()
 
   let run fmt c m exec_type =
@@ -484,7 +507,7 @@ struct
       if Option.is_some Cmd.defaults.export_decls then
         export_decs fmt (Option.get Cmd.defaults.export_decls) m env env_t;
       if not Cmd.defaults.running_time then print_stats_store fmt env pri;
-      run_aux fmt s0 pri preds exec_type
+      run_aux fmt m s0 pri preds exec_type
     with S.ERROR (e, p) ->
       Format.(
         pp_print_flush fmt ();
@@ -527,12 +550,14 @@ let set_output_ch () =
 
 let report_invalid_arrow name loc =
   Format.fprintf Format.err_formatter
-    "@[%s: Invalid or missing arrow expression for rule `%s' at `%s'@]@."
+    "@[%s@ Invalid or missing arrow expression for rule `%s' at `%s'@]@."
     (Utils.err_opt Cmd.(defaults.colors))
     name (Loc.string_of_pos loc);
   exit 1
 
 let () =
+  (* Format.(pp_set_margin std_formatter 100;
+   *         pp_set_margin err_formatter 100); *)
   (* Allow early exit, e.g. when the config is to be printed *)
   match Cmd.parse_cmds with
   | Ok (`Ok Cmd.Exit) -> exit 1
@@ -550,6 +575,7 @@ let () =
             | None -> "stdin"
             | Some name -> name)
           ^ " ...");
+        Format.pp_print_flush fmt ();
         let lexbuf, file = open_lex Cmd.(defaults.model) in
         try
           let m = Parser.model Lexer.token lexbuf in
@@ -679,7 +705,7 @@ let () =
             close_progress_bar ();
             Format.(
               fprintf err_formatter
-                "@[<v>@[%s: The parameter of a reaction rule is not \
+                "@[<v>@[%s@ The parameter of a reaction rule is not \
                  prime.@]@."
                 (Utils.err_opt Cmd.(defaults.colors)));
             exit 1
@@ -693,7 +719,7 @@ let () =
                     lstart = Lexing.(lexbuf.lex_start_p);
                     lend = Lexing.(lexbuf.lex_curr_p);
                   };
-              fprintf err_formatter "@[%s: Syntax error near token `%s'@]@."
+              fprintf err_formatter "@[%s@ Syntax error near token `%s'@]@."
                 (Utils.err_opt Cmd.(defaults.colors))
                 (Lexing.lexeme lexbuf);
               exit 1)
@@ -709,12 +735,12 @@ let () =
             exit 1)
       | Sys_error s ->
           Format.(
-            fprintf err_formatter "@[%s: %s@]@."
+            fprintf err_formatter "@[%s@ %s@]@."
               (Utils.err_opt Cmd.(defaults.colors))
               s;
             exit 1)
       | e ->
           Format.(
-            fprintf err_formatter "@[%s@,%s@]@." (Printexc.to_string e)
+            fprintf err_formatter "@[%s@ %s@]@." (Printexc.to_string e)
               (Printexc.get_backtrace ());
             exit 1))

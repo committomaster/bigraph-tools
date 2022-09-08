@@ -60,8 +60,8 @@ type sub_exp = { out_name : Id.t; in_names : Id.t list; sub_loc : Loc.t }
 
 type wire_exp =
   | Close_exp of closure_exp list
-  | Merge_close_exp of merge_closure_exp
-  | Sub_exp of sub_exp
+  | Merge_close_exp of merge_closure_exp (* List? *)
+  | Sub_exp of sub_exp (* List? *)
 
 type big_exp =
   (* b *)
@@ -245,10 +245,6 @@ let loc_of_big_exp = function
 
 let names_of_closures = List.fold_left (fun acc c -> c.cl_name :: acc) []
 
-(* let init_of_ts = function *)
-(* | Dbrs dbrs -> dbrs.dbrs_init *)
-(* | Dsbrs dsbrs -> dsbrs.dsbrs_init *)
-
 type rul_call = RulCall of Id.t * int * Loc.t
 
 let ids_of_pr_exps =
@@ -260,16 +256,6 @@ let rul_id_to_rul_call = function
   | Rul_id (id, loc) -> RulCall (id, 0, loc)
   | Rul_id_fun (id, acts, loc) -> RulCall (id, List.length acts, loc)
 
-(* let rules_of_ts = function *)
-(* | Dbrs dbrs -> *)
-(* List.map rul_id_to_rul_call (ids_of_pr_exps (dbrs.dbrs_pri)) *)
-(* | Dsbrs dsbrs -> *)
-(* List.map srul_id_to_rul_call (ids_of_spr_exps (dsbrs.dsbrs_pri)) *)
-
-(* let params_of_ts = function *)
-(* | Dbrs ts -> ts.dbrs_params *)
-(* | Dsbrs ts -> ts.dsbrs_params *)
-
 let string_of_consts l =
   List.map
     (function
@@ -278,3 +264,22 @@ let string_of_consts l =
       | Cstr x -> x.d_id ^ "=<exp>")
     l
   |> String.concat ","
+
+open Printf
+
+let rec string_of_exp = function
+  | ENum (Num_int_val (v, _)) -> sprintf "%d" v
+  | ENum (Num_float_val (v, _)) -> sprintf "%g" v
+  | EStr (Str_val (v, _)) | EVar (Var (v, _)) -> sprintf "%s" v
+  | EOp (Plus (a, b, _)) ->
+      sprintf "(%s + %s)" (string_of_exp a) (string_of_exp b)
+  | EOp (Minus (a, b, _)) ->
+      sprintf "(%s - %s)" (string_of_exp a) (string_of_exp b)
+  | EOp (UMinus (exp, _)) -> sprintf "-%s" (string_of_exp exp)
+  | EOp (Prod (a, b, _)) ->
+      sprintf "(%s * %s)" (string_of_exp a) (string_of_exp b)
+  | EOp (Div (a, b, _)) ->
+      sprintf "(%s / %s)" (string_of_exp a) (string_of_exp b)
+  | EOp (Pow (a, b, _)) ->
+      sprintf "(%s ^ %s)" (string_of_exp a) (string_of_exp b)
+  | EFn (Abs (exp, _)) -> sprintf "abs(%s)" (string_of_exp exp)
