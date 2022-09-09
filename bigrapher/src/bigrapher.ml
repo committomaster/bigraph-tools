@@ -450,6 +450,7 @@ struct
           Pp_ast.pp
             (Format.formatter_of_out_channel ch_out)
             ~margin:Cmd.defaults.fmt_columns ~sort:Cmd.defaults.fmt_norm ast;
+          print_fun fmt `white Cmd.(defaults.verb) file (out_channel_length ch_out);
           close_out ch_out;
           exit 0
     with Sys_error s ->

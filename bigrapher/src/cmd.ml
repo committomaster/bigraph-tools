@@ -608,7 +608,7 @@ let check_cmd =
   in
   let check_opts_t =
     Term.(
-      const check_opts $ consts $ debug $ ext $ decls $ verbose $ quiet
+      const check_opts $ consts $ debug $ ext $ decls $ quiet $ verbose
       $ warn $ nocols)
   in
   Cmd.v
