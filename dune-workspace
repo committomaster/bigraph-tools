@@ -3,7 +3,7 @@
 (env
  (default
   (flags
-   (:standard -g)))
+   (:standard -g -strict-formats -principal)))
  (allsolvers
   (env-vars (BIG_ALL_SOLVERS 1))
   (ocamlopt_flags
