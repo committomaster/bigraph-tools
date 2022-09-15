@@ -147,29 +147,59 @@ let print_max_sim fmt typ seed =
       ])
   |> print_table fmt
 
-let open_progress_bar () =
-  if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
-    print_string "\n["
+let open_progress_bar ~total f =
+  (* Another arg to handle callbacks? *)
+  let progress_bar =
+    Progress.Line.(
+      list
+        [
+          spinner
+            ?color:
+              (if Cmd.defaults.colors then Some (Progress.Color.ansi `green)
+              else None)
+            ();
+          spacer 1;
+          (brackets (elapsed ()));
+          spacer 2;
+          bar ~style:`UTF8 (* `ASCII *)
+            ~data:`Sum
+            ?color:
+              (if Cmd.defaults.colors then Some (Progress.Color.ansi `cyan) else None)
+            ~width:(`Fixed 60) total;
+          count_to total;
+        ])
+  in
+  if Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
+    f (fun _ _ -> ())
+  else
+    Progress.with_reporter progress_bar (fun report ->
+        f (fun _ _ -> (* handle callback here *) report 1))
 
-let print_callback i _ =
-  if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
-    let m =
-      if Cmd.(defaults.max_states) >= 1000 then
-        Cmd.(defaults.max_states) / 1000
-      else 1
-    in
-    match (i + 1) mod (max_width * m) with
-    | 0 ->
-        print_char '.';
-        print_string "  ";
-        print_int (i + 1);
-        print_newline ();
-        print_char ' ';
-        flush stdout
-    | i when i mod m = 0 ->
-        print_char '.';
-        flush stdout
-    | _ -> ()
+
+(* if i mod 10 = 0 then
+ *           Progress.interject_with (fun () ->
+ *               print_endline (":: Finished " ^ string_of_int i));
+ *         Unix.sleepf 0.025 *)
+
+let print_callback _ _ = ()
+(* if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
+ *   let m =
+ *     if Cmd.(defaults.max_states) >= 1000 then
+ *       Cmd.(defaults.max_states) / 1000
+ *     else 1
+ *   in
+ *   match (i + 1) mod (max_width * m) with
+ *   | 0 ->
+ *       print_char '.';
+ *       print_string "  ";
+ *       print_int (i + 1);
+ *       print_newline ();
+ *       print_char ' ';
+ *       flush stdout
+ *   | i when i mod m = 0 ->
+ *       print_char '.';
+ *       flush stdout
+ *   | _ -> () *)
 
 let checkpoint_callback c i s =
   let m =
@@ -191,10 +221,6 @@ let callback_fn =
       fun i s ->
         checkpoint_callback c i s;
         print_callback i s
-
-let close_progress_bar () =
-  if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
-    print_string "]\n\n"
 
 let print_fun fmt c verb fname i =
   if verb then
@@ -331,7 +357,7 @@ struct
         display = true;
       };
       {
-        descr = ("# of rules:", `cyan);
+        descr = ("Rules:", `cyan);
         value = `i (T.cardinal priorities);
         pp_val = pp_int;
         display = true;
@@ -353,8 +379,7 @@ struct
              })
       |> print_table fmt
 
-  let after fmt f (graph, stats) =
-    f ();
+  let after fmt (graph, stats) =
     let format_map = function
       | Cmd.Svg -> (E.write_svg graph, ".svg")
       | Cmd.Json -> (E.write_json graph, ".json")
@@ -389,45 +414,49 @@ struct
     Format.(pp_print_flush err_formatter ());
     exit 0
 
+  (* - handle early termination            OK
+   * - handle checkpoints
+   * - handle quiet/debug flags            OK
+   * - handle simulation (time and steps)  OK
+   * - color (bar and spinner)             OK
+   * - if warn active print warning when setting S or T for simulation limits, now silently ignored *)
+
   let sim fmt s0 priorities preds =
     let sim_type = function
       | Rs.BRS | PBRS | ABRS -> "simulation"
       | SBRS -> "stochastic simulation"
+    and total =
+      match T.typ with
+      | Rs.BRS | PBRS | ABRS -> Cmd.defaults.steps
+      | SBRS -> Int.of_float Cmd.defaults.time
     in
     print_msg fmt `yellow ("Starting " ^ sim_type T.typ ^ " ...");
     print_max_sim fmt T.typ Cmd.defaults.seed;
-    open_progress_bar ();
-    (match Cmd.defaults.seed with
-    | None ->
-        T.sim ~s0 ~priorities ~predicates:preds
-          ~init_size:Cmd.(defaults.max_states)
-          ~stop:L.stop callback_fn
-    | Some x ->
-        T.sim ~s0 ~seed:x ~priorities ~predicates:preds
-          ~init_size:Cmd.(defaults.max_states)
-          ~stop:L.stop callback_fn)
-    |> after fmt close_progress_bar
+    open_progress_bar ~total
+      (T.sim ~s0 ?seed:Cmd.defaults.seed ~priorities ~predicates:preds
+         ~init_size:Cmd.(defaults.max_states)
+         ~stop:L.stop)
+    (* callback_fun for checkpointing support *)
+    |> after fmt
 
   let full fmt s0 priorities preds =
     let ts_type = function
       | Rs.BRS -> "transition system"
       | PBRS -> "DTMC" (* Discrete Time Markov Chain *)
       | SBRS -> "CTMC" (* Continuous Time Markov Chain *)
-      | ABRS -> "MDP"
+      | ABRS -> "MDP" (* Markov Decision Process *)
     in
     print_msg fmt `yellow ("Computing " ^ ts_type T.typ ^ " ...");
     print_max fmt;
-    open_progress_bar ();
-    T.bfs ~s0 ~priorities ~predicates:preds
-      ~max:Cmd.(defaults.max_states)
-      callback_fn
-    |> after fmt close_progress_bar
+    open_progress_bar ~total:Cmd.defaults.max_states
+      (T.bfs ~s0 ~priorities ~predicates:preds
+         ~max:Cmd.(defaults.max_states))
+    |> after fmt
 
   let set_trap fmt =
     Sys.set_signal Sys.sigint
       (Sys.Signal_handle
          (fun _ ->
-           close_progress_bar ();
            print_msg fmt `yellow "Execution interrupted by the user.";
            Format.(pp_print_flush err_formatter ());
            exit 0))
@@ -450,7 +479,10 @@ struct
           Pp_ast.pp
             (Format.formatter_of_out_channel ch_out)
             ~margin:Cmd.defaults.fmt_columns ~sort:Cmd.defaults.fmt_norm ast;
-          print_fun fmt `white Cmd.(defaults.verb) file (out_channel_length ch_out);
+          print_fun fmt `white
+            Cmd.(defaults.verb)
+            file
+            (out_channel_length ch_out);
           close_out ch_out;
           exit 0
     with Sys_error s ->
@@ -465,37 +497,27 @@ struct
         set_trap fmt;
         try sim fmt s0 priorities preds with
         | T.LIMIT (graph, stats) ->
-            after fmt
-              (fun () ->
-                close_progress_bar ();
-                let limit_msg = function
-                  | Rs.BRS | PBRS | ABRS -> "number of simulation steps"
-                  | SBRS -> "simulation time"
-                in
-                print_msg fmt `yellow
-                  ("Maximum " ^ limit_msg T.typ ^ " reached."))
-              (graph, stats)
+            let limit_msg = function
+              | Rs.BRS | PBRS | ABRS -> "number of simulation steps"
+              | SBRS -> "simulation time"
+            in
+            print_msg fmt `yellow ("Maximum " ^ limit_msg T.typ ^ " reached.");
+            after fmt (graph, stats)
         | T.DEADLOCK (graph, stats, limit) ->
-            after fmt
-              (fun () ->
-                close_progress_bar ();
-                let limit_type = function
-                  | Rs.BRS | PBRS | ABRS -> "step"
-                  | SBRS -> "time"
-                in
-                print_msg fmt `yellow
-                  ("Deadlock state reached at " ^ limit_type T.typ ^ " "
-                 ^ T.string_of_limit limit ^ "."))
-              (graph, stats))
+            let limit_type = function
+              | Rs.BRS | PBRS | ABRS -> "step"
+              | SBRS -> "time"
+            in
+            print_msg fmt `yellow
+              ("Deadlock state reached at " ^ limit_type T.typ ^ " "
+             ^ T.string_of_limit limit ^ ".");
+            after fmt (graph, stats))
     | Cmd.Full -> (
         set_trap fmt;
         try full fmt s0 priorities preds
         with T.MAX (graph, stats) ->
-          after fmt
-            (fun () ->
-              close_progress_bar ();
-              print_msg fmt `yellow "Maximum number of states reached.")
-            (graph, stats))
+          print_msg fmt `yellow "Maximum number of states reached.";
+          after fmt (graph, stats))
     | Cmd.Check -> check fmt
     | Cmd.Fmt -> format fmt ast
     | Cmd.Exit -> ()
@@ -703,7 +725,7 @@ let () =
               S.run fmt Cmd.(defaults.colors) m exec_type
         with
         | Place.NOT_PRIME ->
-            close_progress_bar ();
+            (* close_progress_bar (); *)
             Format.(
               fprintf err_formatter
                 "@[<v>@[%s@ The parameter of a reaction rule is not \

@@ -39,7 +39,7 @@ Test BigraphER output.
   ../examples/rts_cts.big -- MSAT
   Type:          Stochastic BRS
   Bindings:      66      
-  # of rules:    487     
+  Rules:         487     
   Max # states:  140     
   States:        128     
   Transitions:   154     
@@ -47,7 +47,7 @@ Test BigraphER output.
   ../examples/rts_cts.big -- MCARD
   Type:          Stochastic BRS
   Bindings:      66      
-  # of rules:    487     
+  Rules:         487     
   Max # states:  140     
   States:        128     
   Transitions:   154     
@@ -55,7 +55,7 @@ Test BigraphER output.
   ../examples/rts_cts.big -- KSAT
   Type:          Stochastic BRS
   Bindings:      66      
-  # of rules:    487     
+  Rules:         487     
   Max # states:  140     
   States:        128     
   Transitions:   154     
@@ -63,7 +63,7 @@ Test BigraphER output.
   ../examples/rts_cts.big -- MAPLE
   Type:          Stochastic BRS
   Bindings:      66      
-  # of rules:    487     
+  Rules:         487     
   Max # states:  140     
   States:        128     
   Transitions:   154     
@@ -71,7 +71,7 @@ Test BigraphER output.
   ../examples/rts_cts.big -- CADICAL
   Type:          Stochastic BRS
   Bindings:      66      
-  # of rules:    487     
+  Rules:         487     
   Max # states:  140     
   States:        128     
   Transitions:   154     
@@ -79,7 +79,7 @@ Test BigraphER output.
   ../examples/actors.big -- MSAT
   Type:          BRS
   Bindings:      16      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        10      
   Transitions:   12      
@@ -87,7 +87,7 @@ Test BigraphER output.
   ../examples/actors.big -- MCARD
   Type:          BRS
   Bindings:      16      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        10      
   Transitions:   12      
@@ -95,7 +95,7 @@ Test BigraphER output.
   ../examples/actors.big -- KSAT
   Type:          BRS
   Bindings:      16      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        10      
   Transitions:   12      
@@ -103,7 +103,7 @@ Test BigraphER output.
   ../examples/actors.big -- MAPLE
   Type:          BRS
   Bindings:      16      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        10      
   Transitions:   12      
@@ -111,7 +111,7 @@ Test BigraphER output.
   ../examples/actors.big -- CADICAL
   Type:          BRS
   Bindings:      16      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        10      
   Transitions:   12      
@@ -119,7 +119,7 @@ Test BigraphER output.
   ../examples/wireless.big -- MSAT
   Type:          Stochastic BRS
   Bindings:      4       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -127,7 +127,7 @@ Test BigraphER output.
   ../examples/wireless.big -- MCARD
   Type:          Stochastic BRS
   Bindings:      4       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -135,7 +135,7 @@ Test BigraphER output.
   ../examples/wireless.big -- KSAT
   Type:          Stochastic BRS
   Bindings:      4       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -143,7 +143,7 @@ Test BigraphER output.
   ../examples/wireless.big -- MAPLE
   Type:          Stochastic BRS
   Bindings:      4       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -151,7 +151,7 @@ Test BigraphER output.
   ../examples/wireless.big -- CADICAL
   Type:          Stochastic BRS
   Bindings:      4       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -159,7 +159,7 @@ Test BigraphER output.
   ../examples/savannah.big -- MSAT
   Type:          BRS
   Bindings:      34      
-  # of rules:    11      
+  Rules:         11      
   Max # states:  140     
   States:        107     
   Transitions:   252     
@@ -167,7 +167,7 @@ Test BigraphER output.
   ../examples/savannah.big -- MCARD
   Type:          BRS
   Bindings:      34      
-  # of rules:    11      
+  Rules:         11      
   Max # states:  140     
   States:        107     
   Transitions:   252     
@@ -175,7 +175,7 @@ Test BigraphER output.
   ../examples/savannah.big -- KSAT
   Type:          BRS
   Bindings:      34      
-  # of rules:    11      
+  Rules:         11      
   Max # states:  140     
   States:        107     
   Transitions:   252     
@@ -183,7 +183,7 @@ Test BigraphER output.
   ../examples/savannah.big -- MAPLE
   Type:          BRS
   Bindings:      34      
-  # of rules:    11      
+  Rules:         11      
   Max # states:  140     
   States:        107     
   Transitions:   252     
@@ -191,7 +191,7 @@ Test BigraphER output.
   ../examples/savannah.big -- CADICAL
   Type:          BRS
   Bindings:      34      
-  # of rules:    11      
+  Rules:         11      
   Max # states:  140     
   States:        107     
   Transitions:   252     
@@ -199,7 +199,7 @@ Test BigraphER output.
   ../examples/rrim.big -- MSAT
   Type:          BRS
   Bindings:      9       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -207,7 +207,7 @@ Test BigraphER output.
   ../examples/rrim.big -- MCARD
   Type:          BRS
   Bindings:      9       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -215,7 +215,7 @@ Test BigraphER output.
   ../examples/rrim.big -- KSAT
   Type:          BRS
   Bindings:      9       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -223,7 +223,7 @@ Test BigraphER output.
   ../examples/rrim.big -- MAPLE
   Type:          BRS
   Bindings:      9       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -231,7 +231,7 @@ Test BigraphER output.
   ../examples/rrim.big -- CADICAL
   Type:          BRS
   Bindings:      9       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -239,7 +239,7 @@ Test BigraphER output.
   ../examples/rrim2.big -- MSAT
   Type:          BRS
   Bindings:      10      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -247,7 +247,7 @@ Test BigraphER output.
   ../examples/rrim2.big -- MCARD
   Type:          BRS
   Bindings:      10      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -255,7 +255,7 @@ Test BigraphER output.
   ../examples/rrim2.big -- KSAT
   Type:          BRS
   Bindings:      10      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -263,7 +263,7 @@ Test BigraphER output.
   ../examples/rrim2.big -- MAPLE
   Type:          BRS
   Bindings:      10      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -271,7 +271,7 @@ Test BigraphER output.
   ../examples/rrim2.big -- CADICAL
   Type:          BRS
   Bindings:      10      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -279,7 +279,7 @@ Test BigraphER output.
   ../examples/hospital.big -- MSAT
   Type:          BRS
   Bindings:      33      
-  # of rules:    10      
+  Rules:         10      
   Max # states:  140     
   States:        144     
   Transitions:   255     
@@ -287,7 +287,7 @@ Test BigraphER output.
   ../examples/hospital.big -- MCARD
   Type:          BRS
   Bindings:      33      
-  # of rules:    10      
+  Rules:         10      
   Max # states:  140     
   States:        144     
   Transitions:   255     
@@ -295,7 +295,7 @@ Test BigraphER output.
   ../examples/hospital.big -- KSAT
   Type:          BRS
   Bindings:      33      
-  # of rules:    10      
+  Rules:         10      
   Max # states:  140     
   States:        144     
   Transitions:   255     
@@ -303,7 +303,7 @@ Test BigraphER output.
   ../examples/hospital.big -- MAPLE
   Type:          BRS
   Bindings:      33      
-  # of rules:    10      
+  Rules:         10      
   Max # states:  140     
   States:        144     
   Transitions:   255     
@@ -311,7 +311,7 @@ Test BigraphER output.
   ../examples/hospital.big -- CADICAL
   Type:          BRS
   Bindings:      33      
-  # of rules:    10      
+  Rules:         10      
   Max # states:  140     
   States:        144     
   Transitions:   255     
@@ -319,7 +319,7 @@ Test BigraphER output.
   ../examples/closures.big -- MSAT
   Type:          BRS
   Bindings:      5       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   2       
@@ -327,7 +327,7 @@ Test BigraphER output.
   ../examples/closures.big -- MCARD
   Type:          BRS
   Bindings:      5       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   2       
@@ -335,7 +335,7 @@ Test BigraphER output.
   ../examples/closures.big -- KSAT
   Type:          BRS
   Bindings:      5       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   2       
@@ -343,7 +343,7 @@ Test BigraphER output.
   ../examples/closures.big -- MAPLE
   Type:          BRS
   Bindings:      5       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   2       
@@ -351,7 +351,7 @@ Test BigraphER output.
   ../examples/closures.big -- CADICAL
   Type:          BRS
   Bindings:      5       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   2       
@@ -359,7 +359,7 @@ Test BigraphER output.
   ../examples/merge.big -- MSAT
   Type:          BRS
   Bindings:      16      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -367,7 +367,7 @@ Test BigraphER output.
   ../examples/merge.big -- MCARD
   Type:          BRS
   Bindings:      16      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -375,7 +375,7 @@ Test BigraphER output.
   ../examples/merge.big -- KSAT
   Type:          BRS
   Bindings:      16      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -383,7 +383,7 @@ Test BigraphER output.
   ../examples/merge.big -- MAPLE
   Type:          BRS
   Bindings:      16      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -391,7 +391,7 @@ Test BigraphER output.
   ../examples/merge.big -- CADICAL
   Type:          BRS
   Bindings:      16      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -399,7 +399,7 @@ Test BigraphER output.
   ../examples/prob.big -- MSAT
   Type:          Probabilistic BRS
   Bindings:      9       
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        14      
   Transitions:   29      
@@ -407,7 +407,7 @@ Test BigraphER output.
   ../examples/prob.big -- MCARD
   Type:          Probabilistic BRS
   Bindings:      9       
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        14      
   Transitions:   29      
@@ -415,7 +415,7 @@ Test BigraphER output.
   ../examples/prob.big -- KSAT
   Type:          Probabilistic BRS
   Bindings:      9       
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        14      
   Transitions:   29      
@@ -423,7 +423,7 @@ Test BigraphER output.
   ../examples/prob.big -- MAPLE
   Type:          Probabilistic BRS
   Bindings:      9       
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        14      
   Transitions:   29      
@@ -431,7 +431,7 @@ Test BigraphER output.
   ../examples/prob.big -- CADICAL
   Type:          Probabilistic BRS
   Bindings:      9       
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        14      
   Transitions:   29      
@@ -439,7 +439,7 @@ Test BigraphER output.
   ../examples/link_inst_map.big -- MSAT
   Type:          BRS
   Bindings:      10      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        142     
   Transitions:   141     
@@ -447,7 +447,7 @@ Test BigraphER output.
   ../examples/link_inst_map.big -- MCARD
   Type:          BRS
   Bindings:      10      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        142     
   Transitions:   141     
@@ -455,7 +455,7 @@ Test BigraphER output.
   ../examples/link_inst_map.big -- KSAT
   Type:          BRS
   Bindings:      10      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        142     
   Transitions:   141     
@@ -463,7 +463,7 @@ Test BigraphER output.
   ../examples/link_inst_map.big -- MAPLE
   Type:          BRS
   Bindings:      10      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        142     
   Transitions:   141     
@@ -471,7 +471,7 @@ Test BigraphER output.
   ../examples/link_inst_map.big -- CADICAL
   Type:          BRS
   Bindings:      10      
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        142     
   Transitions:   141     
@@ -479,7 +479,7 @@ Test BigraphER output.
   ../examples/string_params.big -- MSAT
   Type:          BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -487,7 +487,7 @@ Test BigraphER output.
   ../examples/string_params.big -- MCARD
   Type:          BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -495,7 +495,7 @@ Test BigraphER output.
   ../examples/string_params.big -- KSAT
   Type:          BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -503,7 +503,7 @@ Test BigraphER output.
   ../examples/string_params.big -- MAPLE
   Type:          BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -511,7 +511,7 @@ Test BigraphER output.
   ../examples/string_params.big -- CADICAL
   Type:          BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -519,7 +519,7 @@ Test BigraphER output.
   ../examples/iter-merge.big -- MSAT
   Type:          BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        1       
   Transitions:   1       
@@ -527,7 +527,7 @@ Test BigraphER output.
   ../examples/iter-merge.big -- MCARD
   Type:          BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        1       
   Transitions:   1       
@@ -535,7 +535,7 @@ Test BigraphER output.
   ../examples/iter-merge.big -- KSAT
   Type:          BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        1       
   Transitions:   1       
@@ -543,7 +543,7 @@ Test BigraphER output.
   ../examples/iter-merge.big -- MAPLE
   Type:          BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        1       
   Transitions:   1       
@@ -551,7 +551,7 @@ Test BigraphER output.
   ../examples/iter-merge.big -- CADICAL
   Type:          BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        1       
   Transitions:   1       
@@ -559,7 +559,7 @@ Test BigraphER output.
   ../examples/norules.big -- MSAT
   Type:          BRS
   Bindings:      2       
-  # of rules:    0       
+  Rules:         0       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -567,7 +567,7 @@ Test BigraphER output.
   ../examples/norules.big -- MCARD
   Type:          BRS
   Bindings:      2       
-  # of rules:    0       
+  Rules:         0       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -575,7 +575,7 @@ Test BigraphER output.
   ../examples/norules.big -- KSAT
   Type:          BRS
   Bindings:      2       
-  # of rules:    0       
+  Rules:         0       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -583,7 +583,7 @@ Test BigraphER output.
   ../examples/norules.big -- MAPLE
   Type:          BRS
   Bindings:      2       
-  # of rules:    0       
+  Rules:         0       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -591,7 +591,7 @@ Test BigraphER output.
   ../examples/norules.big -- CADICAL
   Type:          BRS
   Bindings:      2       
-  # of rules:    0       
+  Rules:         0       
   Max # states:  140     
   States:        1       
   Transitions:   0       
@@ -599,7 +599,7 @@ Test BigraphER output.
   ../examples/unique_entities.big -- MSAT
   Type:          BRS
   Bindings:      4       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -607,7 +607,7 @@ Test BigraphER output.
   ../examples/unique_entities.big -- MCARD
   Type:          BRS
   Bindings:      4       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -615,7 +615,7 @@ Test BigraphER output.
   ../examples/unique_entities.big -- KSAT
   Type:          BRS
   Bindings:      4       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -623,7 +623,7 @@ Test BigraphER output.
   ../examples/unique_entities.big -- MAPLE
   Type:          BRS
   Bindings:      4       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -631,7 +631,7 @@ Test BigraphER output.
   ../examples/unique_entities.big -- CADICAL
   Type:          BRS
   Bindings:      4       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        2       
   Transitions:   1       
@@ -639,7 +639,7 @@ Test BigraphER output.
   ../examples/conditional_turn_taking.big -- MSAT
   Type:          BRS
   Bindings:      12      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        12      
   Transitions:   16      
@@ -647,7 +647,7 @@ Test BigraphER output.
   ../examples/conditional_turn_taking.big -- MCARD
   Type:          BRS
   Bindings:      12      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        12      
   Transitions:   16      
@@ -655,7 +655,7 @@ Test BigraphER output.
   ../examples/conditional_turn_taking.big -- KSAT
   Type:          BRS
   Bindings:      12      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        12      
   Transitions:   16      
@@ -663,7 +663,7 @@ Test BigraphER output.
   ../examples/conditional_turn_taking.big -- MAPLE
   Type:          BRS
   Bindings:      12      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        12      
   Transitions:   16      
@@ -671,7 +671,7 @@ Test BigraphER output.
   ../examples/conditional_turn_taking.big -- CADICAL
   Type:          BRS
   Bindings:      12      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        12      
   Transitions:   16      
@@ -679,7 +679,7 @@ Test BigraphER output.
   ../examples/multiset-matching.big -- MSAT
   Type:          BRS
   Bindings:      8       
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        2       
   Transitions:   2       
@@ -687,7 +687,7 @@ Test BigraphER output.
   ../examples/multiset-matching.big -- MCARD
   Type:          BRS
   Bindings:      8       
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        2       
   Transitions:   2       
@@ -695,7 +695,7 @@ Test BigraphER output.
   ../examples/multiset-matching.big -- KSAT
   Type:          BRS
   Bindings:      8       
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        2       
   Transitions:   2       
@@ -703,7 +703,7 @@ Test BigraphER output.
   ../examples/multiset-matching.big -- MAPLE
   Type:          BRS
   Bindings:      8       
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        2       
   Transitions:   2       
@@ -711,7 +711,7 @@ Test BigraphER output.
   ../examples/multiset-matching.big -- CADICAL
   Type:          BRS
   Bindings:      8       
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        2       
   Transitions:   2       
@@ -719,7 +719,7 @@ Test BigraphER output.
   ../examples/virus-simpl.big -- MSAT
   Type:          Probabilistic BRS
   Bindings:      12      
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        142     
   Transitions:   376     
@@ -727,7 +727,7 @@ Test BigraphER output.
   ../examples/virus-simpl.big -- MCARD
   Type:          Probabilistic BRS
   Bindings:      12      
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        142     
   Transitions:   376     
@@ -735,7 +735,7 @@ Test BigraphER output.
   ../examples/virus-simpl.big -- KSAT
   Type:          Probabilistic BRS
   Bindings:      12      
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        142     
   Transitions:   376     
@@ -743,7 +743,7 @@ Test BigraphER output.
   ../examples/virus-simpl.big -- MAPLE
   Type:          Probabilistic BRS
   Bindings:      12      
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        142     
   Transitions:   376     
@@ -751,7 +751,7 @@ Test BigraphER output.
   ../examples/virus-simpl.big -- CADICAL
   Type:          Probabilistic BRS
   Bindings:      12      
-  # of rules:    3       
+  Rules:         3       
   Max # states:  140     
   States:        142     
   Transitions:   376     
@@ -759,7 +759,7 @@ Test BigraphER output.
   ../examples/virus-multifirewall.big -- MSAT
   Type:          Probabilistic BRS
   Bindings:      16      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        142     
   Transitions:   376     
@@ -767,7 +767,7 @@ Test BigraphER output.
   ../examples/virus-multifirewall.big -- MCARD
   Type:          Probabilistic BRS
   Bindings:      16      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        142     
   Transitions:   376     
@@ -775,7 +775,7 @@ Test BigraphER output.
   ../examples/virus-multifirewall.big -- KSAT
   Type:          Probabilistic BRS
   Bindings:      16      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        142     
   Transitions:   376     
@@ -783,7 +783,7 @@ Test BigraphER output.
   ../examples/virus-multifirewall.big -- MAPLE
   Type:          Probabilistic BRS
   Bindings:      16      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        142     
   Transitions:   376     
@@ -791,7 +791,7 @@ Test BigraphER output.
   ../examples/virus-multifirewall.big -- CADICAL
   Type:          Probabilistic BRS
   Bindings:      16      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        142     
   Transitions:   376     
@@ -799,7 +799,7 @@ Test BigraphER output.
   ../examples/abrs-mobilesink.big -- MSAT
   Type:          Action (Nondeterministic) BRS
   Bindings:      52      
-  # of rules:    85      
+  Rules:         85      
   Max # states:  140     
   States:        142     
   Transitions:   222     
@@ -807,7 +807,7 @@ Test BigraphER output.
   ../examples/abrs-mobilesink.big -- MCARD
   Type:          Action (Nondeterministic) BRS
   Bindings:      52      
-  # of rules:    85      
+  Rules:         85      
   Max # states:  140     
   States:        142     
   Transitions:   222     
@@ -815,7 +815,7 @@ Test BigraphER output.
   ../examples/abrs-mobilesink.big -- KSAT
   Type:          Action (Nondeterministic) BRS
   Bindings:      52      
-  # of rules:    85      
+  Rules:         85      
   Max # states:  140     
   States:        142     
   Transitions:   222     
@@ -823,7 +823,7 @@ Test BigraphER output.
   ../examples/abrs-mobilesink.big -- MAPLE
   Type:          Action (Nondeterministic) BRS
   Bindings:      52      
-  # of rules:    85      
+  Rules:         85      
   Max # states:  140     
   States:        142     
   Transitions:   222     
@@ -831,7 +831,7 @@ Test BigraphER output.
   ../examples/abrs-mobilesink.big -- CADICAL
   Type:          Action (Nondeterministic) BRS
   Bindings:      52      
-  # of rules:    85      
+  Rules:         85      
   Max # states:  140     
   States:        142     
   Transitions:   222     
@@ -839,7 +839,7 @@ Test BigraphER output.
   ../examples/prob_wsn.big -- MSAT
   Type:          Probabilistic BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        4       
   Transitions:   6       
@@ -847,7 +847,7 @@ Test BigraphER output.
   ../examples/prob_wsn.big -- MCARD
   Type:          Probabilistic BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        4       
   Transitions:   6       
@@ -855,7 +855,7 @@ Test BigraphER output.
   ../examples/prob_wsn.big -- KSAT
   Type:          Probabilistic BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        4       
   Transitions:   6       
@@ -863,7 +863,7 @@ Test BigraphER output.
   ../examples/prob_wsn.big -- MAPLE
   Type:          Probabilistic BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        4       
   Transitions:   6       
@@ -871,7 +871,7 @@ Test BigraphER output.
   ../examples/prob_wsn.big -- CADICAL
   Type:          Probabilistic BRS
   Bindings:      8       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        4       
   Transitions:   6       
@@ -879,7 +879,7 @@ Test BigraphER output.
   ../examples/mdp_wsn.big -- MSAT
   Type:          Action (Nondeterministic) BRS
   Bindings:      13      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        3       
   Transitions:   4       
@@ -887,7 +887,7 @@ Test BigraphER output.
   ../examples/mdp_wsn.big -- MCARD
   Type:          Action (Nondeterministic) BRS
   Bindings:      13      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        3       
   Transitions:   4       
@@ -895,7 +895,7 @@ Test BigraphER output.
   ../examples/mdp_wsn.big -- KSAT
   Type:          Action (Nondeterministic) BRS
   Bindings:      13      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        3       
   Transitions:   4       
@@ -903,7 +903,7 @@ Test BigraphER output.
   ../examples/mdp_wsn.big -- MAPLE
   Type:          Action (Nondeterministic) BRS
   Bindings:      13      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        3       
   Transitions:   4       
@@ -911,7 +911,7 @@ Test BigraphER output.
   ../examples/mdp_wsn.big -- CADICAL
   Type:          Action (Nondeterministic) BRS
   Bindings:      13      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        3       
   Transitions:   4       
@@ -919,7 +919,7 @@ Test BigraphER output.
   ../examples/stoch_occ.big -- MSAT
   Type:          Stochastic BRS
   Bindings:      7       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        5       
   Transitions:   4       
@@ -927,7 +927,7 @@ Test BigraphER output.
   ../examples/stoch_occ.big -- MCARD
   Type:          Stochastic BRS
   Bindings:      7       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        5       
   Transitions:   4       
@@ -935,7 +935,7 @@ Test BigraphER output.
   ../examples/stoch_occ.big -- KSAT
   Type:          Stochastic BRS
   Bindings:      7       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        5       
   Transitions:   4       
@@ -943,7 +943,7 @@ Test BigraphER output.
   ../examples/stoch_occ.big -- MAPLE
   Type:          Stochastic BRS
   Bindings:      7       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        5       
   Transitions:   4       
@@ -951,7 +951,7 @@ Test BigraphER output.
   ../examples/stoch_occ.big -- CADICAL
   Type:          Stochastic BRS
   Bindings:      7       
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        5       
   Transitions:   4       
@@ -959,7 +959,7 @@ Test BigraphER output.
   ../examples/dining_philosophers.big -- MSAT
   Type:          BRS
   Bindings:      11      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        142     
   Transitions:   385     
@@ -967,7 +967,7 @@ Test BigraphER output.
   ../examples/dining_philosophers.big -- MCARD
   Type:          BRS
   Bindings:      11      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        142     
   Transitions:   385     
@@ -975,7 +975,7 @@ Test BigraphER output.
   ../examples/dining_philosophers.big -- KSAT
   Type:          BRS
   Bindings:      11      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        142     
   Transitions:   385     
@@ -983,7 +983,7 @@ Test BigraphER output.
   ../examples/dining_philosophers.big -- MAPLE
   Type:          BRS
   Bindings:      11      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        142     
   Transitions:   385     
@@ -991,7 +991,7 @@ Test BigraphER output.
   ../examples/dining_philosophers.big -- CADICAL
   Type:          BRS
   Bindings:      11      
-  # of rules:    4       
+  Rules:         4       
   Max # states:  140     
   States:        142     
   Transitions:   385     
@@ -999,7 +999,7 @@ Test BigraphER output.
   ../examples/river-cross.big -- MSAT
   Type:          BRS
   Bindings:      15      
-  # of rules:    6       
+  Rules:         6       
   Max # states:  140     
   States:        36      
   Transitions:   76      
@@ -1007,7 +1007,7 @@ Test BigraphER output.
   ../examples/river-cross.big -- MCARD
   Type:          BRS
   Bindings:      15      
-  # of rules:    6       
+  Rules:         6       
   Max # states:  140     
   States:        36      
   Transitions:   76      
@@ -1015,7 +1015,7 @@ Test BigraphER output.
   ../examples/river-cross.big -- KSAT
   Type:          BRS
   Bindings:      15      
-  # of rules:    6       
+  Rules:         6       
   Max # states:  140     
   States:        36      
   Transitions:   76      
@@ -1023,7 +1023,7 @@ Test BigraphER output.
   ../examples/river-cross.big -- MAPLE
   Type:          BRS
   Bindings:      15      
-  # of rules:    6       
+  Rules:         6       
   Max # states:  140     
   States:        36      
   Transitions:   76      
@@ -1031,7 +1031,7 @@ Test BigraphER output.
   ../examples/river-cross.big -- CADICAL
   Type:          BRS
   Bindings:      15      
-  # of rules:    6       
+  Rules:         6       
   Max # states:  140     
   States:        36      
   Transitions:   76      
@@ -1039,7 +1039,7 @@ Test BigraphER output.
   ../examples/ccs.big -- MSAT
   Type:          BRS
   Bindings:      7       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        3       
   Transitions:   2       
@@ -1047,7 +1047,7 @@ Test BigraphER output.
   ../examples/ccs.big -- MCARD
   Type:          BRS
   Bindings:      7       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        3       
   Transitions:   2       
@@ -1055,7 +1055,7 @@ Test BigraphER output.
   ../examples/ccs.big -- KSAT
   Type:          BRS
   Bindings:      7       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        3       
   Transitions:   2       
@@ -1063,7 +1063,7 @@ Test BigraphER output.
   ../examples/ccs.big -- MAPLE
   Type:          BRS
   Bindings:      7       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        3       
   Transitions:   2       
@@ -1071,7 +1071,7 @@ Test BigraphER output.
   ../examples/ccs.big -- CADICAL
   Type:          BRS
   Bindings:      7       
-  # of rules:    1       
+  Rules:         1       
   Max # states:  140     
   States:        3       
   Transitions:   2       
@@ -1079,7 +1079,7 @@ Test BigraphER output.
   ../examples/ccs_rec.big -- MSAT
   Type:          BRS
   Bindings:      11      
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        4       
   Transitions:   3       
@@ -1087,7 +1087,7 @@ Test BigraphER output.
   ../examples/ccs_rec.big -- MCARD
   Type:          BRS
   Bindings:      11      
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        4       
   Transitions:   3       
@@ -1095,7 +1095,7 @@ Test BigraphER output.
   ../examples/ccs_rec.big -- KSAT
   Type:          BRS
   Bindings:      11      
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        4       
   Transitions:   3       
@@ -1103,7 +1103,7 @@ Test BigraphER output.
   ../examples/ccs_rec.big -- MAPLE
   Type:          BRS
   Bindings:      11      
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        4       
   Transitions:   3       
@@ -1111,7 +1111,7 @@ Test BigraphER output.
   ../examples/ccs_rec.big -- CADICAL
   Type:          BRS
   Bindings:      11      
-  # of rules:    2       
+  Rules:         2       
   Max # states:  140     
   States:        4       
   Transitions:   3       
@@ -1119,7 +1119,7 @@ Test BigraphER output.
   ../examples/plato-graphical.big -- MSAT
   Type:          BRS
   Bindings:      18      
-  # of rules:    9       
+  Rules:         9       
   Max # states:  140     
   States:        142     
   Transitions:   402     
@@ -1127,7 +1127,7 @@ Test BigraphER output.
   ../examples/plato-graphical.big -- MCARD
   Type:          BRS
   Bindings:      18      
-  # of rules:    9       
+  Rules:         9       
   Max # states:  140     
   States:        142     
   Transitions:   402     
@@ -1135,7 +1135,7 @@ Test BigraphER output.
   ../examples/plato-graphical.big -- KSAT
   Type:          BRS
   Bindings:      18      
-  # of rules:    9       
+  Rules:         9       
   Max # states:  140     
   States:        142     
   Transitions:   402     
@@ -1143,7 +1143,7 @@ Test BigraphER output.
   ../examples/plato-graphical.big -- MAPLE
   Type:          BRS
   Bindings:      18      
-  # of rules:    9       
+  Rules:         9       
   Max # states:  140     
   States:        142     
   Transitions:   402     
@@ -1151,7 +1151,7 @@ Test BigraphER output.
   ../examples/plato-graphical.big -- CADICAL
   Type:          BRS
   Bindings:      18      
-  # of rules:    9       
+  Rules:         9       
   Max # states:  140     
   States:        142     
   Transitions:   402     
@@ -1159,7 +1159,7 @@ Test BigraphER output.
   ../examples/plato-graphical-loc.big -- MSAT
   Type:          BRS
   Bindings:      19      
-  # of rules:    9       
+  Rules:         9       
   Max # states:  140     
   States:        142     
   Transitions:   302     
@@ -1167,7 +1167,7 @@ Test BigraphER output.
   ../examples/plato-graphical-loc.big -- MCARD
   Type:          BRS
   Bindings:      19      
-  # of rules:    9       
+  Rules:         9       
   Max # states:  140     
   States:        142     
   Transitions:   302     
@@ -1175,7 +1175,7 @@ Test BigraphER output.
   ../examples/plato-graphical-loc.big -- KSAT
   Type:          BRS
   Bindings:      19      
-  # of rules:    9       
+  Rules:         9       
   Max # states:  140     
   States:        142     
   Transitions:   302     
@@ -1183,7 +1183,7 @@ Test BigraphER output.
   ../examples/plato-graphical-loc.big -- MAPLE
   Type:          BRS
   Bindings:      19      
-  # of rules:    9       
+  Rules:         9       
   Max # states:  140     
   States:        142     
   Transitions:   302     
@@ -1191,7 +1191,7 @@ Test BigraphER output.
   ../examples/plato-graphical-loc.big -- CADICAL
   Type:          BRS
   Bindings:      19      
-  # of rules:    9       
+  Rules:         9       
   Max # states:  140     
   States:        142     
   Transitions:   302     
