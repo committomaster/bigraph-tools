@@ -16,7 +16,16 @@ RUN sudo apt-get -qy update && \
 
 # Install OCaml dependencies
 RUN opam repo set-url --all-switches default https://opam.ocaml.org/ && \
-    opam install -y dune dune-configurator jsonm menhir cmdliner mtime zarith ppx_optcomp && \
+    opam install -y \
+      dune \
+      dune-configurator \
+      jsonm \
+      menhir \
+      progress \
+      cmdliner \
+      mtime \
+      zarith \
+      ppx_optcomp && \
     opam clean -acr
 
 # Build bigrapher

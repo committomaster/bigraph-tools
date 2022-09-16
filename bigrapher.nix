@@ -25,6 +25,7 @@ let self = rec {
                                         jsonm
                                         cmdliner_1_1
                                         mtime
+                                        progress
                                         zarith
                                       ];
     nativeBuildInputs = with ocamlPackagesComp; [ dune_2
