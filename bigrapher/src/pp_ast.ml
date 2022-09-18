@@ -330,7 +330,7 @@ let pp_rs sort fmt
                      fprintf fmt "@[<hov 2>float %a =@;@[<hov 2>%a;@]@]"
                        pp_strings ids pp_param_float exp
                  | Param_str (ids, exp, _) ->
-                     fprintf fmt "@[<hov 2>string %a =@;@[<hov 2>%a;@]]"
+                     fprintf fmt "@[<hov 2>string %a =@;@[<hov 2>%a;@]@]"
                        pp_strings ids pp_param_str exp))
             params)
     dbrs_params
