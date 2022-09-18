@@ -38,6 +38,7 @@ type settings = {
   mutable fmt_columns : int;
   mutable fmt_norm : bool;
   mutable fmt_out : file option;
+  mutable progress_ascii : bool;
 }
 
 let default_formats = [ Dot ]
@@ -74,6 +75,7 @@ let defaults =
     fmt_columns = 80;
     fmt_norm = false;
     fmt_out = None;
+    progress_ascii = false;
   }
 
 type cmd_t = Check | Fmt | Full | Sim | Exit
@@ -237,6 +239,8 @@ let eval_config fmt () =
             | Some x -> defaults.out_format <- parse_formats x);
             fprintf fmt "@[<hov>%s@]" (string_of_format defaults.out_format)
         );
+        ( "progress_ascii",
+          fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.progress_ascii );
         ( "quiet",
           fun fmt () ->
             (match Sys.getenv_opt "BIGQUIET" with
@@ -371,7 +375,7 @@ let empty_to_none = function
   | None -> None
 
 let copts consts debug ext graph lbls prism decls quiet states srew trew
-    verbose warn nocols rtime solver initf checkpoint =
+    verbose warn nocols rtime solver initf checkpoint progress =
   defaults.consts <- consts;
   defaults.debug <- debug;
   defaults.out_format <- ext;
@@ -392,9 +396,10 @@ let copts consts debug ext graph lbls prism decls quiet states srew trew
   defaults.running_time <- rtime;
   defaults.solver <- parse_solver_type solver;
   defaults.initfile <- initf;
-  defaults.checkpoint <- checkpoint
+  defaults.checkpoint <- checkpoint;
+  defaults.progress_ascii <- progress
 
-let vopt_int = Arg.opt ~vopt:(Some 0) (Arg.some Arg.int) None
+let vopt_int = Arg.opt ~vopt:(Some 1) (Arg.some Arg.int) None
 and opt_str = Arg.opt (Arg.some Arg.string) None
 and vopt_str = Arg.opt ~vopt:(Some "") (Arg.some Arg.string) None
 
@@ -428,12 +433,14 @@ and graph =
 
 and lbls =
   let doc =
-    "Export the labelling function in PRISM csl format to $(docv)."
+    "Export the labelling function in PRISM .csl format to $(docv)."
   in
   Arg.(value & opt_str & info [ "l"; "export-labels" ] ~docv:"FILE" ~doc)
 
 and prism =
-  let doc = "Export the transition system in PRISM tra format to $(docv)." in
+  let doc =
+    "Export the transition system in PRISM .tra format to $(docv)."
+  in
   Arg.(value & opt_str & info [ "p"; "export-prism" ] ~docv:"FILE" ~doc)
 
 and decls =
@@ -452,7 +459,7 @@ and trew =
     & info [ "R"; "export-transition-rewards" ] ~docv:"FILE" ~doc)
 
 and quiet =
-  let doc = "Disable progress indicator." in
+  let doc = "Suppress normal output." in
   let env = Cmd.Env.info "BIGQUIET" ~doc in
   Arg.(value & flag & info [ "q"; "quiet" ] ~doc ~env)
 
@@ -489,15 +496,23 @@ and initfile =
   Arg.(value & opt_str & info [ "initfile"; "i" ] ~docv:"FILE" ~doc)
 
 and checkpoint =
-  let doc = "Checkpoint (approximately) every $(docv) state to txt." in
+  let doc =
+    "Checkpoint every $(docv) state to txt. The destination is\n\
+    \               inferred from option \"export-ts\" if it is set.\n\n\
+    \                           The current directory is used otherwise."
+  in
   Arg.(value & vopt_int & info [ "checkpoint" ] ~docv:"ith" ~doc)
+
+and progress =
+  let doc = "Use ASCII for the progress bar." in
+  Arg.(value & flag & info [ "a"; "ascii-bar" ] ~doc)
 
 (* Common options for full and sim commands. *)
 let copts_t =
   Term.(
     const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ decls $ quiet
     $ states $ srew $ trew $ verbose $ warn $ nocols $ rtime $ solver
-    $ initfile $ checkpoint)
+    $ initfile $ checkpoint $ progress)
 
 let columns =
   let doc = "Set the line-wrap to $(docv)." in

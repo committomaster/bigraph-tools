@@ -21,7 +21,7 @@
   (file "solver_config.h")))
 
 (cram
- (applies_to bigrapher bigrapher_prism_output)
+ (applies_to bigrapher bigrapher_prism_output bigrapher-cmd)
  (deps
   %{bin:bigrapher}
   (glob_files ../examples/*.big)
