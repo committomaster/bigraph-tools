@@ -74,3 +74,12 @@ let dot_installed () =
         | Unix.WEXITED 0 -> true
         | Unix.WEXITED _ | Unix.WSTOPPED _ | Unix.WSIGNALED _ -> false)
   with Unix.Unix_error _ -> false
+
+let setup_gc () =
+  Gc.set {
+    (Gc.get()) with
+    Gc.space_overhead = 5_000;
+    Gc.max_overhead = 2_000;
+    Gc.minor_heap_size = 32_000_000;
+    Gc.major_heap_increment = 60;
+  }

@@ -539,8 +539,6 @@ let report_invalid_arrow name loc =
   exit 1
 
 let () =
-  (* Format.(pp_set_margin std_formatter 100;
-   *         pp_set_margin err_formatter 100); *)
   (* Allow early exit, e.g. when the config is to be printed *)
   match Cmd.parse_cmds with
   | Ok (`Ok Cmd.Exit) -> exit 1
@@ -548,6 +546,7 @@ let () =
   | Error `Exn -> exit Cmdliner.Cmd.Exit.internal_error
   | Ok `Version | Ok `Help -> exit 0
   | Ok (`Ok exec_type) -> (
+      (* Utils.setup_gc (); *)
       ignore_flags ();
       try
         let fmt = set_output_ch () in
