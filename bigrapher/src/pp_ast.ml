@@ -38,7 +38,8 @@ let is_same_assoc_exp p_exp exp =
 
 let rec pp_exp fmt = function
   | ENum (Num_int_val (v, _)) -> fprintf fmt "%d" v
-  | ENum (Num_float_val (v, _)) -> fprintf fmt "%g" v
+  | ENum (Num_float_val (v, _)) when v = infinity -> fprintf fmt "inf"
+  | ENum (Num_float_val (v, _)) -> fprintf fmt "%F" v
   | EStr (Str_val (v, _)) | EVar (Var (v, _)) -> fprintf fmt "%s" v
   | EOp (Plus (a, b, _)) as p_exp ->
       fprintf fmt "@[<hov 2>%a +@;%a@]" (pp_exp_brackets p_exp) a
