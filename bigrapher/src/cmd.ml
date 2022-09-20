@@ -459,7 +459,7 @@ and trew =
     & info [ "R"; "export-transition-rewards" ] ~docv:"FILE" ~doc)
 
 and quiet =
-  let doc = "Suppress normal output." in
+  let doc = "Suppress normal output. Flag \"verbose\" is is ignored if set." in
   let env = Cmd.Env.info "BIGQUIET" ~doc in
   Arg.(value & flag & info [ "q"; "quiet" ] ~doc ~env)
 

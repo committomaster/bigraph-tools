@@ -49,6 +49,7 @@ module type L = sig
   val increment : t -> l -> t
   val is_greater : t -> t -> bool
   val to_string : t -> string
+  val eval : t -> [ `I of int | `F of float ]
 end
 
 (** Input signature of the functor {!Rs.Make} describing the kind of reactive
@@ -145,6 +146,9 @@ module type RS = sig
   val string_of_limit : limit -> string
   (** String representation of a simulation limit. *)
 
+  val eval_limit : limit -> [ `I of int | `F of float ]
+  (** The value of a simulation limit. *)
+
   val is_valid_react : react -> bool
   (** Return [true] if the inner (outer) interfaces of the redex (reactum)
       are equal, the redex is solid and the instantiation map is total.
@@ -234,7 +238,7 @@ module type RS = sig
     predicates:(Base.Predicate.t * Big.t) list ->
     init_size:int ->
     stop:limit ->
-    (int -> Big.t -> unit) ->
+    (int -> Big.t -> limit -> unit) ->
     graph * stats
   (** Simulate the raective system specified by initial state [s0] and
       priority classes [priorities]. Arguments [init_size] and [stop] are the

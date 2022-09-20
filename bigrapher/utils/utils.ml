@@ -75,6 +75,7 @@ let dot_installed () =
         | Unix.WEXITED _ | Unix.WSTOPPED _ | Unix.WSIGNALED _ -> false)
   with Unix.Unix_error _ -> false
 
+(* Refer to https://v2.ocaml.org/api/Gc.html *)
 let setup_gc () =
   Gc.set {
     (Gc.get()) with
