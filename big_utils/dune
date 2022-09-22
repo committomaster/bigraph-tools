@@ -22,6 +22,14 @@
  (modules big_to_tikz)
  (libraries bigraph))
 
+(executable
+ (package big_utils)
+ (name flatten_big)
+ (public_name flatten_big)
+ (modes exe)
+ (modules flatten_big)
+ (libraries bigraph))
+
 (documentation
  (package big_utils)
  (mld_files (:standard)))
