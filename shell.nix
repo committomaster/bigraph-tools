@@ -20,5 +20,6 @@ mkShell {
     ocamlPackages.ppx_jane
     ocamlPackages.mtime
     ocamlPackages.zarith
+    ocamlPackages.bz2
   ];
 }
