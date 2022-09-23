@@ -9,6 +9,7 @@ type solver_t =
   | KSAT [@if defined BIG_ALL_SOLVERS]
   | MAPLE [@if defined BIG_ALL_SOLVERS]
   | CADICAL [@if defined BIG_ALL_SOLVERS]
+  | MSIP
 
 (* Solver type wrapper*)
 module type ST = sig
@@ -47,6 +48,121 @@ let lookup_autos rname compute_autos =
     match Base.H_string.find autos_cache rname with
     | Some xs -> xs
     | None -> get_autos ()
+
+(* Sets of occurrences *)
+module O = struct
+  include Base.S_opt
+      (Set.Make (struct
+         type t = occ
+
+         let compare { nodes = n0; edges = e0; hyper_edges = h0 }
+             { nodes = n1; edges = e1; hyper_edges = h1 } =
+           Base.(
+             pair_compare Iso.compare
+               (pair_compare Iso.compare Fun.compare)
+               (n0, (e0, h0))
+               (n1, (e1, h1)))
+       end))
+      (struct
+        type t = occ
+
+        let pp = pp_occ
+      end)
+
+  exception Result of occ
+
+  (* Find the first element in s satisfying p avoiding a full scan of s *)
+  let scan_first p s =
+    try
+      fold
+        (fun o res -> if p o then raise_notrace (Result o) else res)
+        s None
+    with Result o -> Some o
+
+  (* Filter isomorphic occurrences *)
+  let rec filter_iso_occs p_autos (res : t) (occs : t) =
+    match min_elt occs with
+    | None -> res
+    | Some min_occ ->
+      let apply_auto iso auto =
+        Iso.(
+          fold
+            (fun i j iso' ->
+               match apply auto i with
+               | None -> iso'
+               | Some i' -> add i' j iso')
+            iso empty)
+      in
+      (* Occurrences isomorphic to min_occ *)
+      List.rev_map
+        (fun (auto_n, auto_e) ->
+           ( apply_auto min_occ.nodes auto_n,
+             apply_auto min_occ.edges auto_e ))
+        p_autos
+      (* Remove from occs all the isomorphic occurrences *)
+      |> List.fold_left
+        (fun res (iso_n, iso_e) ->
+           let eq_occ =
+             scan_first
+               (fun o ->
+                  Iso.equal o.nodes iso_n && Iso.equal o.edges iso_e)
+               res
+             |> Base.safe
+           in
+           remove eq_occ res)
+        occs
+      |> remove min_occ
+      |> filter_iso_occs p_autos (add min_occ res)
+end
+
+(* Solver equality *)
+module type SE = sig
+  val equal_solver : Big.t -> Big.t -> bool
+end
+
+module Equal (SE : SE) = struct
+  let deg_regions p =
+    Place.(
+      IntSet.fold
+        (fun r acc -> IntSet.cardinal (Sparse.chl p.rn r) :: acc)
+        (IntSet.of_int p.r) [])
+
+  let deg_sites p =
+    Place.(
+      IntSet.fold
+        (fun s acc -> IntSet.cardinal (Sparse.prn p.ns s) :: acc)
+        (IntSet.of_int p.s) [])
+
+  let equal a b =
+    Big.(
+      Link.Lg.cardinal a.l = Link.Lg.cardinal b.l
+      && inter_equal (inner a) (inner b)
+      && inter_equal (outer a) (outer b)
+      && Place.size a.p = Place.size b.p
+      && Base.list_equal Base.int_equal (deg_regions a.p) (deg_regions b.p)
+      && Base.list_equal Base.int_equal (deg_sites a.p) (deg_sites b.p)
+      && Nodes.equal a.n b.n
+      && Sparse.equal a.p.Place.rs b.p.Place.rs
+      &&
+      (* Placing or wiring *)
+      if Nodes.size b.n = 0 then
+        Place.equal_placing a.p b.p && Link.Lg.equal a.l b.l
+      else
+        SE.equal_solver a b)
+end
+
+(* True when p is not a match *)
+let quick_unsat t p =
+  Big.(
+    Nodes.size p.n > Nodes.size t.n
+    || Sparse.entries p.p.Place.nn > Sparse.entries t.p.Place.nn
+    || Nodes.not_sub p.n t.n
+    || IntSet.cardinal (Place.leaves p.p)
+       > IntSet.cardinal (Place.leaves t.p)
+    || IntSet.cardinal (Place.orphans p.p)
+       > IntSet.cardinal (Place.orphans t.p)
+    || Link.closed_edges p.l > Link.closed_edges t.l
+    || Link.max_ports p.l > Link.max_ports t.l)
 
 (* External solver interface *)
 module type E = sig
@@ -700,66 +816,6 @@ module Make (ST : ST) (E : E) : S = struct
       m Fun.empty
 end
 
-(*Instance of Kissat solver *)
-module BasicInstances : sig
-  module MS : S
-  module MC : S
-end = struct
-  (* Instance of MiniSat solver *)
-  module MS =
-    Make
-      (struct
-        let solver_type = MSAT
-        let string_of_solver_t = "MiniSAT"
-      end)
-      ((MS_W : E))
-
-  (*Instance of MiniCARD solver *)
-  module MC =
-    Make
-      (struct
-        let solver_type = MCARD
-        let string_of_solver_t = "MiniCARD"
-      end)
-      ((MC_W : E))
-end
-
-[%%if defined BIG_ALL_SOLVERS]
-
-module ExtraInstances : sig
-  module KS : S
-  module MP : S
-  module CD : S
-end = struct
-  module KS =
-    Make
-      (struct
-        let solver_type = KSAT
-        let string_of_solver_t = "Kissat"
-      end)
-      ((KS_W : E))
-
-  (* Instance of MapleLCMDiscChronoBT-DL-v3 solver *)
-  module MP =
-    Make
-      (struct
-        let solver_type = MAPLE
-        let string_of_solver_t = "MapleLCMDiscChronoBT-DL-v3"
-      end)
-      ((MP_W : E))
-
-  (*Instance of CaDiCaL solver *)
-  module CD =
-    Make
-      (struct
-        let solver_type = CADICAL
-        let string_of_solver_t = "CaDiCaL"
-      end)
-      ((CD_W : E))
-end
-
-[%%endif]
-
 (* The type of a bigraph matching engine *)
 module type M = sig
   exception NODE_FREE
@@ -1186,23 +1242,23 @@ module Make_SAT (S : S) : M = struct
       equal_types (e_p.p, n_p) (e_t.p, n_t)
 
     (* Two link graphs are iso iff their edge types sequences are the same *)
-    let iso_edges ~a ~b ~n_a ~n_b =
-      let link_seq l n =
-        Link.Lg.fold (fun e acc -> (e.i, e.o, ports_type e.p n) :: acc) l []
-        |> List.fast_sort (fun (i, o, typ) (i', o', typ') ->
-               Base.pair_compare
-                 (Base.pair_compare Face.compare Face.compare)
-                 compare
-                 ((i, o), typ)
-                 ((i', o'), typ'))
-      in
-      Base.list_equal
-        (fun (i, o, typ) (i', o', typ') ->
-          Face.equal i i' && Face.equal o o'
-          && Base.list_equal
-               (fun (c, n) (c', n') -> Ctrl.equal c c' && n = n')
-               typ typ')
-        (link_seq a n_a) (link_seq b n_b)
+    (* let iso_edges ~a ~b ~n_a ~n_b = *)
+    (*   let link_seq l n = *)
+    (*     Link.Lg.fold (fun e acc -> (e.i, e.o, ports_type e.p n) :: acc) l [] *)
+    (*     |> List.fast_sort (fun (i, o, typ) (i', o', typ') -> *)
+    (*            Base.pair_compare *)
+    (*              (Base.pair_compare Face.compare Face.compare) *)
+    (*              compare *)
+    (*              ((i, o), typ) *)
+    (*              ((i', o'), typ')) *)
+    (*   in *)
+    (*   Base.list_equal *)
+    (*     (fun (i, o, typ) (i', o', typ') -> *)
+    (*       Face.equal i i' && Face.equal o o' *)
+    (*       && Base.list_equal *)
+    (*            (fun (c, n) (c', n') -> Ctrl.equal c c' && n = n') *)
+    (*            typ typ') *)
+    (*     (link_seq a n_a) (link_seq b n_b) *)
 
     (* Closed edges in p are matched to closed edges in t. Controls are
        checked to exclude incompatible pairs. Return blocking pairs and
@@ -1611,38 +1667,6 @@ module Make_SAT (S : S) : M = struct
       Base.iter_matrix (fun i j x -> Hashtbl.add t x (wrap_f i j)) m
   end
 
-  (* Sets of occurrences *)
-  module O = struct
-    include
-      Base.S_opt
-        (Set.Make (struct
-          type t = occ
-
-          let compare { nodes = n0; edges = e0; hyper_edges = h0 }
-              { nodes = n1; edges = e1; hyper_edges = h1 } =
-            Base.(
-              pair_compare Iso.compare
-                (pair_compare Iso.compare Fun.compare)
-                (n0, (e0, h0))
-                (n1, (e1, h1)))
-        end))
-        (struct
-          type t = occ
-
-          let pp = pp_occ
-        end)
-
-    exception Result of occ
-
-    (* Find the first element in s satisfying p avoiding a full scan of s *)
-    let scan_first p s =
-      try
-        fold
-          (fun o res -> if p o then raise_notrace (Result o) else res)
-          s None
-      with Result o -> Some o
-  end
-
   let occ_of_vars s vars =
     {
       nodes = S.get_iso s vars.nodes;
@@ -1725,6 +1749,7 @@ module Make_SAT (S : S) : M = struct
        |> fun occs -> O.fold (fun o acc -> (o.nodes, o.edges) :: acc) occs []
      with NO_MATCH -> [])
     |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
+
 
   let occurs ~target:t ~pattern:p =
     Big.(
@@ -1824,27 +1849,155 @@ module Make_SAT (S : S) : M = struct
         match S.solve solver with UNSAT -> false | SAT -> true
       with NOT_TOTAL | NO_MATCH -> false)
 
-  let equal a b =
-    Big.(
-      Nodes.equal a.n b.n
-      && Place.size a.p = Place.size b.p
-      && Link.Lg.cardinal a.l = Link.Lg.cardinal b.l
-      && inter_equal (inner a) (inner b)
-      && inter_equal (outer a) (outer b)
-      && Base.list_equal Base.int_equal (Place.deg_regions a.p)
-           (Place.deg_regions b.p)
-      && Base.list_equal Base.int_equal (Place.deg_sites a.p)
-           (Place.deg_sites b.p)
-      && Base.list_equal
-           (fun (a, b) (a', b') ->
-             Base.int_equal a a' && Base.int_equal b b')
-           (Place.deg_seq a.p) (Place.deg_seq b.p)
-      && Sparse.equal a.p.Place.rs b.p.Place.rs
-      && L.iso_edges ~a:a.l ~b:b.l ~n_a:a.n ~n_b:b.n
-      (* Check number of connected components? *)
-      &&
-      (* Placing or wiring *)
-      if Nodes.size b.n = 0 then
-        Place.equal_placing a.p b.p && Link.Lg.equal a.l b.l
-      else equal_SAT a b)
+  include Equal (struct let equal_solver = equal_SAT end)
+
 end
+
+module MSIP_Impl : M = struct
+  exception NODE_FREE
+
+  let solver_type = MSIP
+  let string_of_solver_t = "SIP"
+
+  let solver_sol_to_occ (nodes, edges, hyp) =
+    { nodes = Iso.of_list nodes;
+      edges = Iso.of_list edges;
+      hyper_edges = Fun.of_list hyp}
+
+  let solver_sols_to_occs sols = List.rev_map solver_sol_to_occ sols
+
+  let occurs ~target:t ~pattern:p =
+    Big.(
+      if Nodes.size p.n = 0 then raise NODE_FREE
+      else if quick_unsat t p then false
+      else List.length (Gbs.match_one (Big.to_string p) (Big.to_string t)) > 0)
+
+  let occurrence ~target:t ~pattern:p =
+    let sols = Big.(
+        if Nodes.size p.n = 0 then raise NODE_FREE
+        else if quick_unsat t p then []
+        else Gbs.match_one (Big.to_string p) (Big.to_string t)
+             |> solver_sols_to_occs)
+    in
+    if List.length sols >= 1 then Some (List.hd sols) else None
+
+  let auto b =
+    Gbs.match_all (Big.to_string b) (Big.to_string b)
+    |> solver_sols_to_occs
+    |> List.rev_map (fun o -> (o.nodes, o.edges))
+    |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
+
+  let occurrences ?rname:_ ~target:t ~pattern:p () =
+    let get_all () =
+      Gbs.match_all (Big.to_string p) (Big.to_string t)
+      |> solver_sols_to_occs
+      |> O.of_list
+      |> O.filter_iso_occs (auto p) O.empty
+      |> O.elements
+    in
+    (* Fast path if all solutions are symmetries. Counting solutions is
+        exponentially faster than enumeration so this can be exponetially
+        faster *)
+    let fast_path syms =
+      let count = Gbs.count_sols (Big.to_string p) (Big.to_string t) in
+      if count = syms then (
+        Gbs.match_one (Big.to_string p) (Big.to_string t)
+        |> solver_sols_to_occs)
+      else get_all ()
+    in
+    Big.(
+      if Nodes.size p.n = 0 then raise NODE_FREE
+      else if quick_unsat t p then []
+      else
+        (* Count autos don't compute them, same exp argument as before *)
+        let syms = Gbs.count_sols (Big.to_string p) (Big.to_string p) in
+        if syms > 50 then fast_path syms else get_all ())
+
+  let occurrences_raw ~target:t ~pattern:p =
+    Big.(
+      if Nodes.size p.n = 0 then raise NODE_FREE
+      else if quick_unsat t p then []
+      else Gbs.match_all (Big.to_string p) (Big.to_string t)
+           |> solver_sols_to_occs)
+
+  let equal_SIP a b =
+    Gbs.equal (Big.to_string a) (Big.to_string b)
+
+  include Equal (struct let equal_solver = equal_SIP end)
+end
+
+module BasicInstances : sig
+  module MS : S
+
+  module MC : S
+
+  module MSIP : M
+end = struct
+  (* Instance of MiniSat solver *)
+  module MS =
+    Make
+      (struct
+        let solver_type = MSAT
+
+        let string_of_solver_t = "MiniSAT"
+      end)
+      ((
+      MS_W : E))
+
+  (*Instance of MiniCARD solver *)
+  module MC =
+    Make
+      (struct
+        let solver_type = MCARD
+
+        let string_of_solver_t = "MiniCARD"
+      end)
+      ((
+      MC_W : E))
+
+  module MSIP = MSIP_Impl
+end
+
+[%%if defined BIG_ALL_SOLVERS]
+
+module ExtraInstances : sig
+  module KS : S
+
+  module MP : S
+
+  module CD : S
+end = struct
+  module KS =
+    Make
+      (struct
+        let solver_type = KSAT
+
+        let string_of_solver_t = "Kissat"
+      end)
+      ((
+      KS_W : E))
+
+  (* Instance of MapleLCMDiscChronoBT-DL-v3 solver *)
+  module MP =
+    Make
+      (struct
+        let solver_type = MAPLE
+
+        let string_of_solver_t = "MapleLCMDiscChronoBT-DL-v3"
+      end)
+      ((
+      MP_W : E))
+
+  (*Instance of CaDiCaL solver *)
+  module CD =
+    Make
+      (struct
+        let solver_type = CADICAL
+
+        let string_of_solver_t = "CaDiCaL"
+      end)
+      ((
+      CD_W : E))
+
+end
+[%%endif]

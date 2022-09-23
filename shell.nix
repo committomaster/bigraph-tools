@@ -5,6 +5,7 @@ in with pkgs;
 mkShell {
   buildInputs = [
     zlib
+    boost
     ocaml
     ocamlformat
     ocamlPackages.mtime

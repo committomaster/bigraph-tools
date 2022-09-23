@@ -31,7 +31,7 @@ let benchmark =
 
 [%%if defined BIG_ALL_SOLVERS]
 
-let solver_list = [ "MSAT"; "MCARD"; "KSAT"; "MAPLE"; "CADICAL" ]
+let solver_list = [ "MSAT"; "MCARD"; "KSAT"; "MAPLE"; "CADICAL"; "SIP" ]
 
 [%%else]
 

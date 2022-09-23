@@ -26,6 +26,8 @@ let self = rec {
                                         cmdliner_1_1
                                         mtime
                                         zarith
+                                        boost
+                                        bzip2
                                       ];
     nativeBuildInputs = with ocamlPackagesComp; [ dune_2
                                               ocamlComp

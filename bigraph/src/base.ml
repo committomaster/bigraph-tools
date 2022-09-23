@@ -194,8 +194,6 @@ let remove_block_delims s =
   if String.length s >= 2 then String.(sub s 1 (length s - 2))
   else invalid_arg "String \"" ^ s ^ "\" has no block delimiters"
 
-(* Funcitons on square matrices *)
-
 let fold_matrix f m acc =
   Array.fold_left
     (fun (i, acc) r ->

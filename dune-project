@@ -60,6 +60,15 @@
     (odoc :with-doc)))
 
 (package
+  (name gbs)
+  (version 0.0.1)
+  (synopsis "Bindings for the Glasgow Bigraph Solver")
+  (depends
+    (dune (and :build (>= 2.0.0)))
+    (dune-configurator :build)
+    (odoc :with-doc)))
+
+(package
   (name bigraph)
   (version 1.3.3)
   (authors "Michele Sevegnani" "Blair Archibald" "Paulius Dilkas")

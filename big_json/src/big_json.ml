@@ -670,6 +670,8 @@ let aux_step minify solver (b, reacts) =
         (module Solver.Make_SAT (Solver.ExtraInstances.MP) : Solver.M)
     | (Solver.CADICAL [@if defined BIG_ALL_SOLVERS]) ->
         (module Solver.Make_SAT (Solver.ExtraInstances.CD) : Solver.M)
+    | Solver.MSIP ->
+        (module Solver.BasicInstances.MSIP : Solver.M)
   in
   check_validity reacts >>= fun _ ->
   match reacts with
