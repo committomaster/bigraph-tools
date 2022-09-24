@@ -19,6 +19,11 @@ CAMLprim value ocaml_gbs_equal(value pat, value tar);
 CAMLprim value ocaml_gbs_match_all(value pat, value tar);
 CAMLprim value ocaml_gbs_match_one(value pat, value tar);
 CAMLprim value ocaml_gbs_count_sols(value pat, value tar);
+CAMLprim value ocaml_gbs_match_one_flat(value unit);
+void ocaml_gbs_start_pattern(value size);
+void ocaml_gbs_start_target(value size);
+void ocaml_gbs_add_node(value id, value lbl, value ideg, value odeg);
+void ocaml_gbs_add_edge(value i, value j);
 }
 
 // For working with values/lists
@@ -138,4 +143,44 @@ CAMLprim value ocaml_gbs_equal(value pat, value tar) {
   res = Val_bool(eq);
 
   CAMLreturn(res);
+}
+
+void ocaml_gbs_start_pattern(value size) {
+  CAMLparam1(size);
+  gbs_start_pattern(Int_val(size));
+  CAMLreturn0;
+}
+
+void ocaml_gbs_start_target(value size) {
+  CAMLparam1(size);
+  gbs_start_target(Int_val(size));
+  CAMLreturn0;
+}
+
+void ocaml_gbs_add_node(value id, value lbl, value ideg, value odeg) {
+  CAMLparam4(id, lbl, ideg, odeg);
+  gbs_add_node(Int_val(id), String_val(lbl), Int_val(ideg), Int_val(odeg));
+  CAMLreturn0;
+}
+
+void ocaml_gbs_add_edge(value i, value j) {
+  CAMLparam2(i, j);
+  gbs_add_edge(Int_val(j), Int_val(j));
+  CAMLreturn0;
+}
+
+CAMLprim value ocaml_gbs_match_one_flat(value unit) {
+  CAMLparam1(unit);
+  CAMLlocal2(ls, occs);
+  ls = Val_emptylist;
+
+  gbs_match_one_flat();
+
+  VertexToVertexMapping res = gbs_nextsol();
+  if (!res.empty()) {
+    occs = gbs_res_to_ocaml(res);
+    ls = append(occs, ls);
+  }
+
+  CAMLreturn(ls);
 }

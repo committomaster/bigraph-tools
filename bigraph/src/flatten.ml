@@ -1,3 +1,5 @@
+[%%import "solver_config.h"]
+
 type node = {
   ident : int;
   lbl   : string; (* Probably make this an int colour instead *)
@@ -113,7 +115,7 @@ let flatten_target b =
 let flatten_pattern b =
   let open Big in
   let num_nodes = Nodes.size b.n in
-  let port_base = num_nodes + b.p.s in
+  let port_base = num_nodes in
   let closure_base = port_base + Nodes.fold (fun _ c acc -> acc + Ctrl.arity c) b.n 0 in
   let total_nodes = closure_base + Link.closed_edges b.l in
 
@@ -145,3 +147,11 @@ let flatten_pattern b =
             |> link_links b port_base closure_base
   in
   { nodes = ns; adj = adj }
+
+[%%if defined BIG_ALL_SOLVERS]
+let toGBS g : Gbs.t =
+  let togbs n : Gbs.node =
+    { ident = n.ident; lbl = n.lbl; in_deg = n.in_deg; out_deg = n.out_deg }
+  in
+  { nodes = List.map togbs g.nodes; adj = Sparse.fold (fun i j acc -> (i,j) :: acc) g.adj [] }
+[%%endif]

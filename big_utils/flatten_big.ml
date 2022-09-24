@@ -12,8 +12,8 @@ let read_ch ch =
   in
   read_lines [] ch |> String.concat "\n"
 
-let in_file = ref ""
-let gather_files f = in_file := f
+let in_files = ref []
+let gather_files f = in_files := !in_files @ [f]
 
 let pattern = ref false
 
@@ -45,9 +45,22 @@ let to_dot t =
 (* Main *)
 let () =
   Arg.parse options gather_files
-    "Usage: flatten_big <file1>";
-  if !in_file = "" then failwith "You must provide an input file";
-  let b = read_ch (open_in !in_file) |> Big.of_string in
-  if !pattern
-  then print_endline (to_dot (flatten_pattern b))
-  else print_endline (to_dot (flatten_target b))
+    "Usage: flatten_big <pattern> <target>";
+  if List.length !in_files != 2 then
+    failwith "You must provide 2 files <pat> <tar>";
+  let pat = Big.of_string (read_ch (open_in (List.nth !in_files 0))) in
+  let tar = Big.of_string (read_ch (open_in (List.nth !in_files 1))) in
+
+  (* Test the result via flattening *)
+  let res = Gbs.match_one_flat
+    (Flatten.flatten_pattern pat |> Flatten.toGBS)
+    (Flatten.flatten_target tar |> Flatten.toGBS)
+  in
+  Printf.printf "Result (flat): %s\n" (Gbs.sols_to_str res);
+
+  (* Test the result via strings *)
+  let res' = Gbs.match_one (Big.to_string pat) (Big.to_string tar) in
+  Printf.printf "Result (str): %s\n" (Gbs.sols_to_str res')
+
+  (* then print_endline (to_dot (flatten_pattern b)) *)
+  (* else print_endline (to_dot (flatten_target b)) *)

@@ -1,5 +1,19 @@
 (** This module provides a basic interface to the GBS solver. *)
 
+(** Flattened node representation *)
+type node = {
+  ident : int;
+  lbl   : string;
+  in_deg : int Option.t; (* Only if root is parent *)
+  out_deg : int Option.t (* Only if site is child *)
+}
+
+(** Type of flattened digraphs *)
+type t = {
+  nodes : node list;
+  adj : (int * int) list
+}
+
 val equal : string -> string -> bool
 
 val match_one : string -> string ->
@@ -13,6 +27,9 @@ val count_sols : string -> string -> int
 val sols_to_str :
   ((int * int) list * (int * int) list * (int * int) list) list
   -> string
+
+val match_one_flat : t -> t ->
+  ((int * int) list * (int * int) list * (int * int) list) list
 
 external gbs_equal : string -> string -> bool
   = "ocaml_gbs_equal"

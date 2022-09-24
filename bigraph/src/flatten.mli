@@ -1,3 +1,5 @@
+[%%import "solver_config.h"]
+
 (** This module provides operation to flatten a bigraph to a directed graph with
     special nodes and constraints as defined in:
 
@@ -25,3 +27,7 @@ val flatten_target : Big.t -> t
 
 (** Convert a bigraph to flattened pattern representation *)
 val flatten_pattern : Big.t -> t
+
+[%%if defined BIG_ALL_SOLVERS]
+val toGBS : t -> Gbs.t
+[%%endif]

@@ -28,7 +28,7 @@
  (public_name flatten_big)
  (modes exe)
  (modules flatten_big)
- (libraries bigraph))
+ (libraries bigraph gbs))
 
 (documentation
  (package big_utils)
