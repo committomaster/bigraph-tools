@@ -18,6 +18,9 @@ let
     ocaml = ocaml_static;
   });
 in
+let
+cmdliner_1_1 = lib.callPackageWith (pkgsStatic // ocamlPackagesStatic) ./nix/cmdliner_1_1.nix {};
+in
 
 pkgsStatic.stdenv.mkDerivation rec {
   name = "bigrapher-${version}-static";
@@ -32,7 +35,7 @@ pkgsStatic.stdenv.mkDerivation rec {
 
   buildInputs = with ocamlPackages; [ pkgsStatic.zlib
                                       jsonm
-                                      cmdliner
+                                      cmdliner_1_1
                                       dune-configurator
                                       mtime
                                       ocamlPackagesStatic.ppx_optcomp
