@@ -18,6 +18,7 @@ let read_ch ch =
 let draw_rr = ref false
 let standalone = ref false
 let spacing = ref 1.0
+let instmap = ref ""
 
 let options =
   [
@@ -30,6 +31,9 @@ let options =
     ( "-spacing",
       Arg.Set_float spacing,
       "Change default spacing between nodes" );
+    ( "-instmap",
+      Arg.Set_string instmap,
+      "Provide and instantiation map to draw" );
   ]
 
 let in_files = ref []
@@ -329,7 +333,7 @@ let gen_fit_nodes levels b =
   let nodeDefns ls = List.fold_left (fun acc l -> acc ^ nodeDef l) "" ls in
   List.fold_left (fun acc ls -> acc ^ nodeDefns ls) "" levels
 
-let gen_leaf_nodes b =
+let gen_leaf_nodes left b =
   let levels = Sparse.levels b.Big.p.nn |> List.rev in
   let leafs = leaves b.Big.p in
   let outputNode prev c n =
@@ -348,7 +352,7 @@ let gen_leaf_nodes b =
   in
   let outputSite prev s =
     let outS loc =
-      Printf.sprintf "\n\\node[big site, %s] (%s){};" loc (ntype_str s)
+      Printf.sprintf "\n\\node[big site, %s] (%s%s){};" loc (ntype_str s) (if left then "l" else "r")
     in
     if prev != `None then
       outS (Printf.sprintf "right=%.2f of %s," !spacing (ntype_str prev))
@@ -369,7 +373,7 @@ let gen_leaf_nodes b =
   in
   ls ^ gen_fit_nodes (List.map IntSet.elements levels) b
 
-let gen_tikz b = gen_leaf_nodes b ^ gen_regions b ^ gen_names b ^ gen_links b
+let gen_tikz ?(left=true) b = gen_leaf_nodes left b ^ gen_regions b ^ gen_names b ^ gen_links b
 
 (* Generat tikz string *)
 let tikz_state b =
@@ -389,7 +393,7 @@ let tikz_state b =
   |}
     ctrl_str (gen_tikz b)
 
-let tikz_rr lhs rhs =
+let tikz_rr imap lhs rhs =
   let allCtrls =
     get_all_control_names lhs @ get_all_control_names rhs
     |> List.sort_uniq String.compare
@@ -398,6 +402,12 @@ let tikz_rr lhs rhs =
     List.fold_right
       (fun n acc -> acc ^ ",\n" ^ n ^ "/.append style = {draw}")
       allCtrls ""
+  in
+  let draw_inst_map =
+    Fun.fold (fun r l acc ->
+        let s = Printf.sprintf "\\draw[big inst map] (s%dr) to[looseness=0.8, out=-90, in=-90] (s%dl)" r l in
+        s :: acc) imap []
+    |> String.concat "\n"
   in
   Printf.sprintf
     {|
@@ -408,15 +418,17 @@ let tikz_rr lhs rhs =
     %s
 
   \end{scope}
-  \begin{scope}[local bounding box=rhs, shift={($(lhs.east) + (1,-0.4)$)}]
+  \begin{scope}[local bounding box=rhs, shift={($(lhs.east) + (1,0)$)}]
     %s
 
   \end{scope}
 
-  \node[xshift=-5] at ($(lhs.east)!0.5!(rhs.west)$) {$\rrul$};
+%s
+
+  \node[xshift=0] at ($(lhs.east)!0.5!(rhs.west)$) {$\rrul$};
 \end{tikzpicture}
   |}
-    ctrl_str (gen_tikz lhs) (gen_tikz rhs)
+    ctrl_str (gen_tikz ~left:true lhs) (gen_tikz ~left:false rhs) (draw_inst_map)
 
 let () =
   Arg.parse options gather_files
@@ -427,7 +439,12 @@ let () =
         failwith "You must provide 2 files to use -rr";
       let lhs = Big.of_string (read_ch (open_in (List.nth !in_files 0))) in
       let rhs = Big.of_string (read_ch (open_in (List.nth !in_files 1))) in
-      tikz_rr lhs rhs)
+      let imap =
+        if !instmap != "" then
+          Fun.parse (!instmap |> String.split_on_char ',' |> List.map int_of_string)
+        else Fun.empty
+      in
+      tikz_rr imap lhs rhs)
     else (
       if List.length !in_files != 1 then
         failwith "You must provide a single file to draw states";
