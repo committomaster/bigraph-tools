@@ -214,6 +214,7 @@ let num_connections e =
 
 let gen_links b =
   let output_closure e =
+    if Link.Ports.cardinal e.Link.p = 0 then "" else
     let n = Link.Ports.to_IntSet e.Link.p |> IntSet.elements |> List.hd in
     Printf.sprintf
       "\n\\draw[big edgec] (n%d) to[out=0,in=-90] ($(n%d) + (0.3,0.3)$);" n n
