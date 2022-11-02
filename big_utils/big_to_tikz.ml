@@ -406,7 +406,7 @@ let tikz_rr imap lhs rhs =
   in
   let draw_inst_map =
     Fun.fold (fun r l acc ->
-        let s = Printf.sprintf "\\draw[big inst map] (s%dr) to[looseness=0.8, out=-90, in=-90] (s%dl)" r l in
+        let s = Printf.sprintf "\\draw[big inst map] (s%dr) to[looseness=0.8, out=-90, in=-90] (s%dl);" r l in
         s :: acc) imap []
     |> String.concat "\n"
   in
