@@ -300,7 +300,7 @@ let gen_regions b =
       acc ^ nodeDef r fit)
     "" rs
 
-let gen_fit_nodes levels b =
+let gen_fit_nodes levels b left =
   let getFitNodes l =
     let nfit =
       Sparse.fold
@@ -313,7 +313,7 @@ let gen_fit_nodes levels b =
       Sparse.fold
         (fun i j acc -> if i = l then j :: acc else acc)
         b.Big.p.ns []
-      |> List.map (fun i -> Printf.sprintf "(s%d)" i)
+      |> List.map (fun i -> Printf.sprintf "(s%d%s)" i (if left then "l" else "r"))
       |> String.concat ""
     in
     nfit ^ sfit
@@ -372,7 +372,7 @@ let gen_leaf_nodes left b =
       (fun n (s, prev) -> (s ^ leafDefn n prev, n))
       leafs ("", `None)
   in
-  ls ^ gen_fit_nodes (List.map IntSet.elements levels) b
+  ls ^ gen_fit_nodes (List.map IntSet.elements levels) b left
 
 let gen_tikz ?(left=true) b = gen_leaf_nodes left b ^ gen_regions b ^ gen_names b ^ gen_links b
 
