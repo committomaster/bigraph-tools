@@ -139,14 +139,14 @@ let gen_standalone s =
   ^ s ^ "\n \\end{document}"
 
 (* Create the tree structure through lists (in order) *)
-type ntype = [ `N of int | `S of int | `None ]
+type ntype = [ `N of int | `S of int * bool | `None ]
 
 let ntype_str = function
   | `N i -> "n" ^ string_of_int i
-  | `S i -> "s" ^ string_of_int i
+  | `S (i, left) -> "s" ^ string_of_int i ^ (if left then "l" else "r")
   | `None -> ""
 
-let leaves pg =
+let leaves pg isLeft =
   let isLeaf n =
     let s = Sparse.chl pg.Place.ns n |> IntSet.cardinal in
     let ns = Sparse.chl pg.Place.nn n |> IntSet.cardinal in
@@ -158,7 +158,7 @@ let leaves pg =
       let ns = Sparse.chl pg.Place.nn t |> IntSet.elements in
       let ss =
         Sparse.chl pg.Place.ns t |> IntSet.elements
-        |> List.map (fun s -> `S s)
+        |> List.map (fun s -> `S (s, isLeft))
       in
       let children = List.map go ns |> List.concat in
       children @ ss
@@ -336,7 +336,7 @@ let gen_fit_nodes levels b =
 
 let gen_leaf_nodes left b =
   let levels = Sparse.levels b.Big.p.nn |> List.rev in
-  let leafs = leaves b.Big.p in
+  let leafs = leaves b.Big.p left in
   let outputNode prev c n =
     let outN loc =
       Printf.sprintf
@@ -353,7 +353,7 @@ let gen_leaf_nodes left b =
   in
   let outputSite prev s =
     let outS loc =
-      Printf.sprintf "\n\\node[big site, %s] (%s%s){};" loc (ntype_str s) (if left then "l" else "r")
+      Printf.sprintf "\n\\node[big site, %s] (%s){};" loc (ntype_str s)
     in
     if prev != `None then
       outS (Printf.sprintf "right=%.2f of %s," !spacing (ntype_str prev))
