@@ -68,9 +68,11 @@ and pp_exp_brackets p_exp fmt exp =
 let is_atom_bexp = function
   | Big_var _ | Big_var_fun _ | Big_new_name _ | Big_num _ | Big_id _
   | Big_merge _ | Big_split _ | Big_par_fn _ | Big_ppar_fn _ | Big_close _
-  | Big_sub _ | Big_plc _ | Big_ion _ | Big_wire _ | Big_nest _ ->
-      true
-  | Big_comp _ | Big_tens _ | Big_par _ | Big_ppar _ | Big_share _ -> false
+  | Big_sub _ | Big_plc _ | Big_ion _ |  Big_nest _
+    -> true
+  | Big_comp _ | Big_tens _ | Big_par _ | Big_ppar _ | Big_share _
+  | Big_wire _
+    -> false
 
 let is_same_assoc_bexp p_bexp bexp =
   match (p_bexp, bexp) with
