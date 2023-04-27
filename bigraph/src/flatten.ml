@@ -3,13 +3,14 @@
 type node = {
   ident : int;
   lbl   : string; (* Probably make this an int colour instead *)
-  in_deg : int Option.t; (* Only if root is parent *)
-  out_deg : int Option.t (* Only if site is child *)
+  name : string; (* Probably make this an int colour instead *)
+  in_deg : int list; (* Only if root is parent *)
+  out_deg : int list (* Only if site is child *)
 }
 
 (* Smart constructor *)
-let node ?ind ?od i l =
-  { ident = i; lbl = l; in_deg = ind; out_deg = od }
+let node ?(ind=[]) ?(od=[]) ?(name="") i l =
+  { ident = i; lbl = l; name = name; in_deg = ind; out_deg = od }
 
 type t = {
   nodes : node list;
@@ -23,135 +24,149 @@ let is_closed_link l =
 let cartesian l l' =
   List.concat (List.map (fun e -> List.map (fun e' -> (e,e')) l') l)
 
-(* TODO: O(n) caching *)
-let get_port_id (b : Big.t) n a pbase =
-  let exception PortN of int in
-  match Nodes.fold (fun x c acc ->
-      if x = n then raise (PortN acc)
-      else acc + Ctrl.arity c) b.n 0
-  with
-  | exception PortN p -> pbase + p + a
-  | _ -> raise Exit
-
 (* Node creation functions *)
-let create_ns n b l = List.init n (fun i -> node (b + i) l)
+let create_ns_nm f n b l = List.init n (fun i -> node ~name:(f i) (b + i) l)
 
-let port_nodes (b : Big.t) base =
-  Nodes.fold (fun _ c (b, acc) ->
-       let ar = Ctrl.arity c in
-       (b + ar, acc @ create_ns ar b "L"))
-    b.n (base, [])
-  |> snd
+let create_ns = create_ns_nm (fun _ -> "")
 
-let closure_nodes (b : Big.t) base =
-  Link.Lg.fold (fun l (i, acc) ->
-      if is_closed_link l
-      then (i + 1, acc @ [node i "ANCHOR" ])
-      else (i, acc))
-    b.l (base, [])
-  |> snd
+(* TODO: A bit messy in places*)
+let gen_links (b : Big.t) nbase pbase adj =
+  (* Counters to track ids *)
+  let pnum = ref pbase in
+  let _nopn = ref 0 in
+  let _nclsd = ref 0 in
+  let nlink = ref 0 in
 
-let port_links (b : Big.t) base adj =
-  Nodes.fold
-    (fun n c (b, acc) ->
-       let ar = Ctrl.arity c in
-       (b + ar, Sparse.add_list acc
-          (List.init ar (fun i -> (n, b + i)))))
-    b.n (base, adj)
-  |> snd
+  let new_open_port i prnt adj =
+    (* Printf.printf "Creating open port for link %d_%d with port id %d\n" !nopn i !pnum; *)
+    let pid = !pnum in
+    (* let n = node ~name:(Printf.sprintf "L%d_%d" !nopn i) pid "LINK" in *)
+    let n = node ~name:(Printf.sprintf "L%d_%d" !nlink i) pid "LINK" in
+    let adj' = Sparse.add (nbase + prnt) pid adj in
+    incr pnum;
+    (n, adj', pid)
+  in
 
-  let link_links (b : Big.t) pbase cbase adj =
-    Link.Lg.fold (fun l (c, acc) ->
-        let ports =
-        Link.Ports.fold (fun x y acc -> (x,y) :: acc) l.p []
-        |> List.map (fun (n, a) -> get_port_id b n a pbase)
-        in
-        (* Add all links *)
-        let acc' =
-          cartesian ports ports
-          |> List.filter (fun (x,y) -> x != y)
-          |> Sparse.add_list acc
-        in
-        (* Closure if required *)
-        if is_closed_link l then
-          let cid = cbase + c in
-          let acc'' = List.map (fun p -> (p, cid)) ports |> Sparse.add_list acc'
-          in (c + 1, acc'')
-        else (c, acc')
-      ) b.l (0, adj)
-    |> snd
+  let new_closed_port i prnt anchor adj =
+    let pid = !pnum in
+    (* let n = node ~name:(Printf.sprintf "C%d_%d" !nclsd i) pid "LINK" in *)
+    let n = node ~name:(Printf.sprintf "C%d_%d" !nlink i) pid "LINK" in
+    let adj' = Sparse.add (nbase + prnt) pid adj in
+    let adj'' = Sparse.add pid anchor adj' in
+    incr pnum;
+    (n, adj'', pid)
+  in
 
-(* Nodes get ids from *)
-(* Roots n + x *)
-(* Sites n + r + x *)
-(* Ports n + r + s + x *)
-(* Links n + r + s + ps + x *)
+  let join_links pids adj =
+    cartesian pids pids
+    |> List.filter (fun (x,y) -> x != y)
+    |> Sparse.add_list adj
+  in
+
+  let go l (nds, adj) =
+    let ports_to_add =
+      let ps = Link.Ports.fold
+        (fun x ar acc -> (List.init ar (fun _ -> x)) @ acc) l.Link.p []
+      in
+      ps
+    in
+    if is_closed_link l then
+      let anchor = node ~name:(Printf.sprintf "C_LINK_%d" !nlink) !pnum "ANCHOR" in
+      let anchor_id = !pnum in
+      incr pnum;
+      let (_, ns, adj, pids) =
+        List.fold_left (fun (i, new_, adj, pids) n ->
+            let (nd, adj', pid) = new_closed_port i n anchor_id adj in
+            (i+1, nd :: new_, adj', pid :: pids)
+          ) (0, [], adj, []) ports_to_add
+      in
+      let adj' = join_links pids adj in
+      (anchor :: ns @ nds, adj')
+    else
+       (* Add nodes including duplicates, e.g. (1,1), (1,2), (2,1) -> [1,1,2] *)
+       let (_, ns, adj, pids) =
+         List.fold_left (fun (i, new_, adj, pids) n ->
+             let (nd, adj', pid) = new_open_port i n adj in
+             (i+1, nd :: new_, adj', pid :: pids)
+           ) (0, [], adj, []) ports_to_add
+       in
+       let adj' = join_links pids adj in
+       (ns @ nds, adj')
+  in
+  Link.Lg.fold (fun l (nodes, adj) ->
+      go l (nodes, adj)
+      |> fun (new_, adj) -> incr nlink; (new_, adj)
+    ) b.l ([], adj)
+
+  (* Solver assumes a very specific format: ROOTS|SITES|Nodes|LINKS *)
 let flatten_target b =
   let open Big in
   let num_nodes = Nodes.size b.n in
-  let root_base = num_nodes in
+  let root_base = 0 in
   let site_base = root_base + b.p.r in
-  let port_base = site_base + b.p.s in
-  let closure_base = port_base + Nodes.fold (fun _ c acc -> acc + Ctrl.arity c) b.n 0 in
-  let total_nodes = closure_base + Link.closed_edges b.l in
+  let node_base = site_base + b.p.s in
+  let port_base = node_base + num_nodes in
+  let total_nodes = port_base
+                    + Nodes.fold (fun _ c acc -> acc + Ctrl.arity c) b.n 0
+                    + Link.closed_edges b.l
+  in
 
-  (* Add Nodes *)
-  let ns = Nodes.fold (fun i c acc -> acc @ [ node i (Ctrl.long_name c) ]) b.n []
-           @ create_ns b.p.r root_base "ROOT"
-           @ create_ns b.p.s site_base "SITE"
-           @ port_nodes b port_base
-           @ closure_nodes b closure_base
+  (* Add Place Nodes *)
+  let ns =
+    create_ns_nm (fun i -> "ROOT" ^ string_of_int i) b.p.r root_base "ROOT"
+    @ create_ns_nm (fun i -> "SITE" ^ string_of_int i) b.p.s site_base "SITE"
+    @ Nodes.fold (fun i c acc ->
+          acc @
+            [ node (i + node_base) (Ctrl.long_name c) ~name:(string_of_int i)]
+        ) b.n []
   in
   (* Add Links *)
   let adj = Sparse.make total_nodes total_nodes
-            |> Sparse.fold (fun i j acc -> Sparse.add i j acc) b.p.nn
-            |> Sparse.fold (fun i j acc -> Sparse.add (root_base + i) j acc) b.p.rn
-            |> Sparse.fold (fun i j acc -> Sparse.add (site_base + i) j acc) b.p.ns
-            |> port_links b port_base
-            |> link_links b port_base closure_base
+            |> Sparse.fold (fun i j acc -> Sparse.add (i + node_base) (j + node_base) acc) b.p.nn
+            |> Sparse.fold (fun i j acc -> Sparse.add (i + root_base) (j + node_base) acc) b.p.rn
+            |> Sparse.fold (fun i j acc -> Sparse.add (i + node_base) (j + site_base) acc) b.p.ns
   in
-  { nodes = ns; adj = adj }
+
+  (* Handle Link Graph *)
+  let (ns', adj') = gen_links b node_base port_base adj in
+
+  { nodes = ns @ ns'; adj = adj' }
 
 let flatten_pattern b =
   let open Big in
   let num_nodes = Nodes.size b.n in
+  let node_base = 0 in
   let port_base = num_nodes in
-  let closure_base = port_base + Nodes.fold (fun _ c acc -> acc + Ctrl.arity c) b.n 0 in
-  let total_nodes = closure_base + Link.closed_edges b.l in
+  let total_nodes = port_base
+                    + Nodes.fold (fun _ c acc -> acc + Ctrl.arity c) b.n 0
+                    + Link.closed_edges b.l
+  in
 
-  (* TODO: Probably a nicer way to write this *)
   let create_nodes =
     Nodes.fold (fun i c acc ->
-        let rprnt = Sparse.fold (fun _ n acc -> if i = n then true else acc) b.p.rn false in
-        let schld = Sparse.fold (fun n _ acc -> if i = n then true else acc) b.p.ns false in
-        let nprnts = Sparse.fold (fun _ n acc -> if i = n then acc + 1 else acc) b.p.nn 0 in
-        let nchld = Sparse.fold (fun n _ acc -> if i = n then acc + 1 else acc) b.p.nn 0 in
-        acc @ [ node
-                  i (Ctrl.long_name c)
-                  ?ind:(if rprnt then Option.Some (0 + nprnts) else Option.None)
-                  ?od:(if schld then Option.Some (0 + nchld) else Option.None)
-              ]
-          ) b.n []
+        let nprnts =
+          Sparse.fold (fun r n acc -> if i = n then r :: acc else acc) b.p.rn [] in
+        let nchld =
+          Sparse.fold (fun n s acc -> if i = n then s :: acc else acc) b.p.ns [] in
+        acc @ [ node i (Ctrl.long_name c) ~ind:nprnts ~od:nchld]) b.n []
   in
 
   (* Add Nodes *)
-  let ns =
-    create_nodes
-    @ port_nodes b port_base
-    @ closure_nodes b closure_base
-  in
+  let ns = create_nodes in
+
   (* Add Links *)
   let adj = Sparse.make total_nodes total_nodes
             |> Sparse.fold (fun i j acc -> Sparse.add i j acc) b.p.nn
-            |> port_links b port_base
-            |> link_links b port_base closure_base
   in
-  { nodes = ns; adj = adj }
+
+  let (ns', adj') = gen_links b node_base port_base adj in
+
+  { nodes = ns @ ns'; adj = adj' }
 
 [%%if defined BIG_ALL_SOLVERS]
 let toGBS g : Gbs.t =
   let togbs n : Gbs.node =
-    { ident = n.ident; lbl = n.lbl; in_deg = n.in_deg; out_deg = n.out_deg }
+    { ident = n.ident; lbl = n.lbl; name = n.name; in_deg = n.in_deg; out_deg = n.out_deg }
   in
   { nodes = List.map togbs g.nodes; adj = Sparse.fold (fun i j acc -> (i,j) :: acc) g.adj [] }
 [%%endif]

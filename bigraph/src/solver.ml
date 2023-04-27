@@ -1859,6 +1859,17 @@ module MSIP_Impl : M = struct
   let solver_type = MSIP
   let string_of_solver_t = "SIP"
 
+  module MC =
+    Make
+      (struct
+        let solver_type = MCARD
+
+        let string_of_solver_t = "MiniCARD"
+      end)
+      ((
+      MC_W : E))
+  module PB_SOL = Make_SAT (MC)
+
   let solver_sol_to_occ (nodes, edges, hyp) =
     { nodes = Iso.of_list nodes;
       edges = Iso.of_list edges;
@@ -1866,30 +1877,33 @@ module MSIP_Impl : M = struct
 
   let solver_sols_to_occs sols = List.rev_map solver_sol_to_occ sols
 
+  let flat_p p = Flatten.flatten_pattern p |> Flatten.toGBS
+  let flat_t t = Flatten.flatten_target t |> Flatten.toGBS
+
   let occurs ~target:t ~pattern:p =
     Big.(
       if Nodes.size p.n = 0 then raise NODE_FREE
       else if quick_unsat t p then false
-      else List.length (Gbs.match_one (Big.to_string p) (Big.to_string t)) > 0)
+      else List.length (Gbs.match_one_flat (flat_p p) (flat_t t)) > 0)
 
   let occurrence ~target:t ~pattern:p =
     let sols = Big.(
         if Nodes.size p.n = 0 then raise NODE_FREE
         else if quick_unsat t p then []
-        else Gbs.match_one (Big.to_string p) (Big.to_string t)
-             |> solver_sols_to_occs)
+        else Gbs.match_one_flat (flat_p p) (flat_t t) |> solver_sols_to_occs)
     in
     if List.length sols >= 1 then Some (List.hd sols) else None
 
   let auto b =
-    Gbs.match_all (Big.to_string b) (Big.to_string b)
+    (* PB_SOL.auto b *)
+    Gbs.match_all_flat (flat_p b) (flat_t b)
     |> solver_sols_to_occs
     |> List.rev_map (fun o -> (o.nodes, o.edges))
     |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
   let occurrences ?rname:_ ~target:t ~pattern:p () =
     let get_all () =
-      Gbs.match_all (Big.to_string p) (Big.to_string t)
+      Gbs.match_all_flat (flat_p p) (flat_t t)
       |> solver_sols_to_occs
       |> O.of_list
       |> O.filter_iso_occs (auto p) O.empty
@@ -1917,11 +1931,12 @@ module MSIP_Impl : M = struct
     Big.(
       if Nodes.size p.n = 0 then raise NODE_FREE
       else if quick_unsat t p then []
-      else Gbs.match_all (Big.to_string p) (Big.to_string t)
-           |> solver_sols_to_occs)
+      else Gbs.match_all_flat (flat_p p) (flat_t t) |> solver_sols_to_occs
+    )
 
   let equal_SIP a b =
-    Gbs.equal (Big.to_string a) (Big.to_string b)
+    Gbs.equal_flat (flat_t a) (flat_t b)
+    (* PB_SOL.equal a b *)
 
   include Equal (struct let equal_solver = equal_SIP end)
 end

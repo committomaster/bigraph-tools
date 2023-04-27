@@ -1,3 +1,4 @@
 [submodule "glasgow-subgraph-solver"]
 	path = gbs/src/glasgow-subgraph-solver
-	url = git@github.com:BlairArchibald/glasgow-subgraph-solver.git
+	url = https://github.com/BlairArchibald/glasgow-subgraph-solver/
+	branch = gbs

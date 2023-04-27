@@ -4,14 +4,15 @@
 type node = {
   ident : int;
   lbl   : string;
-  in_deg : int Option.t; (* Only if root is parent *)
-  out_deg : int Option.t (* Only if site is child *)
+  name  : string;
+  in_deg : int list; (* Only if root is parent *)
+  out_deg : int list (* Only if site is child *)
 }
 
 (** Type of flattened digraphs *)
 type t = {
   nodes : node list;
-  adj : (int * int) list
+  adj : (int * int) list;
 }
 
 val equal : string -> string -> bool
@@ -30,6 +31,13 @@ val sols_to_str :
 
 val match_one_flat : t -> t ->
   ((int * int) list * (int * int) list * (int * int) list) list
+
+val match_all_flat : t -> t ->
+  ((int * int) list * (int * int) list * (int * int) list) list
+
+val equal_flat : t -> t -> bool
+
+val count_sols_flat : t -> t -> int
 
 external gbs_equal : string -> string -> bool
   = "ocaml_gbs_equal"

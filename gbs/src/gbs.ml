@@ -18,7 +18,7 @@ external gbs_start_pattern : int -> unit
 external gbs_start_target  : int -> unit
   = "ocaml_gbs_start_target"
 
-external gbs_add_node : int -> string -> int -> int -> unit
+external gbs_add_node : int -> string -> string -> int list -> int list -> unit
   = "ocaml_gbs_add_node"
 
 external gbs_add_edge : int -> int -> unit
@@ -27,6 +27,16 @@ external gbs_add_edge : int -> int -> unit
 external gbs_match_one_flat : unit ->
   ((int * int) list * (int * int) list * (int * int) list) list
   = "ocaml_gbs_match_one_flat"
+
+external gbs_match_all_flat : unit ->
+  ((int * int) list * (int * int) list * (int * int) list) list
+  = "ocaml_gbs_match_all_flat"
+
+external gbs_count_sols_flat : unit -> int
+  = "ocaml_gbs_count_sols_flat"
+
+external gbs_equal_flat : unit -> bool
+  = "ocaml_gbs_equal_flat"
 
 (* Debugging *)
 let sols_to_str sols =
@@ -46,8 +56,9 @@ let count_sols = gbs_count_sols
 type node = {
   ident : int;
   lbl   : string;
-  in_deg : int Option.t; (* Only if root is parent *)
-  out_deg : int Option.t (* Only if site is child *)
+  name   : string;
+  in_deg : int list; (* Only if root is parent *)
+  out_deg : int list (* Only if site is child *)
 }
 
 (** Type of flattened digraphs *)
@@ -61,20 +72,30 @@ let _print_node_list t =
   List.iter print_node t.nodes;
   flush stdout
 
-let match_one_flat p t =
+let setup_solver p t =
   gbs_start_pattern (List.length p.nodes);
-  (* _print_node_list p; *)
   List.iter (fun (n:node) ->
-      gbs_add_node n.ident n.lbl
-        (Option.value ~default:(-1) n.in_deg)
-        (Option.value ~default:(-1) n.out_deg))
+      gbs_add_node n.ident n.lbl n.name n.in_deg n.out_deg)
     p.nodes;
   List.iter (fun (i,j) -> gbs_add_edge i j) p.adj;
   gbs_start_target (List.length t.nodes);
   List.iter (fun (n:node) ->
-      gbs_add_node n.ident n.lbl
-        (Option.value ~default:(-1) n.in_deg)
-        (Option.value ~default:(-1) n.out_deg))
+      gbs_add_node n.ident n.lbl n.name n.in_deg n.out_deg)
     t.nodes;
-  List.iter (fun (i,j) -> gbs_add_edge i j) t.adj;
+  List.iter (fun (i,j) -> gbs_add_edge i j) t.adj
+
+let match_one_flat p t =
+  setup_solver p t;
   gbs_match_one_flat ()
+
+let match_all_flat p t =
+  setup_solver p t;
+  gbs_match_all_flat ()
+
+let count_sols_flat p t =
+  setup_solver p t;
+  gbs_count_sols_flat ()
+
+let equal_flat p t =
+  setup_solver p t;
+  gbs_equal_flat()
