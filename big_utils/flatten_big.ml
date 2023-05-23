@@ -1,6 +1,4 @@
 open Bigraph
-open Flatten
-
 (* let pp_occ out { nodes; edges; hyper_edges } = *)
 (*   let open Format in *)
 (*   fprintf out "@[{@[<v>%a,@;%a,@;%a@]}@]" Iso.pp nodes Iso.pp edges Fun.pp *)

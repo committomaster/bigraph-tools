@@ -1,5 +1,3 @@
-[%%import "solver_config.h"]
-
 type node = {
   ident : int;
   lbl   : string; (* Probably make this an int colour instead *)
@@ -25,11 +23,8 @@ let cartesian l l' =
   List.concat (List.map (fun e -> List.map (fun e' -> (e,e')) l') l)
 
 (* Node creation functions *)
-let create_ns_nm f n b l = List.init n (fun i -> node ~name:(f i) (b + i) l)
+let create_ns f n b l = List.init n (fun i -> node ~name:(f i) (b + i) l)
 
-let create_ns = create_ns_nm (fun _ -> "")
-
-(* TODO: A bit messy in places*)
 let gen_links (b : Big.t) nbase pbase adj =
   (* Counters to track ids *)
   let pnum = ref pbase in
@@ -38,9 +33,7 @@ let gen_links (b : Big.t) nbase pbase adj =
   let nlink = ref 0 in
 
   let new_open_port i prnt adj =
-    (* Printf.printf "Creating open port for link %d_%d with port id %d\n" !nopn i !pnum; *)
     let pid = !pnum in
-    (* let n = node ~name:(Printf.sprintf "L%d_%d" !nopn i) pid "LINK" in *)
     let n = node ~name:(Printf.sprintf "L%d_%d" !nlink i) pid "LINK" in
     let adj' = Sparse.add (nbase + prnt) pid adj in
     incr pnum;
@@ -49,7 +42,6 @@ let gen_links (b : Big.t) nbase pbase adj =
 
   let new_closed_port i prnt anchor adj =
     let pid = !pnum in
-    (* let n = node ~name:(Printf.sprintf "C%d_%d" !nclsd i) pid "LINK" in *)
     let n = node ~name:(Printf.sprintf "C%d_%d" !nlink i) pid "LINK" in
     let adj' = Sparse.add (nbase + prnt) pid adj in
     let adj'' = Sparse.add pid anchor adj' in
@@ -113,8 +105,8 @@ let flatten_target b =
 
   (* Add Place Nodes *)
   let ns =
-    create_ns_nm (fun i -> "ROOT" ^ string_of_int i) b.p.r root_base "ROOT"
-    @ create_ns_nm (fun i -> "SITE" ^ string_of_int i) b.p.s site_base "SITE"
+    create_ns (fun i -> "ROOT" ^ string_of_int i) b.p.r root_base "ROOT"
+    @ create_ns (fun i -> "SITE" ^ string_of_int i) b.p.s site_base "SITE"
     @ Nodes.fold (fun i c acc ->
           acc @
             [ node (i + node_base) (Ctrl.long_name c) ~name:(string_of_int i)]
@@ -163,10 +155,8 @@ let flatten_pattern b =
 
   { nodes = ns @ ns'; adj = adj' }
 
-[%%if defined BIG_ALL_SOLVERS]
 let toGBS g : Gbs.t =
   let togbs n : Gbs.node =
     { ident = n.ident; lbl = n.lbl; name = n.name; in_deg = n.in_deg; out_deg = n.out_deg }
   in
   { nodes = List.map togbs g.nodes; adj = Sparse.fold (fun i j acc -> (i,j) :: acc) g.adj [] }
-[%%endif]

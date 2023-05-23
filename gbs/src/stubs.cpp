@@ -1,7 +1,7 @@
 #define __STDC_LIMIT_MACROS
 #define __STDC_FORMAT_MACROS
 
-#include "glasgow_bigraph_lib.h"
+#include "glasgow_bigraph_lib.hh"
 #include <cstring>
 
 extern "C" {

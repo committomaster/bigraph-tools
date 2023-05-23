@@ -6,10 +6,10 @@ open IntSet
 type solver_t =
   | MSAT
   | MCARD
+  | MSIP
   | KSAT [@if defined BIG_ALL_SOLVERS]
   | MAPLE [@if defined BIG_ALL_SOLVERS]
   | CADICAL [@if defined BIG_ALL_SOLVERS]
-  | MSIP
 
 (* Solver type wrapper*)
 module type ST = sig
@@ -1859,17 +1859,6 @@ module MSIP_Impl : M = struct
   let solver_type = MSIP
   let string_of_solver_t = "SIP"
 
-  module MC =
-    Make
-      (struct
-        let solver_type = MCARD
-
-        let string_of_solver_t = "MiniCARD"
-      end)
-      ((
-      MC_W : E))
-  module PB_SOL = Make_SAT (MC)
-
   let solver_sol_to_occ (nodes, edges, hyp) =
     { nodes = Iso.of_list nodes;
       edges = Iso.of_list edges;
@@ -1936,7 +1925,6 @@ module MSIP_Impl : M = struct
 
   let equal_SIP a b =
     Gbs.equal_flat (flat_t a) (flat_t b)
-    (* PB_SOL.equal a b *)
 
   include Equal (struct let equal_solver = equal_SIP end)
 end

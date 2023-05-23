@@ -1,7 +1,0 @@
-(executable
- (name test)
- (enabled_if
-  (= %{profile} "allsolvers"))
- (libraries gbs))
-
-(cram (deps test.exe))

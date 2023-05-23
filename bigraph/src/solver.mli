@@ -8,10 +8,10 @@
 type solver_t =
   | MSAT  (** MiniSAT *)
   | MCARD  (** MiniCARD *)
+  | MSIP (** GSS SIP **)
   | KSAT [@if defined BIG_ALL_SOLVERS]  (** Kissat *)
   | MAPLE [@if defined BIG_ALL_SOLVERS]  (** MapleLCMDiscChronoBT-DL-v3 *)
   | CADICAL [@if defined BIG_ALL_SOLVERS]  (** CaDiCal *)
-  | MSIP (** GSS SIP **)
 
 type stats = {
   v : int;  (** Number of variables. *)
