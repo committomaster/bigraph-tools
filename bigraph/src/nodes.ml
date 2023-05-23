@@ -46,8 +46,10 @@ let to_string s =
     Buffer.add_string b (string_of_int i);
     Buffer.add_string b ", ";
     Buffer.add_string b (Ctrl.to_string c);
-    Buffer.add_string b "),";
-    (* TODO: Adds one too many commas, but no easy way to know we are at the end *)
+    if i == (size s - 1) then
+      Buffer.add_string b ")"
+    else
+      Buffer.add_string b "),"
   in
   let b = Buffer.create (s.size * 32) in
   Buffer.add_char b '{';
