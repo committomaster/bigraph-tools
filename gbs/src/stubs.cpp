@@ -15,14 +15,10 @@ extern "C" {
 
 /* Declaring the functions which should be accessible on the C side. */
 extern "C" {
-CAMLprim value ocaml_gbs_equal(value pat, value tar);
-CAMLprim value ocaml_gbs_match_all(value pat, value tar);
-CAMLprim value ocaml_gbs_match_one(value pat, value tar);
-CAMLprim value ocaml_gbs_count_sols(value pat, value tar);
-CAMLprim value ocaml_gbs_match_one_flat(value unit);
-CAMLprim value ocaml_gbs_match_all_flat(value unit);
-CAMLprim value ocaml_gbs_count_sols_flat(value unit);
-CAMLprim value ocaml_gbs_equal_flat(value unit);
+CAMLprim value ocaml_gbs_match_one(value unit);
+CAMLprim value ocaml_gbs_match_all(value unit);
+CAMLprim value ocaml_gbs_count_sols(value unit);
+CAMLprim value ocaml_gbs_equal(value unit);
 void ocaml_gbs_start_pattern(value size);
 void ocaml_gbs_start_target(value size);
 void ocaml_gbs_add_node(value id, value lbl, value name, value ideg, value odeg);
@@ -95,90 +91,6 @@ CAMLprim value gbs_res_to_ocaml(VertexToVertexMapping m) {
   CAMLreturn(res);
 }
 
-CAMLprim value gbs_res_to_ocaml_flat(VertexToVertexMapping m) {
-  CAMLparam0();
-  CAMLlocal5(nds, edgs, hyp, res, tup);
-  nds = Val_emptylist;
-  edgs = Val_emptylist;
-  hyp = Val_emptylist;
-
-  if (!m.empty()) {
-    std::map<int, int> nodes = gbs_getNodes(m);
-    std::map<int, int> edges = gbs_getEdges(m);
-    auto hedges = gbs_getHyp(m);
-
-    for (const auto& n : nodes) {
-      tup = tuple(Val_int(n.first), Val_int(n.second));
-      nds = append(tup, nds);
-    }
-
-    for (const auto& e : edges) {
-      tup = tuple(Val_int(e.first), Val_int(e.second));
-      edgs = append(tup, edgs);
-    }
-
-    for (const auto& h : hedges) {
-      tup = tuple(Val_int(h.first), Val_int(h.second));
-      hyp = append(tup, hyp);
-    }
-  }
-  res = triple(nds, edgs, hyp);
-  CAMLreturn(res);
-}
-
-CAMLprim value ocaml_gbs_match_one(value pat, value tar) {
-  CAMLparam2(pat, tar);
-  CAMLlocal2(ls, occs);
-  ls = Val_emptylist;
-
-  gbs_match_one(String_val(pat), String_val(tar));
-
-  VertexToVertexMapping res = gbs_nextsol();
-  if (!res.empty()) {
-    occs = gbs_res_to_ocaml(res);
-    ls = append(occs, ls);
-  }
-
-  CAMLreturn(ls);
-}
-
-CAMLprim value ocaml_gbs_match_all(value pat, value tar) {
-  CAMLparam2(pat, tar);
-  CAMLlocal2(res, occs);
-
-  res = Val_emptylist;
-
-  gbs_match_all(String_val(pat), String_val(tar));
-  VertexToVertexMapping sol = gbs_nextsol();
-  while (!sol.empty()) {
-    occs = gbs_res_to_ocaml(sol);
-    res = append(occs, res);
-    sol = gbs_nextsol();
-  }
-
-  CAMLreturn(res);
-}
-
-CAMLprim value ocaml_gbs_count_sols(value pat, value tar) {
-  CAMLparam2(pat, tar);
-  CAMLlocal1(res);
-
-  int sols = gbs_count_sols(String_val(pat), String_val(tar));
-  res = Val_int(sols);
-
-  CAMLreturn(res);
-}
-
-CAMLprim value ocaml_gbs_equal(value pat, value tar) {
-  CAMLparam2(pat, tar);
-  CAMLlocal1(res);
-
-  bool eq = gbs_equal(String_val(pat), String_val(tar));
-  res = Val_bool(eq);
-
-  CAMLreturn(res);
-}
-
 void ocaml_gbs_start_pattern(value size) {
   CAMLparam1(size);
   gbs_start_pattern(Int_val(size));
@@ -221,29 +133,29 @@ void ocaml_gbs_add_edge(value i, value j) {
   CAMLreturn0;
 }
 
-CAMLprim value ocaml_gbs_match_one_flat(value unit) {
+CAMLprim value ocaml_gbs_match_one(value unit) {
   CAMLparam1(unit);
   CAMLlocal2(ls, occs);
   ls = Val_emptylist;
 
-  gbs_match_one_flat();
+  gbs_match_one();
 
   VertexToVertexMapping res = gbs_nextsol();
   if (!res.empty()) {
-    occs = gbs_res_to_ocaml_flat(res);
+    occs = gbs_res_to_ocaml(res);
     ls = append(occs, ls);
   }
 
   CAMLreturn(ls);
 }
 
-CAMLprim value ocaml_gbs_match_all_flat(value unit) {
+CAMLprim value ocaml_gbs_match_all(value unit) {
   CAMLparam1(unit);
   CAMLlocal2(res, occs);
 
   res = Val_emptylist;
 
-  gbs_match_all_flat();
+  gbs_match_all();
   VertexToVertexMapping sol = gbs_nextsol();
   while (!sol.empty()) {
     occs = gbs_res_to_ocaml(sol);
@@ -254,21 +166,21 @@ CAMLprim value ocaml_gbs_match_all_flat(value unit) {
   CAMLreturn(res);
 }
 
-CAMLprim value ocaml_gbs_count_sols_flat(value unit) {
+CAMLprim value ocaml_gbs_count_sols(value unit) {
   CAMLparam1(unit);
   CAMLlocal1(res);
 
-  int sols = gbs_count_sols_flat();
+  int sols = gbs_count_sols();
   res = Val_int(sols);
 
   CAMLreturn(res);
 }
 
-CAMLprim value ocaml_gbs_equal_flat(value unit) {
+CAMLprim value ocaml_gbs_equal(value unit) {
   CAMLparam1(unit);
   CAMLlocal1(res);
 
-  bool eq = gbs_equal_flat();
+  bool eq = gbs_equal();
   res = Val_bool(eq);
 
   CAMLreturn(res);

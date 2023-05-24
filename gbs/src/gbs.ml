@@ -1,17 +1,3 @@
-external gbs_equal : string -> string -> bool
-  = "ocaml_gbs_equal"
-
-external gbs_match_one : string -> string ->
-  ((int * int) list * (int * int) list * (int * int) list) list
-  = "ocaml_gbs_match_one"
-
-external gbs_match_all : string -> string ->
-  ((int * int) list * (int * int) list * (int * int) list) list
-  = "ocaml_gbs_match_all"
-
-external gbs_count_sols : string -> string -> int
-  = "ocaml_gbs_count_sols"
-
 external gbs_start_pattern : int -> unit
   = "ocaml_gbs_start_pattern"
 
@@ -24,19 +10,19 @@ external gbs_add_node : int -> string -> string -> int list -> int list -> unit
 external gbs_add_edge : int -> int -> unit
   = "ocaml_gbs_add_edge"
 
-external gbs_match_one_flat : unit ->
+external gbs_match_one : unit ->
   ((int * int) list * (int * int) list * (int * int) list) list
-  = "ocaml_gbs_match_one_flat"
+  = "ocaml_gbs_match_one"
 
-external gbs_match_all_flat : unit ->
+external gbs_match_all : unit ->
   ((int * int) list * (int * int) list * (int * int) list) list
-  = "ocaml_gbs_match_all_flat"
+  = "ocaml_gbs_match_all"
 
-external gbs_count_sols_flat : unit -> int
-  = "ocaml_gbs_count_sols_flat"
+external gbs_count_sols : unit -> int
+  = "ocaml_gbs_count_sols"
 
-external gbs_equal_flat : unit -> bool
-  = "ocaml_gbs_equal_flat"
+external gbs_equal : unit -> bool
+  = "ocaml_gbs_equal"
 
 (* Debugging *)
 let sols_to_str sols =
@@ -47,11 +33,6 @@ let sols_to_str sols =
     let hs = hyp |> List.map to_arr |> String.concat "," in
     ns ^ "; " ^ es ^ "; " ^ hs
   in List.map sol_str sols |> String.concat "\n"
-
-let match_one = gbs_match_one
-let match_all = gbs_match_all
-let equal = gbs_equal
-let count_sols = gbs_count_sols
 
 type node = {
   ident : int;
@@ -84,18 +65,18 @@ let setup_solver p t =
     t.nodes;
   List.iter (fun (i,j) -> gbs_add_edge i j) t.adj
 
-let match_one_flat p t =
+let match_one p t =
   setup_solver p t;
-  gbs_match_one_flat ()
+  gbs_match_one ()
 
-let match_all_flat p t =
+let match_all p t =
   setup_solver p t;
-  gbs_match_all_flat ()
+  gbs_match_all ()
 
-let count_sols_flat p t =
+let count_sols p t =
   setup_solver p t;
-  gbs_count_sols_flat ()
+  gbs_count_sols ()
 
-let equal_flat p t =
+let equal p t =
   setup_solver p t;
-  gbs_equal_flat()
+  gbs_equal()

@@ -1873,58 +1873,45 @@ module MSIP_Impl : M = struct
     Big.(
       if Nodes.size p.n = 0 then raise NODE_FREE
       else if quick_unsat t p then false
-      else List.length (Gbs.match_one_flat (flat_p p) (flat_t t)) > 0)
+      else List.length (Gbs.match_one (flat_p p) (flat_t t)) > 0)
 
   let occurrence ~target:t ~pattern:p =
     let sols = Big.(
         if Nodes.size p.n = 0 then raise NODE_FREE
         else if quick_unsat t p then []
-        else Gbs.match_one_flat (flat_p p) (flat_t t) |> solver_sols_to_occs)
+        else Gbs.match_one (flat_p p) (flat_t t) |> solver_sols_to_occs)
     in
     if List.length sols >= 1 then Some (List.hd sols) else None
 
   let auto b =
     (* PB_SOL.auto b *)
-    Gbs.match_all_flat (flat_p b) (flat_t b)
+    Gbs.match_all (flat_p b) (flat_t b)
     |> solver_sols_to_occs
     |> List.rev_map (fun o -> (o.nodes, o.edges))
     |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
   let occurrences ?rname:_ ~target:t ~pattern:p () =
     let get_all () =
-      Gbs.match_all_flat (flat_p p) (flat_t t)
+      Gbs.match_all (flat_p p) (flat_t t)
       |> solver_sols_to_occs
       |> O.of_list
       |> O.filter_iso_occs (auto p) O.empty
       |> O.elements
     in
-    (* Fast path if all solutions are symmetries. Counting solutions is
-        exponentially faster than enumeration so this can be exponetially
-        faster *)
-    let fast_path syms =
-      let count = Gbs.count_sols (Big.to_string p) (Big.to_string t) in
-      if count = syms then (
-        Gbs.match_one (Big.to_string p) (Big.to_string t)
-        |> solver_sols_to_occs)
-      else get_all ()
-    in
     Big.(
       if Nodes.size p.n = 0 then raise NODE_FREE
       else if quick_unsat t p then []
-      else
-        (* Count autos don't compute them, same exp argument as before *)
-        let syms = Gbs.count_sols (Big.to_string p) (Big.to_string p) in
-        if syms > 50 then fast_path syms else get_all ())
+      else get_all ())
 
   let occurrences_raw ~target:t ~pattern:p =
     Big.(
       if Nodes.size p.n = 0 then raise NODE_FREE
       else if quick_unsat t p then []
-      else Gbs.match_all_flat (flat_p p) (flat_t t) |> solver_sols_to_occs
+      else Gbs.match_all (flat_p p) (flat_t t) |> solver_sols_to_occs
     )
 
   let equal_SIP a b =
-    Gbs.equal_flat (flat_t a) (flat_t b)
+    Gbs.equal (flat_t a) (flat_t b)
 
   include Equal (struct let equal_solver = equal_SIP end)
 end
