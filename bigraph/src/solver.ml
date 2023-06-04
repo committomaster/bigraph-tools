@@ -1884,24 +1884,22 @@ module MSIP_Impl : M = struct
     if List.length sols >= 1 then Some (List.hd sols) else None
 
   let auto b =
-    (* PB_SOL.auto b *)
     Gbs.match_all (flat_p b) (flat_t b)
     |> solver_sols_to_occs
     |> List.rev_map (fun o -> (o.nodes, o.edges))
     |> List.filter (fun (i, e) -> not (Iso.is_id i && Iso.is_id e))
 
-  let occurrences ?rname:_ ~target:t ~pattern:p () =
-    let get_all () =
-      Gbs.match_all (flat_p p) (flat_t t)
-      |> solver_sols_to_occs
-      |> O.of_list
-      |> O.filter_iso_occs (auto p) O.empty
-      |> O.elements
-    in
+  let occurrences ?(rname = "") ~target:t ~pattern:p () =
     Big.(
       if Nodes.size p.n = 0 then raise NODE_FREE
       else if quick_unsat t p then []
-      else get_all ())
+      else (
+        let p_autos = lookup_autos rname (fun () -> auto p) in
+        Gbs.match_all (flat_p p) (flat_t t)
+        |> solver_sols_to_occs
+        |> O.of_list
+        |> O.filter_iso_occs p_autos O.empty
+        |> O.elements))
 
   let occurrences_raw ~target:t ~pattern:p =
     Big.(

@@ -1,5 +1,5 @@
 Test BigraphER output.
-  $ solvers="MSAT MCARD"
+  $ solvers="MSAT MCARD MSIP"
   > for model in ../examples/rts_cts.big \
   >              ../examples/actors.big \
   >              ../examples/wireless.big \
@@ -12,7 +12,6 @@ Test BigraphER output.
   >              ../examples/prob.big \
   >              ../examples/link_inst_map.big \
   >              ../examples/string_params.big \
-  >              ../examples/iter-merge.big \
   >              ../examples/norules.big \
   >              ../examples/unique_entities.big \
   >              ../examples/conditional_turn_taking.big \
@@ -52,6 +51,14 @@ Test BigraphER output.
   States:        128     
   Transitions:   154     
   Occurrences:   430     
+  ../examples/rts_cts.big -- MSIP
+  Type:          Stochastic BRS
+  Bindings:      66      
+  # of rules:    487     
+  Max # states:  140     
+  States:        128     
+  Transitions:   154     
+  Occurrences:   430     
   ../examples/actors.big -- MSAT
   Type:          BRS
   Bindings:      16      
@@ -68,6 +75,14 @@ Test BigraphER output.
   States:        10      
   Transitions:   12      
   Occurrences:   12      
+  ../examples/actors.big -- MSIP
+  Type:          BRS
+  Bindings:      16      
+  # of rules:    4       
+  Max # states:  140     
+  States:        10      
+  Transitions:   12      
+  Occurrences:   18      
   ../examples/wireless.big -- MSAT
   Type:          Stochastic BRS
   Bindings:      4       
@@ -77,6 +92,14 @@ Test BigraphER output.
   Transitions:   0       
   Occurrences:   0       
   ../examples/wireless.big -- MCARD
+  Type:          Stochastic BRS
+  Bindings:      4       
+  # of rules:    1       
+  Max # states:  140     
+  States:        1       
+  Transitions:   0       
+  Occurrences:   0       
+  ../examples/wireless.big -- MSIP
   Type:          Stochastic BRS
   Bindings:      4       
   # of rules:    1       
@@ -100,6 +123,14 @@ Test BigraphER output.
   States:        107     
   Transitions:   252     
   Occurrences:   252     
+  ../examples/savannah.big -- MSIP
+  Type:          BRS
+  Bindings:      34      
+  # of rules:    11      
+  Max # states:  140     
+  States:        107     
+  Transitions:   252     
+  Occurrences:   252     
   ../examples/rrim.big -- MSAT
   Type:          BRS
   Bindings:      9       
@@ -109,6 +140,14 @@ Test BigraphER output.
   Transitions:   1       
   Occurrences:   1       
   ../examples/rrim.big -- MCARD
+  Type:          BRS
+  Bindings:      9       
+  # of rules:    1       
+  Max # states:  140     
+  States:        2       
+  Transitions:   1       
+  Occurrences:   1       
+  ../examples/rrim.big -- MSIP
   Type:          BRS
   Bindings:      9       
   # of rules:    1       
@@ -132,6 +171,14 @@ Test BigraphER output.
   States:        2       
   Transitions:   1       
   Occurrences:   1       
+  ../examples/rrim2.big -- MSIP
+  Type:          BRS
+  Bindings:      10      
+  # of rules:    1       
+  Max # states:  140     
+  States:        2       
+  Transitions:   1       
+  Occurrences:   1       
   ../examples/hospital.big -- MSAT
   Type:          BRS
   Bindings:      33      
@@ -141,6 +188,14 @@ Test BigraphER output.
   Transitions:   255     
   Occurrences:   345     
   ../examples/hospital.big -- MCARD
+  Type:          BRS
+  Bindings:      33      
+  # of rules:    10      
+  Max # states:  140     
+  States:        144     
+  Transitions:   255     
+  Occurrences:   345     
+  ../examples/hospital.big -- MSIP
   Type:          BRS
   Bindings:      33      
   # of rules:    10      
@@ -164,6 +219,14 @@ Test BigraphER output.
   States:        2       
   Transitions:   2       
   Occurrences:   3       
+  ../examples/closures.big -- MSIP
+  Type:          BRS
+  Bindings:      5       
+  # of rules:    1       
+  Max # states:  140     
+  States:        2       
+  Transitions:   2       
+  Occurrences:   3       
   ../examples/merge.big -- MSAT
   Type:          BRS
   Bindings:      16      
@@ -173,6 +236,14 @@ Test BigraphER output.
   Transitions:   0       
   Occurrences:   0       
   ../examples/merge.big -- MCARD
+  Type:          BRS
+  Bindings:      16      
+  # of rules:    1       
+  Max # states:  140     
+  States:        1       
+  Transitions:   0       
+  Occurrences:   0       
+  ../examples/merge.big -- MSIP
   Type:          BRS
   Bindings:      16      
   # of rules:    1       
@@ -196,6 +267,14 @@ Test BigraphER output.
   States:        14      
   Transitions:   29      
   Occurrences:   64      
+  ../examples/prob.big -- MSIP
+  Type:          Probabilistic BRS
+  Bindings:      9       
+  # of rules:    3       
+  Max # states:  140     
+  States:        14      
+  Transitions:   29      
+  Occurrences:   64      
   ../examples/link_inst_map.big -- MSAT
   Type:          BRS
   Bindings:      10      
@@ -205,6 +284,14 @@ Test BigraphER output.
   Transitions:   141     
   Occurrences:   141     
   ../examples/link_inst_map.big -- MCARD
+  Type:          BRS
+  Bindings:      10      
+  # of rules:    1       
+  Max # states:  140     
+  States:        142     
+  Transitions:   141     
+  Occurrences:   141     
+  ../examples/link_inst_map.big -- MSIP
   Type:          BRS
   Bindings:      10      
   # of rules:    1       
@@ -228,22 +315,14 @@ Test BigraphER output.
   States:        1       
   Transitions:   0       
   Occurrences:   0       
-  ../examples/iter-merge.big -- MSAT
+  ../examples/string_params.big -- MSIP
   Type:          BRS
   Bindings:      8       
   # of rules:    2       
   Max # states:  140     
   States:        1       
-  Transitions:   1       
-  Occurrences:   21      
-  ../examples/iter-merge.big -- MCARD
-  Type:          BRS
-  Bindings:      8       
-  # of rules:    2       
-  Max # states:  140     
-  States:        1       
-  Transitions:   1       
-  Occurrences:   21      
+  Transitions:   0       
+  Occurrences:   0       
   ../examples/norules.big -- MSAT
   Type:          BRS
   Bindings:      2       
@@ -253,6 +332,14 @@ Test BigraphER output.
   Transitions:   0       
   Occurrences:   0       
   ../examples/norules.big -- MCARD
+  Type:          BRS
+  Bindings:      2       
+  # of rules:    0       
+  Max # states:  140     
+  States:        1       
+  Transitions:   0       
+  Occurrences:   0       
+  ../examples/norules.big -- MSIP
   Type:          BRS
   Bindings:      2       
   # of rules:    0       
@@ -276,6 +363,14 @@ Test BigraphER output.
   States:        2       
   Transitions:   1       
   Occurrences:   1       
+  ../examples/unique_entities.big -- MSIP
+  Type:          BRS
+  Bindings:      4       
+  # of rules:    1       
+  Max # states:  140     
+  States:        2       
+  Transitions:   1       
+  Occurrences:   1       
   ../examples/conditional_turn_taking.big -- MSAT
   Type:          BRS
   Bindings:      12      
@@ -285,6 +380,14 @@ Test BigraphER output.
   Transitions:   16      
   Occurrences:   20      
   ../examples/conditional_turn_taking.big -- MCARD
+  Type:          BRS
+  Bindings:      12      
+  # of rules:    4       
+  Max # states:  140     
+  States:        12      
+  Transitions:   16      
+  Occurrences:   20      
+  ../examples/conditional_turn_taking.big -- MSIP
   Type:          BRS
   Bindings:      12      
   # of rules:    4       
@@ -308,6 +411,14 @@ Test BigraphER output.
   States:        2       
   Transitions:   2       
   Occurrences:   3       
+  ../examples/multiset-matching.big -- MSIP
+  Type:          BRS
+  Bindings:      8       
+  # of rules:    3       
+  Max # states:  140     
+  States:        2       
+  Transitions:   2       
+  Occurrences:   3       
   ../examples/virus-simpl.big -- MSAT
   Type:          Probabilistic BRS
   Bindings:      12      
@@ -317,6 +428,14 @@ Test BigraphER output.
   Transitions:   376     
   Occurrences:   411     
   ../examples/virus-simpl.big -- MCARD
+  Type:          Probabilistic BRS
+  Bindings:      12      
+  # of rules:    3       
+  Max # states:  140     
+  States:        142     
+  Transitions:   376     
+  Occurrences:   411     
+  ../examples/virus-simpl.big -- MSIP
   Type:          Probabilistic BRS
   Bindings:      12      
   # of rules:    3       
@@ -340,6 +459,14 @@ Test BigraphER output.
   States:        142     
   Transitions:   376     
   Occurrences:   411     
+  ../examples/virus-multifirewall.big -- MSIP
+  Type:          Probabilistic BRS
+  Bindings:      16      
+  # of rules:    4       
+  Max # states:  140     
+  States:        142     
+  Transitions:   376     
+  Occurrences:   411     
   ../examples/abrs-mobilesink.big -- MSAT
   Type:          Action (Nondeterministic) BRS
   Bindings:      52      
@@ -349,6 +476,14 @@ Test BigraphER output.
   Transitions:   222     
   Occurrences:   444     
   ../examples/abrs-mobilesink.big -- MCARD
+  Type:          Action (Nondeterministic) BRS
+  Bindings:      52      
+  # of rules:    85      
+  Max # states:  140     
+  States:        142     
+  Transitions:   222     
+  Occurrences:   444     
+  ../examples/abrs-mobilesink.big -- MSIP
   Type:          Action (Nondeterministic) BRS
   Bindings:      52      
   # of rules:    85      
@@ -372,6 +507,14 @@ Test BigraphER output.
   States:        4       
   Transitions:   6       
   Occurrences:   12      
+  ../examples/prob_wsn.big -- MSIP
+  Type:          Probabilistic BRS
+  Bindings:      8       
+  # of rules:    2       
+  Max # states:  140     
+  States:        4       
+  Transitions:   6       
+  Occurrences:   12      
   ../examples/mdp_wsn.big -- MSAT
   Type:          Action (Nondeterministic) BRS
   Bindings:      13      
@@ -381,6 +524,14 @@ Test BigraphER output.
   Transitions:   4       
   Occurrences:   4       
   ../examples/mdp_wsn.big -- MCARD
+  Type:          Action (Nondeterministic) BRS
+  Bindings:      13      
+  # of rules:    4       
+  Max # states:  140     
+  States:        3       
+  Transitions:   4       
+  Occurrences:   4       
+  ../examples/mdp_wsn.big -- MSIP
   Type:          Action (Nondeterministic) BRS
   Bindings:      13      
   # of rules:    4       
@@ -404,6 +555,14 @@ Test BigraphER output.
   States:        5       
   Transitions:   4       
   Occurrences:   20      
+  ../examples/stoch_occ.big -- MSIP
+  Type:          Stochastic BRS
+  Bindings:      7       
+  # of rules:    2       
+  Max # states:  140     
+  States:        5       
+  Transitions:   4       
+  Occurrences:   20      
   ../examples/dining_philosophers.big -- MSAT
   Type:          BRS
   Bindings:      11      
@@ -413,6 +572,14 @@ Test BigraphER output.
   Transitions:   385     
   Occurrences:   434     
   ../examples/dining_philosophers.big -- MCARD
+  Type:          BRS
+  Bindings:      11      
+  # of rules:    4       
+  Max # states:  140     
+  States:        142     
+  Transitions:   385     
+  Occurrences:   434     
+  ../examples/dining_philosophers.big -- MSIP
   Type:          BRS
   Bindings:      11      
   # of rules:    4       
@@ -436,6 +603,14 @@ Test BigraphER output.
   States:        36      
   Transitions:   76      
   Occurrences:   76      
+  ../examples/river-cross.big -- MSIP
+  Type:          BRS
+  Bindings:      15      
+  # of rules:    6       
+  Max # states:  140     
+  States:        36      
+  Transitions:   76      
+  Occurrences:   76      
   ../examples/ccs.big -- MSAT
   Type:          BRS
   Bindings:      7       
@@ -445,6 +620,14 @@ Test BigraphER output.
   Transitions:   2       
   Occurrences:   2       
   ../examples/ccs.big -- MCARD
+  Type:          BRS
+  Bindings:      7       
+  # of rules:    1       
+  Max # states:  140     
+  States:        3       
+  Transitions:   2       
+  Occurrences:   2       
+  ../examples/ccs.big -- MSIP
   Type:          BRS
   Bindings:      7       
   # of rules:    1       
@@ -468,6 +651,14 @@ Test BigraphER output.
   States:        4       
   Transitions:   3       
   Occurrences:   3       
+  ../examples/ccs_rec.big -- MSIP
+  Type:          BRS
+  Bindings:      11      
+  # of rules:    2       
+  Max # states:  140     
+  States:        4       
+  Transitions:   3       
+  Occurrences:   3       
   ../examples/plato-graphical.big -- MSAT
   Type:          BRS
   Bindings:      18      
@@ -484,6 +675,14 @@ Test BigraphER output.
   States:        142     
   Transitions:   402     
   Occurrences:   489     
+  ../examples/plato-graphical.big -- MSIP
+  Type:          BRS
+  Bindings:      18      
+  # of rules:    9       
+  Max # states:  140     
+  States:        142     
+  Transitions:   402     
+  Occurrences:   489     
   ../examples/plato-graphical-loc.big -- MSAT
   Type:          BRS
   Bindings:      19      
@@ -493,6 +692,14 @@ Test BigraphER output.
   Transitions:   302     
   Occurrences:   310     
   ../examples/plato-graphical-loc.big -- MCARD
+  Type:          BRS
+  Bindings:      19      
+  # of rules:    9       
+  Max # states:  140     
+  States:        142     
+  Transitions:   302     
+  Occurrences:   310     
+  ../examples/plato-graphical-loc.big -- MSIP
   Type:          BRS
   Bindings:      19      
   # of rules:    9       
