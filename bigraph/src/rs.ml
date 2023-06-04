@@ -38,6 +38,7 @@ module type L = sig
   val increment : t -> l -> t
   val is_greater : t -> t -> bool
   val to_string : t -> string
+  val eval : t -> [ `I of int | `F of float ]
 end
 
 module type K = sig
@@ -370,6 +371,7 @@ module type RS = sig
     (react, string) result
 
   val string_of_limit : limit -> string
+  val eval_limit : limit -> [ `I of int | `F of float ]
   val is_valid_react : react -> bool
 
   exception NOT_VALID of react_error
@@ -409,7 +411,7 @@ module type RS = sig
     predicates:(Base.Predicate.t * Big.t) list ->
     init_size:int ->
     stop:limit ->
-    (int -> Big.t -> unit) ->
+    (int -> Big.t -> limit -> unit) ->
     graph * stats
 
   val to_prism : graph -> string
@@ -462,6 +464,7 @@ struct
     | Error e -> Error (R.string_of_react_err e)
 
   let string_of_limit = L.to_string
+  let eval_limit = L.eval
   let is_valid_react = R.is_valid
 
   let is_valid_react_exn r =
@@ -552,7 +555,6 @@ struct
     else (g, stats_init ~t0 ~states:(size_s g) ~trans:(size_t g) ~occs:m)
 
   let bfs ~s0 ~priorities ~predicates ~max iter_f =
-    (* Preprocess priorities to include automorphisms *)
     let q = Queue.create () in
     (* Apply rewriting to s0 *)
     let s0', m = P.rewrite s0 priorities
@@ -566,22 +568,24 @@ struct
 
   let rec _sim trace s i t_sim m t0 priorities predicates t_max iter_f =
     if L.is_greater t_sim t_max then
+      (iter_f i s t_sim;
       raise
         (LIMIT
            ( trace,
              stats_init ~t0 ~states:(size_s trace) ~trans:(size_t trace)
-               ~occs:m ))
+               ~occs:m )))
     else
       match P.scan_sim s priorities with
       | None, m' ->
+          (iter_f i s t_sim;
           raise
             (DEADLOCK
                ( trace,
                  stats_init ~t0 ~states:(size_s trace) ~trans:(size_t trace)
                    ~occs:(m + m'),
-                 t_sim ))
+                 t_sim )))
       | Some (s', l, r), m' ->
-          iter_f (i + 1) s';
+          iter_f (i + 1) s' t_sim;
           Base.H_int.add (G.states trace) (Big.key s') (i + 1, s');
           check (i + 1, s') (G.label trace) predicates;
           Base.H_int.add (G.edges trace) i
@@ -590,7 +594,6 @@ struct
             predicates t_max iter_f
 
   let sim ~s0 ?seed ~priorities ~predicates ~init_size ~stop iter_f =
-    (* Preprocess priorities to inlclude automorphisms *)
     (match seed with None -> Random.self_init () | Some x -> Random.init x);
     (* Apply rewriting to s0 *)
     let s0', m = P.rewrite s0 priorities
@@ -598,7 +601,7 @@ struct
       List.map (fun (id, _) -> id) predicates |> G.init init_size
     in
     (* Add initial state *)
-    iter_f 0 s0';
+    iter_f 0 s0' L.init;
     Base.H_int.add (G.states trace) (Big.key s0') (0, s0');
     check (0, s0') (G.label trace) predicates;
     _sim trace s0' 0 L.init m (Unix.gettimeofday ()) priorities predicates

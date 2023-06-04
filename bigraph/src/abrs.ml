@@ -176,6 +176,7 @@ module Make (S : Solver.M) = struct
     let increment t _ = t + 1
     let is_greater = ( > )
     let to_string = string_of_int
+    let eval x = `I x
   end
 
   module K = struct

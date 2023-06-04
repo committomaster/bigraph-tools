@@ -8,8 +8,6 @@ open Bigraph
 let colorise c msg =
   if Cmd.(defaults.colors) then Utils.colorise c msg else msg
 
-let max_width = 50
-
 type val_type = [ `s of string | `i of int | `f of float ]
 
 type row = {
@@ -147,69 +145,143 @@ let print_max_sim fmt typ seed =
       ])
   |> print_table fmt
 
-let open_progress_bar () =
-  if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
-    print_string "\n["
-
-let print_callback i _ =
-  if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
-    let m =
-      if Cmd.(defaults.max_states) >= 1000 then
-        Cmd.(defaults.max_states) / 1000
-      else 1
-    in
-    match (i + 1) mod (max_width * m) with
-    | 0 ->
-        print_char '.';
-        print_string "  ";
-        print_int (i + 1);
-        print_newline ();
-        print_char ' ';
-        flush stdout
-    | i when i mod m = 0 ->
-        print_char '.';
-        flush stdout
-    | _ -> ()
-
-let checkpoint_callback c i s =
-  let m =
-    if Cmd.(defaults.max_states) >= 1000 then
-      Cmd.(defaults.max_states) / 1000
-    else 1
-  in
-  let c' = if c = 0 then max_width * m else c in
-  if i mod c' = 0 then (
-    let n = string_of_int i ^ ".txt" in
-    let p = Option.value ~default:"." Cmd.defaults.export_states in
-    ignore (Export.B.write_txt s ~name:n ~path:p);
-    print_callback i s)
-
-let callback_fn =
-  match Cmd.defaults.checkpoint with
-  | None -> print_callback
-  | Some c ->
-      fun i s ->
-        checkpoint_callback c i s;
-        print_callback i s
-
-let close_progress_bar () =
-  if not Cmd.(defaults.debug || defaults.quiet || defaults.running_time) then
-    print_string "]\n\n"
-
 let print_fun fmt c verb fname i =
   if verb then
     print_msg fmt c (string_of_int i ^ " bytes written to `" ^ fname ^ "'")
+
+(* Progress bars *)
+module B = struct
+  open Progress
+
+  let progress_bar ~total =
+    Line.(
+      list
+        [
+          spinner
+            ?color:
+              (if Cmd.defaults.colors then Some (Color.ansi `green)
+              else None)
+            ();
+          spacer 1;
+          brackets (elapsed ());
+          spacer 2;
+          bar
+            ~style:(if Cmd.defaults.progress_ascii then `ASCII else `UTF8)
+            ~data:`Sum
+            ?color:
+              (if Cmd.defaults.colors then Some (Color.ansi `cyan) else None)
+            ~width:(`Fixed 60) total;
+          count_to total;
+        ])
+
+  let checkpoint_f fmt ~i s ~c =
+    if i mod c = 0 then
+      interject_with (fun () ->
+          try
+            let name = string_of_int i ^ ".txt" in
+            let path =
+              Option.value ~default:"." Cmd.defaults.export_states
+            in
+            Export.B.write_txt s ~name ~path
+            |> print_fun fmt `white
+                 Cmd.(defaults.verb)
+                 (Filename.concat path name)
+          with Failure msg ->
+            Format.(
+              pp_print_flush fmt ();
+              fprintf err_formatter "@[<v>@[%s%s@]@."
+                (Utils.err_opt Cmd.(defaults.colors))
+                msg))
+
+  let open_bar ~total fmt f =
+    let bar = progress_bar ~total in
+    match Cmd.defaults.checkpoint with
+    | None ->
+        if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
+        then f (fun _ _ -> ())
+        else with_reporter bar (fun report -> f (fun _ _ -> report 1))
+    | Some c ->
+        assert (c > 0);
+        if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
+        then f (fun i s -> checkpoint_f fmt ~i s ~c)
+        else
+          with_reporter bar (fun report ->
+              f (fun i s ->
+                  checkpoint_f fmt ~i s ~c;
+                  report 1))
+
+  let open_bar_sim ~total fmt f =
+    let bar = progress_bar ~total in
+    match Cmd.defaults.checkpoint with
+    | None ->
+        if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
+        then f (fun _ _ _ -> ())
+        else with_reporter bar (fun report -> f (fun _ _ _ -> report 1))
+    | Some c ->
+        assert (c > 0);
+        if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
+        then f (fun i s _ -> checkpoint_f fmt ~i s ~c)
+        else
+          with_reporter bar (fun report ->
+              f (fun i s _ ->
+                  checkpoint_f fmt ~i s ~c;
+                  report 1))
+
+  let open_bar_sim_float ~total fmt f ~eval =
+    let bar =
+      Line.Using_float.(
+        list
+          [
+            spinner
+              ?color:
+                (if Cmd.defaults.colors then Some (Color.ansi `green)
+                else None)
+              ();
+            spacer 1;
+            brackets (elapsed ());
+            spacer 2;
+            bar
+              ~style:(if Cmd.defaults.progress_ascii then `ASCII else `UTF8)
+              ~data:`Sum (*`Latest does not work for some reason *)
+              ?color:
+                (if Cmd.defaults.colors then Some (Color.ansi `cyan)
+                else None)
+              ~width:(`Fixed 60) total;
+            count_to total;
+          ])
+    and limit_eval = function `I _ -> assert false | `F x -> x in
+    match Cmd.defaults.checkpoint with
+    | None ->
+        if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
+        then f (fun _ _ _ -> ())
+        else
+          let count = ref 0.0 in
+          with_reporter bar (fun report ->
+              f (fun _ _ t ->
+                  let t_sim = limit_eval (eval t) in
+                  let t_delta = t_sim -. !count in
+                  count := t_sim;
+                  report (Float.round t_delta)))
+    | Some c ->
+        assert (c > 0);
+        if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
+        then f (fun i s _ -> checkpoint_f fmt ~i s ~c)
+        else
+          let count = ref 0.0 in
+          with_reporter bar (fun report ->
+              f (fun i s t ->
+                  checkpoint_f fmt ~i s ~c;
+                  let t_sim = limit_eval (eval t) in
+                  let t_delta = t_sim -. !count in
+                  count := t_sim;
+                  report (Float.round t_delta)))
+end
 
 let format_map = function
   | Cmd.Svg -> (Export.B.write_svg, ".svg")
   | Cmd.Dot -> (Export.B.write_dot, ".dot")
   | Cmd.Json -> (Export.B.write_json, ".json")
   | Cmd.Txt -> (Export.B.write_txt, ".txt")
-
-let check fmt =
-  print_msg fmt `yellow "Model file parsed correctly";
-  Format.(pp_print_flush err_formatter ());
-  exit 0
 
 module Run
     (T : Rs.RS with type ac := AppCond.t) (L : sig
@@ -241,35 +313,32 @@ struct
       Cmd.(defaults.colors)
       (print_fun fmt `white Cmd.(defaults.verb))
 
+  let write_file fmt f fname =
+    try f |> print_fun fmt `white Cmd.(defaults.verb) fname
+    with E.EXPORT_ERROR e ->
+      Format.(
+        pp_print_flush fmt ();
+        fprintf err_formatter "@[<v>@[%s%s@]@."
+          (Utils.err_opt Cmd.(defaults.colors))
+          e)
+
   let export_prism argument fmt msg f =
     match argument with
     | None -> ()
-    | Some file -> (
+    | Some file ->
         print_msg fmt `yellow (msg ^ file ^ " ...");
-        try
-          f ~name:(Filename.basename file) ~path:(Filename.dirname file)
-          |> print_fun fmt `white Cmd.(defaults.verb) file
-        with E.EXPORT_ERROR e ->
-          Format.(
-            pp_print_flush fmt ();
-            fprintf err_formatter "@[<v>@[%s: %s@]@."
-              (Utils.err_opt Cmd.(defaults.colors))
-              e))
+        write_file fmt
+          (f ~name:(Filename.basename file) ~path:(Filename.dirname file))
+          file
 
   let export_csl fmt f =
     match Cmd.(defaults.export_lab) with
     | None -> ()
-    | Some file -> (
+    | Some file ->
         print_msg fmt `yellow ("Exporting properties to " ^ file ^ " ...");
-        try
-          f ~name:(Filename.basename file) ~path:(Filename.dirname file)
-          |> print_fun fmt `white Cmd.(defaults.verb) file
-        with E.EXPORT_ERROR e ->
-          Format.(
-            pp_print_flush fmt ();
-            fprintf err_formatter "@[<v>@[%s: %s@]@."
-              (Utils.err_opt Cmd.(defaults.colors))
-              e))
+        write_file fmt
+          (f ~name:(Filename.basename file) ~path:(Filename.dirname file))
+          file
 
   let export_states fmt f g =
     if Cmd.(defaults.export_states_flag) then
@@ -289,7 +358,7 @@ struct
                 with Failure msg ->
                   Format.(
                     pp_print_flush fmt ();
-                    fprintf err_formatter "@[<v>@[%s: %s@]@."
+                    fprintf err_formatter "@[<v>@[%s%s@]@."
                       (Utils.err_opt Cmd.(defaults.colors))
                       msg)
               in
@@ -308,17 +377,9 @@ struct
         and path = Filename.dirname file in
         List.iter
           (fun (f, ext) ->
-            try
-              let file' = Filename.concat path (name ^ ext) in
-              print_msg fmt `yellow (msg ^ file' ^ " ...");
-              f ~name:(name ^ ext) ~path
-              |> print_fun fmt `white Cmd.(defaults.verb) file
-            with E.EXPORT_ERROR e ->
-              Format.(
-                pp_print_flush fmt ();
-                fprintf err_formatter "@[<v>@[%s: %s@]@."
-                  (Utils.err_opt Cmd.(defaults.colors))
-                  e))
+            let file' = Filename.concat path (name ^ ext) in
+            print_msg fmt `yellow (msg ^ file' ^ " ...");
+            write_file fmt (f ~name:(name ^ ext) ~path) file)
           formats
 
   let print_stats_store fmt env priorities =
@@ -336,7 +397,7 @@ struct
         display = true;
       };
       {
-        descr = ("# of rules:", `cyan);
+        descr = ("Rules:", `cyan);
         value = `i (T.cardinal priorities);
         pp_val = pp_int;
         display = true;
@@ -358,8 +419,7 @@ struct
              })
       |> print_table fmt
 
-  let after fmt f (graph, stats) =
-    f ();
+  let after fmt (graph, stats) =
     let format_map = function
       | Cmd.Svg -> (E.write_svg graph, ".svg")
       | Cmd.Json -> (E.write_json graph, ".json")
@@ -395,102 +455,124 @@ struct
     exit 0
 
   let sim fmt s0 priorities preds =
-    let sim_type = function
-      | Rs.BRS | PBRS | ABRS -> "simulation"
-      | SBRS -> "stochastic simulation"
-    in
-    print_msg fmt `yellow ("Starting " ^ sim_type T.typ ^ " ...");
+    print_msg fmt `yellow
+      ("Starting "
+      ^ (match T.typ with
+        | Rs.BRS | PBRS | ABRS -> "simulation"
+        | SBRS -> "stochastic simulation")
+      ^ " ...");
     print_max_sim fmt T.typ Cmd.defaults.seed;
-    open_progress_bar ();
-    (match Cmd.defaults.seed with
-    | None ->
-        T.sim ~s0 ~priorities ~predicates:preds
-          ~init_size:Cmd.(defaults.max_states)
-          ~stop:L.stop callback_fn
-    | Some x ->
-        T.sim ~s0 ~seed:x ~priorities ~predicates:preds
-          ~init_size:Cmd.(defaults.max_states)
-          ~stop:L.stop callback_fn)
-    |> after fmt close_progress_bar
+    (match T.typ with
+    | Rs.BRS | PBRS | ABRS ->
+        B.open_bar_sim ~total:Cmd.defaults.steps fmt
+          (T.sim ~s0 ?seed:Cmd.defaults.seed ~priorities ~predicates:preds
+             ~init_size:Cmd.(defaults.max_states)
+             ~stop:L.stop)
+    | SBRS ->
+        B.open_bar_sim_float ~total:Cmd.defaults.time fmt ~eval:T.eval_limit
+          (T.sim ~s0 ?seed:Cmd.defaults.seed ~priorities ~predicates:preds
+             ~init_size:Cmd.(defaults.max_states)
+             ~stop:L.stop))
+    |> after fmt
 
   let full fmt s0 priorities preds =
     let ts_type = function
       | Rs.BRS -> "transition system"
       | PBRS -> "DTMC" (* Discrete Time Markov Chain *)
       | SBRS -> "CTMC" (* Continuous Time Markov Chain *)
-      | ABRS -> "MDP"
+      | ABRS -> "MDP" (* Markov Decision Process *)
     in
     print_msg fmt `yellow ("Computing " ^ ts_type T.typ ^ " ...");
     print_max fmt;
-    open_progress_bar ();
-    T.bfs ~s0 ~priorities ~predicates:preds
-      ~max:Cmd.(defaults.max_states)
-      callback_fn
-    |> after fmt close_progress_bar
+    B.open_bar ~total:Cmd.defaults.max_states fmt
+      (T.bfs ~s0 ~priorities ~predicates:preds
+         ~max:Cmd.(defaults.max_states))
+    |> after fmt
 
   let set_trap fmt =
     Sys.set_signal Sys.sigint
       (Sys.Signal_handle
          (fun _ ->
-           close_progress_bar ();
            print_msg fmt `yellow "Execution interrupted by the user.";
            Format.(pp_print_flush err_formatter ());
            exit 0))
 
-  let run_aux fmt s0 priorities preds = function
+  let check fmt =
+    print_msg fmt `yellow "Model file parsed correctly";
+    Format.(pp_print_flush err_formatter ());
+    exit 0
+
+  let format fmt ast =
+    Format.(pp_print_flush err_formatter ());
+    try
+      match Cmd.defaults.fmt_out with
+      | None ->
+          Pp_ast.pp Format.std_formatter ~margin:Cmd.defaults.fmt_columns
+            ~sort:Cmd.defaults.fmt_norm ast
+      | Some file ->
+          print_msg fmt `yellow ("Saving formatted model to " ^ file ^ " ...");
+          let ch_out = open_out file in
+          Pp_ast.pp
+            (Format.formatter_of_out_channel ch_out)
+            ~margin:Cmd.defaults.fmt_columns ~sort:Cmd.defaults.fmt_norm ast;
+          print_fun fmt `white
+            Cmd.(defaults.verb)
+            file
+            (out_channel_length ch_out);
+          close_out ch_out;
+          exit 0
+    with Sys_error s ->
+      Format.(
+        pp_print_flush fmt ();
+        fprintf err_formatter "@[<v>@[%s%s@]@."
+          (Utils.err_opt Cmd.(defaults.colors))
+          s)
+
+  let run_aux fmt ast s0 priorities preds = function
     | Cmd.Sim -> (
         set_trap fmt;
         try sim fmt s0 priorities preds with
         | T.LIMIT (graph, stats) ->
-            after fmt
-              (fun () ->
-                close_progress_bar ();
-                let limit_msg = function
-                  | Rs.BRS | PBRS | ABRS -> "number of simulation steps"
-                  | SBRS -> "simulation time"
-                in
-                print_msg fmt `yellow
-                  ("Maximum " ^ limit_msg T.typ ^ " reached."))
-              (graph, stats)
+            let limit_msg = function
+              | Rs.BRS | PBRS | ABRS -> "number of simulation steps"
+              | SBRS -> "simulation time"
+            in
+            print_msg fmt `yellow ("Maximum " ^ limit_msg T.typ ^ " reached.");
+            after fmt (graph, stats)
         | T.DEADLOCK (graph, stats, limit) ->
-            after fmt
-              (fun () ->
-                close_progress_bar ();
-                let limit_type = function
-                  | Rs.BRS | PBRS | ABRS -> "step"
-                  | SBRS -> "time"
-                in
-                print_msg fmt `yellow
-                  ("Deadlock state reached at " ^ limit_type T.typ ^ " "
-                 ^ T.string_of_limit limit ^ "."))
-              (graph, stats))
+            let limit_type = function
+              | Rs.BRS | PBRS | ABRS -> "step"
+              | SBRS -> "time"
+            in
+            print_msg fmt `yellow
+              ("Deadlock state reached at " ^ limit_type T.typ ^ " "
+             ^ T.string_of_limit limit ^ ".");
+            after fmt (graph, stats))
     | Cmd.Full -> (
         set_trap fmt;
         try full fmt s0 priorities preds
         with T.MAX (graph, stats) ->
-          after fmt
-            (fun () ->
-              close_progress_bar ();
-              print_msg fmt `yellow "Maximum number of states reached.")
-            (graph, stats))
+          print_msg fmt `yellow "Maximum number of states reached.";
+          after fmt (graph, stats))
     | Cmd.Check -> check fmt
+    | Cmd.Fmt -> format fmt ast
     | Cmd.Exit -> ()
 
   let run fmt c m exec_type =
     try
-      let env = S.init_env fmt c Cmd.(defaults.consts) in
-      let s0, pri, preds, env_t = S.eval_model fmt c m env in
-      if Cmd.defaults.warn then S.warn_unused env;
+      let env = S.init_env c Cmd.(defaults.consts) in
+      let s0, pri, preds, env_t = S.eval_model c m env in
+      if Cmd.defaults.warn then S.warn_unused env Cmd.defaults.colors;
       if Option.is_some Cmd.defaults.export_decls then
         export_decs fmt (Option.get Cmd.defaults.export_decls) m env env_t;
       if not Cmd.defaults.running_time then print_stats_store fmt env pri;
-      run_aux fmt s0 pri preds exec_type
+      run_aux fmt m s0 pri preds exec_type
     with S.ERROR (e, p) ->
       Format.(
         pp_print_flush fmt ();
         fprintf err_formatter "@[<v>";
         Loc.print_loc err_formatter p;
-        S.report_error err_formatter c e;
+        S.report_error c e;
         pp_print_flush err_formatter ();
         exit 1)
 end
@@ -527,7 +609,7 @@ let set_output_ch () =
 
 let report_invalid_arrow name loc =
   Format.fprintf Format.err_formatter
-    "@[%s: Invalid or missing arrow expression for rule `%s' at `%s'@]@."
+    "@[%sInvalid or missing arrow expression for rule `%s' at `%s'@]@."
     (Utils.err_opt Cmd.(defaults.colors))
     name (Loc.string_of_pos loc);
   exit 1
@@ -540,6 +622,7 @@ let () =
   | Error `Exn -> exit Cmdliner.Cmd.Exit.internal_error
   | Ok `Version | Ok `Help -> exit 0
   | Ok (`Ok exec_type) -> (
+      (* Utils.setup_gc (); *)
       ignore_flags ();
       try
         let fmt = set_output_ch () in
@@ -550,6 +633,7 @@ let () =
             | None -> "stdin"
             | Some name -> name)
           ^ " ...");
+        Format.pp_print_flush fmt ();
         let lexbuf, file = open_lex Cmd.(defaults.model) in
         try
           let m = Parser.model Lexer.token lexbuf in
@@ -676,11 +760,9 @@ let () =
               S.run fmt Cmd.(defaults.colors) m exec_type
         with
         | Place.NOT_PRIME ->
-            close_progress_bar ();
             Format.(
               fprintf err_formatter
-                "@[<v>@[%s: The parameter of a reaction rule is not \
-                 prime.@]@."
+                "@[<v>@[%sThe parameter of a reaction rule is not prime.@]@."
                 (Utils.err_opt Cmd.(defaults.colors)));
             exit 1
         | Parser.Error ->
@@ -693,7 +775,7 @@ let () =
                     lstart = Lexing.(lexbuf.lex_start_p);
                     lend = Lexing.(lexbuf.lex_curr_p);
                   };
-              fprintf err_formatter "@[%s: Syntax error near token `%s'@]@."
+              fprintf err_formatter "@[%sSyntax error near token `%s'@]@."
                 (Utils.err_opt Cmd.(defaults.colors))
                 (Lexing.lexeme lexbuf);
               exit 1)
@@ -705,16 +787,15 @@ let () =
             Lexer.report_error err_formatter
               (Utils.err_opt Cmd.(defaults.colors))
               e;
-            pp_print_newline err_formatter ();
             exit 1)
       | Sys_error s ->
           Format.(
-            fprintf err_formatter "@[%s: %s@]@."
+            fprintf err_formatter "@[%s%s@]@."
               (Utils.err_opt Cmd.(defaults.colors))
               s;
             exit 1)
       | e ->
           Format.(
-            fprintf err_formatter "@[%s@,%s@]@." (Printexc.to_string e)
+            fprintf err_formatter "@[%s@ %s@]@." (Printexc.to_string e)
               (Printexc.get_backtrace ());
             exit 1))

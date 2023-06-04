@@ -26,11 +26,11 @@ let colorise (c : text_style) s =
   in
   "\027[" ^ code ^ "m" ^ s ^ "\027[m"
 
-let warn = colorise `yellow "Warning" |> colorise `bold
-let err = colorise `red "Error" |> colorise `bold
+let warn = colorise `yellow "Warning: " |> colorise `bold
+let err = colorise `red "Error: " |> colorise `bold
 let aux_opt f v s = if f then v else s
-let err_opt f = aux_opt f err "Error"
-let warn_opt f = aux_opt f warn "Warning"
+let err_opt f = aux_opt f err "Error: "
+let warn_opt f = aux_opt f warn "Warning: "
 let days = [| "Sun"; "Mon"; "Tue"; "Wed"; "Thu"; "Fri"; "Sat" |]
 
 let months =
@@ -74,3 +74,13 @@ let dot_installed () =
         | Unix.WEXITED 0 -> true
         | Unix.WEXITED _ | Unix.WSTOPPED _ | Unix.WSIGNALED _ -> false)
   with Unix.Unix_error _ -> false
+
+(* Refer to https://v2.ocaml.org/api/Gc.html *)
+let setup_gc () =
+  Gc.set {
+    (Gc.get()) with
+    Gc.space_overhead = 5_000;
+    Gc.max_overhead = 2_000;
+    Gc.minor_heap_size = 32_000_000;
+    Gc.major_heap_increment = 60;
+  }

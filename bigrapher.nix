@@ -25,6 +25,7 @@ let self = rec {
                                         jsonm
                                         cmdliner_1_1
                                         mtime
+                                        progress
                                         zarith
                                       ];
     nativeBuildInputs = with ocamlPackagesComp; [ dune_2
@@ -47,11 +48,11 @@ let self = rec {
     name = "bigrapher-${o.version}-full";
 
     buildPhase = ''
-        BIG_ALL_SOLVERS=1 dune build @install --profile=allsolvers
+        dune build @install --profile=allsolvers
       '';
 
     installPhase = ''
-        BIG_ALL_SOLVERS=1 dune install --profile=allsolvers --prefix=$out
+        dune install --profile=allsolvers --prefix=$out
       '';
     });
   };

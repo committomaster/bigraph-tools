@@ -17,6 +17,8 @@ let
   ocamlPackagesStatic = pkgsStatic.ocamlPackages.overrideScope' (self: super: {
     ocaml = ocaml_static;
   });
+
+  cmdliner_1_1 = lib.callPackageWith (pkgsStatic // ocamlPackagesStatic) ./nix/cmdliner_1_1.nix {};
 in
 let
 cmdliner_1_1 = lib.callPackageWith (pkgsStatic // ocamlPackagesStatic) ./nix/cmdliner_1_1.nix {};
@@ -38,6 +40,7 @@ pkgsStatic.stdenv.mkDerivation rec {
                                       cmdliner_1_1
                                       dune-configurator
                                       mtime
+                                      progress
                                       ocamlPackagesStatic.ppx_optcomp
                                       ocamlPackagesStatic.zarith
                                     ];

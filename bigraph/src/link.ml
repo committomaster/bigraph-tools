@@ -3,7 +3,7 @@ open Printf
 open IntSet
 
 (* ide strings no capital letter or number at the start *)
-type name = Name of string
+type name = Name of string [@@unboxed]
 
 module Face =
   S_opt
