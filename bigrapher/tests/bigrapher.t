@@ -82,7 +82,7 @@ Test BigraphER output.
   Max # states:  140     
   States:        10      
   Transitions:   12      
-  Occurrences:   18      
+  Occurrences:   12      
   ../examples/wireless.big -- MSAT
   Type:          Stochastic BRS
   Bindings:      4       
