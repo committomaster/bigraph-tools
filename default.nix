@@ -1,17 +1,92 @@
-{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/22.05.tar.gz") {}}:
+{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/23.05.tar.gz") {}}:
 
-with pkgs;
+let
+  ocaml_version = "ocamlPackages_5_0";
 
-let bigrapher_all = callPackage ./bigrapher.nix {}; in
+  bigrapher_builder = {static ? false} :
+    let
+      pkgs' = if static then pkgs.pkgsStatic else pkgs;
+      ocamlPkgs = pkgs'.ocaml-ng.${ocaml_version};
+    in
+      pkgs'.stdenv.mkDerivation rec {
+        name = "bigrapher-${version}";
+        version = "1.9.4";
 
-# nix-build will build all bigrapher versions, to build just one then you can do
-# for example: nix-build -A bigrapher_static
-let self = rec {
-    bigrapher = bigrapher_all.bigrapher;
-    bigrapher_flambda = (callPackage ./bigrapher.nix {flambda = true;}).bigrapher;
-    bigrapher_full = bigrapher_all.bigrapher_full;
-    bigrapher_static = callPackage ./static.nix {};
-    bigrapher_docker = lib.callPackageWith (self // pkgs) ./bigraph-docker/bigrapher-docker.nix {};
-  };
+        src = pkgs.lib.cleanSource ./.;
+
+        buildInputs = [
+          pkgs'.zlib
+          pkgs'.boost
+          pkgs'.bzip2
+          ocamlPkgs.jsonm
+          ocamlPkgs.cmdliner
+          ocamlPkgs.mtime
+          ocamlPkgs.progress
+          ocamlPkgs.zarith
+          ocamlPkgs.dune-configurator
+          ocamlPkgs.ppx_optcomp
+        ];
+
+        nativeBuildInputs = [
+          ocamlPkgs.dune_3
+          ocamlPkgs.ocaml
+          ocamlPkgs.findlib
+          ocamlPkgs.menhir
+        ];
+
+        buildPhase = ''
+        dune build @install --profile=release
+      '';
+
+        installPhase = ''
+        dune install --profile=release --prefix=$out
+      '';
+      };
 in
-self
+rec {
+  bigrapher = bigrapher_builder { static = false; };
+
+  bigrapher_full = bigrapher_builder.overrideAttrs (o: rec {
+    name = "bigrapher-${o.version}-full";
+
+    buildPhase = ''
+        dune build @install --profile=allsolvers
+      '';
+
+    installPhase = ''
+        dune install --profile=allsolvers --prefix=$out
+      '';
+  });
+
+  shell = (bigrapher_builder {}).overrideAttrs (o: rec {
+      name = "bigrapher-${o.version}-shell";
+
+      buildInputs = o.buildInputs ++ [
+          pkgs.ocaml-ng.${ocaml_version}.ocaml
+          pkgs.ocaml-ng.${ocaml_version}.odoc
+          pkgs.ocamlformat
+      ];
+
+  });
+
+  bigrapher_docker =
+      pkgs.dockerTools.buildImage {
+          name = "bigrapher";
+          tag = "latest";
+          contents = [ bigrapher pkgs.graphviz ];
+          config = {
+              CMD = [ "bigrapher" ];
+              WorkingDir = "/data";
+          };
+      };
+
+  # Currently not working with ocaml5
+  bigrapher_static = (bigrapher_builder { static = true; }).overrideAttrs (o: rec {
+    name = "bigrapher-${o.version}-static";
+
+    patches = [ ./nix/minisat_static.patch
+                ./nix/minisat_static_dune.patch
+                ./nix/minicard_static_build.patch
+                ./nix/minicard_static.patch ];
+  });
+}

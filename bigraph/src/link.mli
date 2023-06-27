@@ -5,7 +5,7 @@
 (** {2 Faces} *)
 
 (** The type of names. *)
-type name = Name of string
+type name = Name of string [@@unboxed]
 
 (** This module provides set operations for faces. *)
 module Face : sig

@@ -82,7 +82,8 @@
     (minisat (>= 0.5.3))
     (minicard (>= 0.1.0))
     (zarith (>= 1.3))
-    (odoc :with-doc))
+    (odoc :with-doc)
+    (progress (>= 0.2.0)))
   (depopts
     (kissat (>= 0.1.0))
     (maple (>= 0.1.0))

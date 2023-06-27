@@ -63,7 +63,7 @@ rule token =  parse
   | ")"                     { RPAR }
   | "ctrl"                  { CTRL }
   | "atomic"                { ATOMIC }
-  | "big"                   { BIG } 
+  | "big"                   { BIG }
   | "react"                 { REACT }
   | "init"                  { INIT }
   | "int"                   { INT }
@@ -94,7 +94,7 @@ rule token =  parse
   | "]->"                   { RARR }
   | "@"                     { AT }
   | "."                     { DOT }
-  | "||"                    { DPIPE }  
+  | "||"                    { DPIPE }
   | "|"                     { PIPE }
   | "+"                     { PLUS }
   | "-"                     { MINUS }
@@ -119,13 +119,13 @@ open Format
 
 let report_error fmt err = function
   | Unknown_char c ->
-     fprintf fmt "@[%s: Unknown character `%c'@]" err c
+     fprintf fmt "@[%sUnknown character `%c'@]@." err c
   | Int_overflow s ->
-     fprintf fmt "@[%s: Integer out of bounds: %s is not in [%i, %i]@]"
+     fprintf fmt "@[%sInteger out of bounds: %s is not in [%i, %i]@]@."
 	     err s min_int max_int
   | Invalid_assign s ->
-     fprintf fmt "@[%s: Invalid constant assignments `%s'@]" err s
+     fprintf fmt "@[%sInvalid constant assignments `%s'@]@." err s
   | Invalid_format s ->
-     fprintf fmt "@[%s: Invalid format `%s'@]" err s
+     fprintf fmt "@[%sInvalid format `%s'@]@." err s
 
 }

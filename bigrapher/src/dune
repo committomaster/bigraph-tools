@@ -24,9 +24,7 @@
  (names bigrapher)
  (public_names bigrapher)
  (modes exe)
- (ocamlopt_flags
-  (:standard -O3 -inline 100 -ccopt -ffast-math))
- (libraries bigraph big_json utils cmdliner)
+ (libraries bigraph big_json utils cmdliner progress)
  (preprocess
   (pps ppx_optcomp))
  (preprocessor_deps

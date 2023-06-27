@@ -125,6 +125,7 @@ module Make (S : Solver.M) = struct
     let increment t l = t +. l
     let is_greater = ( > )
     let to_string = Printf.sprintf "%.4g"
+    let eval x = `F x
   end
 
   module K = struct

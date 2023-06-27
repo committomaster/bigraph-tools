@@ -56,6 +56,43 @@ To install the tools to a local opam repository you can use:
 dune install --profile=release
 ```
 
+### Building with Nix
+
+You can use ![Nix](https://nixos.org/) to improve the workflow. You can build bigrapher with:
+
+```
+nix-build -A bigrapher
+```
+
+Or get a development shell with
+
+```
+nix-shell -A shell
+```
+
+Building a Docker Version of BigraphER
+==========================================
+
+To build a docker image we again use Nix. You can build the image using:
+
+``` bash
+nix-build -A bigrapher_docker
+```
+
+Which will create a `result` file in the current directory.
+
+This can be loaded with:
+
+```bash
+docker load <result
+```
+
+And the container can be run, e.g.
+
+```bash
+docker run bigrapher full --help
+```
+
 ## References
 
 - [Robin Milner. *The space and motion of communicating agents*. Cambridge

@@ -220,20 +220,6 @@ let size_matrix m =
 
 let list_equal f a b = List.length a = List.length b && List.for_all2 f a b
 
-(* List pretty printer *)
-let pp_list (out : Format.formatter) open_b pp_x sep l =
-  let rec pp = function
-    | [] -> ()
-    | [ x ] -> pp_x out x
-    | x :: xs ->
-        pp_x out x;
-        sep out ();
-        pp xs
-  in
-  open_b out;
-  pp l;
-  Format.pp_close_box out ()
-
 let list_of_pair (a, b) = [ a; b ] [@@inline]
 
 let cartesian a b =

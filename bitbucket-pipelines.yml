@@ -5,7 +5,7 @@ definitions:
     - step: &build-test
         name: Build and test
         script:
-          - nix-shell --command 'BIG_ALL_SOLVERS=1 dune runtest  -j 4 --profile=allsolvers'
+          - nix-shell -A shell --command 'dune runtest  -j 4 --profile=allsolvers'
 
 pipelines:
   default:
@@ -17,7 +17,7 @@ pipelines:
       - step:
           name: Static build
           script:
-            - nix-build static.nix
+            - nix-build -A bigrapher_static
             - tar -czvf bigrapher-$BITBUCKET_TAG.tar.gz result/bin/bigrapher
           artifacts:
             - bigrapher-$BITBUCKET_TAG.tar.gz

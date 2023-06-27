@@ -183,13 +183,14 @@ struct
            was expected"
           n
 
-  let report_error fmt c err =
-    fprintf fmt "@[%s: %a@]@," (Utils.err_opt c) report_error_aux err
+  let report_error c err =
+    fprintf err_formatter "@[%s%a@]@." (Utils.err_opt c) report_error_aux err
 
-  let report_warning fmt c = function
+  let report_warning c = function
     | Multiple_declaration (id, p, p') ->
-        fprintf fmt "%a@[%s: Identifier %s was already used at %s@]@,"
-          Loc.print_loc p' (Utils.warn_opt c) id (Loc.string_of_pos p)
+        fprintf err_formatter
+          "%a@[%sIdentifier %s was already used at %s@]@." Loc.print_loc p'
+          (Utils.warn_opt c) id (Loc.string_of_pos p)
 
   (******** SCOPE *********)
 
@@ -1011,16 +1012,15 @@ struct
 
   (******** ADD TO STORE FUNCTIONS *********)
 
-  let add_to_store fmt c env id (v : typed_store_val) =
+  let add_to_store c env id (v : typed_store_val) =
     (match Base.H_string.find env id with
-    | Some x ->
-        report_warning fmt c (Multiple_declaration (id, x.loc, v.loc))
+    | Some x -> report_warning c (Multiple_declaration (id, x.loc, v.loc))
     | None -> ());
     Base.H_string.replace env id v
 
-  let update fmt c id (v : store_val) p env env_t =
+  let update c id (v : store_val) p env env_t =
     let t, env_t' = assign_type v env_t in
-    add_to_store fmt c env id { sval = v; styp = t; loc = p; used = false };
+    add_to_store c env id { sval = v; styp = t; loc = p; used = false };
     env_t'
 
   let get_action (rid : Id.t) (acts : daction list) env =
@@ -1028,10 +1028,10 @@ struct
     | None -> ("", 0)
     | Some a -> (a.action_id, eval_reward env Loc.dummy_loc a.action_reward)
 
-  let store_decs fmt c decs acts env env_t =
+  let store_decs c decs acts env env_t =
     let aux env_t d =
       let unpack_cnds = function Some cnds -> cnds | None -> [] in
-      let upd id v p = update fmt c id v p env env_t in
+      let upd id v p = update c id v p env env_t in
       match d with
       | Dctrl (Atomic (Ctrl_exp (id, ar, _), p)) ->
           upd id (A_ctrl (Ctrl.C (id, [], ar))) p
@@ -1055,7 +1055,7 @@ struct
             d.d_loc
       | Dbig (Big_exp (id, exp, p)) ->
           let b_v, env_t' = eval_big exp ScopeMap.empty env env_t in
-          update fmt c id (Big b_v) p env env_t'
+          update c id (Big b_v) p env env_t'
       | Dbig (Big_fun_exp (id, forms, exp, p)) ->
           upd id (Big_fun (exp, forms)) p
       | Dreact (React_exp (id, _, _, lhs, rhs, label, eta, conds, p)) ->
@@ -1064,7 +1064,7 @@ struct
             eval_react id a_id a_rew lhs rhs (eval_eta eta)
               (unpack_cnds conds) label ScopeMap.empty env env_t p
           in
-          update fmt c id (React r_v) p env env_t'
+          update c id (React r_v) p env env_t'
       | Dreact
           (React_fun_exp (id, _, _, forms, lhs, rhs, label, eta, conds, p))
         ->
@@ -1083,23 +1083,23 @@ struct
     in
     List.fold_left aux env_t decs
 
-  let store_consts fmt c consts (env : store) =
+  let store_consts c consts (env : store) =
     let aux = function
       | Cint d ->
           let v = cast_int (eval_exp d.d_exp ScopeMap.empty env) d.d_loc in
-          ignore (update fmt c d.d_id v d.d_loc env [])
+          ignore (update c d.d_id v d.d_loc env [])
       | Cfloat d ->
           let v = cast_float (eval_exp d.d_exp ScopeMap.empty env) d.d_loc in
-          ignore (update fmt c d.d_id v d.d_loc env [])
+          ignore (update c d.d_id v d.d_loc env [])
       | Cstr s ->
           let v = cast_str (eval_exp s.d_exp ScopeMap.empty env) s.d_loc in
-          ignore (update fmt c s.d_id v s.d_loc env [])
+          ignore (update c s.d_id v s.d_loc env [])
     in
     List.iter aux consts
 
   (* Store simple Ints or Floats when the list of values has only one
      element *)
-  let store_params fmt c (params : param_exp list) env =
+  let store_params c (params : param_exp list) env =
     let rec eval_int_range start incr stop acc =
       let start' = start + incr in
       if start' <= stop then eval_int_range start' incr stop (start' :: acc)
@@ -1122,7 +1122,7 @@ struct
           let v = cast_int (eval_exp exp ScopeMap.empty env) p in
           List.iter
             (fun id ->
-              add_to_store fmt c env id
+              add_to_store c env id
               @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_int (ids, Param_int_range (start, incr, stop, _), p) ->
@@ -1136,7 +1136,7 @@ struct
           in
           List.iter
             (fun id ->
-              add_to_store fmt c env id
+              add_to_store c env id
               @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_int (ids, Param_int_set (exps, _), p) ->
@@ -1147,14 +1147,14 @@ struct
           in
           List.iter
             (fun id ->
-              add_to_store fmt c env id
+              add_to_store c env id
               @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_float (ids, Param_float_val (exp, _), p) ->
           let v = cast_float (eval_exp exp ScopeMap.empty env) p in
           List.iter
             (fun id ->
-              add_to_store fmt c env id
+              add_to_store c env id
               @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_float (ids, Param_float_range (start, incr, stop, _), p) ->
@@ -1168,7 +1168,7 @@ struct
           in
           List.iter
             (fun id ->
-              add_to_store fmt c env id
+              add_to_store c env id
               @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_float (ids, Param_float_set (exps, _), p) ->
@@ -1180,14 +1180,14 @@ struct
           in
           List.iter
             (fun id ->
-              add_to_store fmt c env id
+              add_to_store c env id
               @@ create_tval v (fst (assign_type v [])) p)
             ids
       | Param_str (ids, Param_str_val (exp, _), p) ->
           let s = cast_str (eval_exp exp ScopeMap.empty env) p in
           List.iter
             (fun id ->
-              add_to_store fmt c env id
+              add_to_store c env id
               @@ create_tval s (fst (assign_type s [])) p)
             ids
       | Param_str (ids, Param_str_set (exps, _), p) ->
@@ -1198,7 +1198,7 @@ struct
           in
           List.iter
             (fun id ->
-              add_to_store fmt c env id
+              add_to_store c env id
               @@ create_tval v (fst (assign_type v [])) p)
             ids
     in
@@ -1206,16 +1206,14 @@ struct
 
   (******** INSTANTIATE REACTIVE SYSTEM *********)
 
-  let init_env fmt c consts =
+  let init_env c consts =
     let store = Base.H_string.create 1000 in
-    store_consts fmt c consts store;
+    store_consts c consts store;
     store
 
-  let eval_model fmt c m env =
-    let env_t =
-      store_decs fmt c m.model_decs m.model_rs.dbrs_actions env []
-    in
-    store_params fmt c m.model_rs.dbrs_params env;
+  let eval_model c m env =
+    let env_t = store_decs c m.model_decs m.model_rs.dbrs_actions env [] in
+    store_params c m.model_rs.dbrs_params env;
     let b, env_t' = eval_init m.model_rs.dbrs_init env env_t in
     let p, env_t'' =
       eval_prs env env_t' m.model_rs.dbrs_pri m.model_rs.dbrs_loc
@@ -1272,16 +1270,15 @@ struct
             try write f_write ext d
             with Failure msg ->
               pp_print_flush fmt ();
-              fprintf err_formatter "@[<v>@[%s: %s@]@." (Utils.err_opt c) msg)
+              fprintf err_formatter "@[<v>@[%s%s@]@." (Utils.err_opt c) msg)
           decs)
       formats
 
   (** Warning based on the store *)
-  let warn_unused env =
+  let warn_unused env c =
     let warn typ n p =
-      fprintf err_formatter
-        "@[<v>@[Warning: %s %s is defined but not used (%s) @]@." typ n
-        (Loc.string_of_pos p)
+      fprintf err_formatter "%a@[%s%s %s is defined but not used@]@."
+        Loc.print_loc p (Utils.warn_opt c) typ n
     in
     let check_unused id v =
       match v with
