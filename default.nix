@@ -58,16 +58,13 @@ rec {
       '';
   });
 
-  shell = (bigrapher_builder {}).overrideAttrs (o: rec {
-      name = "bigrapher-${o.version}-shell";
-
-      buildInputs = o.buildInputs ++ [
-          pkgs.ocaml-ng.${ocaml_version}.ocaml
-          pkgs.ocaml-ng.${ocaml_version}.odoc
+  shell = pkgs.mkShell {
+      buildInputs = [
+          (bigrapher_builder {}).buildInputs
+          (bigrapher_builder {}).nativeBuildInputs
           pkgs.ocamlformat
       ];
-
-  });
+  };
 
   bigrapher_docker =
       pkgs.dockerTools.buildImage {
