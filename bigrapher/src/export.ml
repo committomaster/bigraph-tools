@@ -85,6 +85,10 @@ module B = struct
   let write_json b ~name ~path =
     try Big_json.big_to_json ~minify:false b |> write_string ~name ~path
     with ERROR e -> failwith @@ report_error e
+
+  let write_tikz b ~name ~path =
+    try write_string (Tikz.big_to_tikz b) ~name ~path
+    with ERROR e -> failwith @@ report_error e
 end
 
 module T
@@ -121,4 +125,5 @@ struct
   let write_json g ~name ~path =
     try F.f ~minify:false g |> write_string ~name ~path
     with ERROR e -> raise @@ EXPORT_ERROR (report_error e)
+
 end

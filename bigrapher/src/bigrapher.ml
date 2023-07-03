@@ -282,6 +282,7 @@ let format_map = function
   | Cmd.Dot -> (Export.B.write_dot, ".dot")
   | Cmd.Json -> (Export.B.write_json, ".json")
   | Cmd.Txt -> (Export.B.write_txt, ".txt")
+  | Cmd.Tikz -> (Export.B.write_tikz, ".tikz")
 
 module Run
     (T : Rs.RS with type ac := AppCond.t) (L : sig
@@ -425,6 +426,7 @@ struct
       | Cmd.Json -> (E.write_json graph, ".json")
       | Cmd.Dot -> (E.write_dot graph, ".dot")
       | Cmd.Txt -> (E.write_prism graph, ".txt")
+      | Cmd.Tikz -> (E.write_prism graph, ".txt")
     in
     print_stats fmt stats;
     export_ts fmt

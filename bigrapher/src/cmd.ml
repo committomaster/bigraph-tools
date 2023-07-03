@@ -6,7 +6,7 @@ open Cmdliner
 
 type path = string
 type file = string
-type format_op = Dot | Svg | Txt | Json
+type format_op = Dot | Svg | Txt | Json | Tikz
 
 type settings = {
   mutable consts : Ast.const list;
@@ -112,7 +112,7 @@ let print_table fmt rows ?(offset = 0) f_l f_r =
 
 let string_of_format f =
   List.map
-    (function Svg -> "svg" | Json -> "json" | Dot -> "dot" | Txt -> "txt")
+    (function Svg -> "svg" | Json -> "json" | Dot -> "dot" | Txt -> "txt" | Tikz -> "tikz")
     f
   |> String.concat ","
 
@@ -135,6 +135,7 @@ let parse_formats s =
          | "svg" -> Svg :: acc
          | "txt" -> Txt :: acc
          | "json" -> Json :: acc
+         | "tikz" -> Tikz :: acc
          | _ -> acc)
        []
   |> function
@@ -356,6 +357,7 @@ let fconv =
     | "svg" -> Ok Svg
     | "txt" -> Ok Txt
     | "json" -> Ok Json
+    | "tikz" -> Ok Tikz
     | _ -> Error (`Msg "Could not parse format")
   in
   let print_format pf = function
@@ -363,6 +365,7 @@ let fconv =
     | Svg -> pp_print_string pf "svg"
     | Txt -> pp_print_string pf "txt"
     | Json -> pp_print_string pf "json"
+    | Tikz -> pp_print_string pf "tikz"
   in
   (parse, print_format)
 
@@ -419,7 +422,7 @@ and consts =
 and ext =
   let doc =
     "A comma-separated list of output formats.\n\
-    \               Supported formats are `dot', `json', `svg' and `txt'."
+    \               Supported formats are `dot', `json', `svg', `txt', and `tikz'."
   in
   let env = Cmd.Env.info "BIGFORMAT" ~doc in
   Arg.(
