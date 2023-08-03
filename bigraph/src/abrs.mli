@@ -2,6 +2,7 @@
 
     @author Paulius Dilkas
     @author Blair Archibald *)
+open Ppx_yojson_conv_lib.Yojson_conv.Primitives
 
 type react = {
   name : string;  (** Reaction rule name. *)
@@ -13,7 +14,7 @@ type react = {
   eta : Fun.t option;  (** Instantiation map. *)
   w : float;  (** Weight. It must be a non-negative value. *)
   conds : AppCond.t list;  (** Application conditions. *)
-}
+} (*[@@deriving yojson]*)
 (** The type of action bigraphical reaction rules.*)
 
 type graph = {

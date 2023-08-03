@@ -7,7 +7,7 @@ type t = {
   l : Link.Lg.t;
   (* Link graph *)
   n : Nodes.t; (* Set of nodes *)
-}
+} [@@deriving yojson]
 
 type inter = Inter of int * Link.Face.t
 

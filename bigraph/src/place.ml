@@ -2,9 +2,11 @@ open Printf
 open Base
 open IntSet
 
-type m = Sparse.t
+type m = Sparse.t [@@deriving yojson]
 
-(* Type for concrete place graphs. The elements are regions, nodes, sites and
+(*type m = [%import: Sparse.t] [@@deriving yojson]*)
+
+ (* Type for concrete place graphs. The elements are regions, nodes, sites and
    for adjacency matrices: regions to nodes, regions to sites, nodes to nodes
    and nodes to sites. *)
 type t = {
@@ -15,8 +17,8 @@ type t = {
   rs : m;
   nn : m;
   ns : m;
-  mutable trans : m Option.t;
-}
+  mutable trans : m option;
+} [@@deriving yojson]
 
 (* Raised by comp. The elements are (sites, regions) *)
 exception COMP_ERROR of (int * int)

@@ -32,6 +32,13 @@ let elements bs =
   iter (fun i -> elems := i :: !elems) bs;
   !elems
 
+let to_list (bs:Z.t) : int list =
+  let l = ref [] in
+  for i = 0 to Z.numbits bs do
+    if Z.testbit bs i then l := 1::!l else l:=0::!l
+  done;
+  !l
+
 let of_list = List.fold_left (fun bs x -> set_bit x bs) empty
 let equal = Z.equal
 let compare = Z.compare

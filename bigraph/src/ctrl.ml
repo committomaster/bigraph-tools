@@ -1,6 +1,15 @@
-type param = I of int | F of float | S of String.t
-type t = C of String.t * param list * int
+(*let String.t_of_yojson = function
+  | 'String s -> Ok @@ String s
+  | json -> Error (Yojson.Safe.to_string json)
+*)
 
+type param = I of int | F of float | S of string [@@deriving yojson]
+type t = C of string * param list * int [@@deriving yojson]
+
+
+let to_json_string a = Yojson.Safe.to_string (yojson_of_t a)
+
+let of_json_string s = t_of_yojson (Yojson.Safe.from_string s)
 (* name, parameters and arity *)
 
 let string_of_param = function

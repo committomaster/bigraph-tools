@@ -1,13 +1,26 @@
 open Base
 open IntSet
+open Ctrl
+
+(*
+type ctrl = Ctrl.t
+
+let yojson_of_ctrl n = Ctrl.yojson_of_t n
+let ctrl_of_yojson n = Ctrl.t_of_yojson n *)
+
+type ctrl = Ctrl.t [@@deriving yojson]
+
+let yojson_of_ctrl m = M_int.bindings m |> [%yojson_of: (int * Ctrl.t) list]
+let ctrl_of_yojson json = [%of_yojson: (int * Ctrl.t) list] json |> List.to_seq |> M_int.of_seq
+
 
 type t = {
-  ctrl : Ctrl.t M_int.t;
+  ctrl : ctrl M_int.t; [@of_yojson ctrl_of_yojson]
   (* Map from node ids to controls *)
   sort : IntSet.t M_string.t;
   (* Map from node names to node ids *)
   size : int;
-}
+} [@@deriving yojson]
 
 let empty = { ctrl = M_int.empty; sort = M_string.empty; size = 0 }
 let is_empty s = s.size = 0

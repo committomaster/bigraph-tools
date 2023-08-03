@@ -1,13 +1,26 @@
 open Base
 open IntSet
 
+(*type 'a m_int = 'a M_int.t
+
+let m_int_to_yojson n = Yojson.Safe.from_string (M_int.to_string_accurate n)
+*)
+
+(*type%import 'a m_int = M_int.t*)
+
+(*IntSet.IntSet.to_string (IntSet.t)*)
+
+
+let yojson_of_intset m = M_int.bindings m |> [%yojson_of: (int * IntSet.t) list]
+let instset_of_yosjon json = [%of_yojson: (int * IntSet.t) list] json |> List.to_seq |> M_int.of_seq
+
 type t = {
   r : int;
   c : int;
   r_major : IntSet.t M_int.t;
   (* Row-major order: i -> j,...,j' *)
   c_major : IntSet.t M_int.t; (* Column-major order: j -> i,...,i' *)
-}
+} [@@deriving yojson]
 
 (* Create an empty matrix *)
 let make r c =

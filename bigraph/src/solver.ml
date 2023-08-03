@@ -26,8 +26,7 @@ let string_of_value = function
   | True -> "true"
   | Unknown -> "unknown"
 
-type occ = { nodes : Iso.t; edges : Iso.t; hyper_edges : Fun.t }
-
+type occ = { nodes : Iso.t; edges : Iso.t; hyper_edges : Fun.t } (*[@@deriving yojson]*)
 let pp_occ out { nodes; edges; hyper_edges } =
   let open Format in
   fprintf out "@[{@[<v>%a,@;%a,@;%a@]}@]" Iso.pp nodes Iso.pp edges Fun.pp
@@ -1627,7 +1626,7 @@ module Make_SAT (S : S) : M = struct
                 (n1, (e1, h1)))
         end))
         (struct
-          type t = occ
+          type t = occ (*[@@deriving yojson]*)
 
           let pp = pp_occ
         end)

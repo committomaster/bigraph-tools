@@ -11,7 +11,7 @@ type react = {
   w : float;
   (* Weight *)
   conds : AppCond.t list; (* Application conditions *)
-}
+} (*[@@deriving yojson]*)
 
 type graph = {
   v : (int * Big.t) Base.H_int.t;

@@ -77,4 +77,10 @@ val check_codom : int -> t -> bool
 (** [check_codom n f] returns [true] if the codomain of [f] is in the range
     [\[0, n-1\]]. *)
 
+(*
+val t_of_yojson : Yojson.Safe.t -> t
+
+val yojson_of_t : t -> Yojson.Safe.t
+*)
+
 (**/**)

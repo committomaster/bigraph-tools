@@ -1,7 +1,7 @@
 open Base
 open IntSet
 
-type t = int M_int.t
+type t = int M_int.t (*[@@deriving yojson]*)
 
 let add = M_int.add
 let empty = M_int.empty

@@ -3,31 +3,31 @@ open Printf
 open IntSet
 
 (* ide strings no capital letter or number at the start *)
-type name = Name of string [@@unboxed]
+type name = Name of string [@@unboxed][@@deriving yojson]
 
 module Face =
   S_opt
     (Set.Make (struct
-      type t = name
+      type t = name [@@deriving yojson]
 
       let compare (Name s0) (Name s1) = String.compare s0 s1
     end))
     (struct
-      type t = name
+      type t = name [@@deriving yojson]
 
       let pp out (Name s) = Format.pp_print_string out s
     end)
 
 (* Module used to compute equivalence classes *)
 module Face_set = Set.Make (struct
-  type t = Face.t
+  type t = Face.t [@@deriving yojson]
 
   let compare = Face.compare
 end)
 
 (* Map nodes to their port arity *)
 module Ports = struct
-  type t = int M_int.t
+  type t = int M_int.t [@@deriving yojson]
 
   let choose = M_int.choose
   let compare = M_int.compare
@@ -136,7 +136,7 @@ let face_of_string s =
   with _ -> invalid_arg "Not a valid string representation of a face"
 
 (* (in, out, ports) *)
-type edg = { i : Face.t; o : Face.t; p : Ports.t }
+type edg = { i : Face.t; o : Face.t; p : Ports.t } [@@deriving yojson]
 
 let edg_compare (h : edg) (k : edg) =
   match Face.compare h.i k.i with
@@ -176,7 +176,7 @@ module Lg = struct
   include
     S_opt
       (Set.Make (struct
-        type t = edg
+        type t = edg [@@deriving yojson]
 
         let compare = edg_compare
       end))

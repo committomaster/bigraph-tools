@@ -5,12 +5,12 @@
 (** {2 Faces} *)
 
 (** The type of names. *)
-type name = Name of string [@@unboxed]
+type name = Name of string [@@unboxed][@@deriving yojson]
 
 (** This module provides set operations for faces. *)
 module Face : sig
-  type elt = name
-  type t
+  type elt = name [@@deriving yojson]
+  type t [@@deriving yojson]
 
   val add : elt -> t -> t
   val cardinal : t -> int
@@ -36,13 +36,15 @@ module Face : sig
   val split : elt -> t -> t * bool * t
   val subset : t -> t -> bool
   val union : t -> t -> t
+  val t_of_yojson : Yojson.Safe.t -> t
+  val yojson_of_t : t -> Yojson.Safe.t
 end
 
 (** {2 Ports} *)
 
 (** This module implements multisets of nodes as maps. *)
 module Ports : sig
-  type t
+  type t [@@deriving yojson]
 
   (** {2 Standard operations on maps} *)
 
@@ -82,6 +84,9 @@ module Ports : sig
       example:
 
       ["\{(0, 1), (1, 3)\}"]. *)
+
+  val t_of_yojson : Yojson.Safe.t -> t
+  val yojson_of_t : t -> Yojson.Safe.t
 end
 
 (** {2 Link graphs} *)
@@ -90,13 +95,13 @@ type edg = {
   i : Face.t;  (** Inner face *)
   o : Face.t;  (** Outer face *)
   p : Ports.t;  (** Set of ports *)
-}
+} [@@deriving yojson]
 (** The type of edges. *)
 
 (** This module provides set operations for link graphs. *)
 module Lg : sig
-  type elt = edg
-  type t
+  type elt = edg [@@deriving yojson]
+  type t [@@deriving yojson]
 
   val empty : t
   val is_empty : t -> bool
@@ -122,6 +127,8 @@ module Lg : sig
   val max_elt : t -> elt option
   val choose : t -> elt option
   val split : elt -> t -> t * bool * t
+  val t_of_yojson : Yojson.Safe.t -> t
+  val yojson_of_t : t -> Yojson.Safe.t
 end
 
 val parse_face : string list -> Face.t
