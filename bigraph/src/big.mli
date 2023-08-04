@@ -6,7 +6,7 @@ type t = {
   p : Place.t;  (** Place graph *)
   l : Link.Lg.t;  (** Link graph *)
   n : Nodes.t;  (** Node set *)
-}
+} [@@deriving yojson]
 (** The type of bigraphs.*)
 
 (** The type of interfaces.*)

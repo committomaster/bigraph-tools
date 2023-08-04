@@ -1,94 +1,70 @@
 let int_equal (a : int) (b : int) = a = b [@@inline]
 let int_compare a b = a - b [@@inline]
 
+
+module type OrderedType = sig
+  type t [@@deriving yojson]
+  val compare : t -> t -> int
+end
+
+module Set = struct
+  module type S = sig
+    include Set.S
+    val t_of_yojson : Yojson.Safe.t -> t
+    val yojson_of_t : t -> Yojson.Safe.t
+  end
+  module Make(O:OrderedType) = struct
+    include Set.Make(O)
+
+    let t_of_yojson (json:Yojson.Safe.t) =
+      list_of_yojson O.t_of_yojson json |> of_list
+
+    let yojson_of_t (t:t) =
+      to_seq t |> List.of_seq |> yojson_of_list O.yojson_of_t
+  end
+end
+
+
+module Map = struct
+  module type S = sig
+    include Map.S
+    val t_of_yojson : (Yojson.Safe.t -> 'a) -> Yojson.Safe.t -> 'a t
+    val yojson_of_t : ('a -> Yojson.Safe.t) -> 'a t -> Yojson.Safe.t
+  end
+
+  module Make(O:OrderedType) = struct
+    include Map.Make(O)
+
+    let t_of_yojson data_of_yojson (json:Yojson.Safe.t) =
+      list_of_yojson
+        (fun (t:Yojson.Safe.t) ->
+           match t with
+           | `List [key_yojson; data_yojson] ->
+             let key = O.t_of_yojson key_yojson in
+             let data = data_of_yojson data_yojson in
+             (key, data)
+           | _ -> failwith "pair_of_yojson: invalid format"
+        )
+        json
+      |> List.to_seq
+      |> of_seq
+
+
+    let yojson_of_t yojson_of_data (map:'a t) =
+      to_seq map
+      |> List.of_seq
+      |> yojson_of_list (fun (i, j) -> `List [O.yojson_of_t i; yojson_of_data j])
+      (* yojson_of_list (fun (i, j) -> Yojson.Safe.(`List) [O.yojson_of_t i ; yojson_of_data j]) (List.of_seq @@ to_seq map)*)
+    end
+end
+
+
 module type Pp = sig
-  type t (*[@@deriving yojson]*)
+  type t
 
   val pp : Format.formatter -> t -> unit
-
-  (*val t_of_yojson : Yojson.Safe.t -> t
-    val yojson_of_t : t -> Yojson.Safe.t*)
 end
 
-(*
-module type Map_S = sig
-  type key
-  type +'a t
-  val empty : 'a t
-
-  val is_empty : 'a t -> bool
-  val mem : key -> 'a t -> bool
-  val add : key -> 'a -> 'a t -> 'a t
-  val singleton : key -> 'a -> 'a t
-  val remove : key -> 'a t -> 'a t
-  val merge : (key -> 'a option -> 'b option -> 'c option) ->
-       'a t -> 'b t -> 'c t
-  val compare : ('a -> 'a -> int) -> 'a t -> 'a t -> int
-  val equal : ('a -> 'a -> bool) -> 'a t -> 'a t -> bool
-  val iter : (key -> 'a -> unit) -> 'a t -> unit
-  val fold : (key -> 'a -> 'b -> 'b) -> 'a t -> 'b -> 'b
-  val for_all : (key -> 'a -> bool) -> 'a t -> bool
-  val exists : (key -> 'a -> bool) -> 'a t -> bool
-  val filter : (key -> 'a -> bool) -> 'a t -> 'a t
-  val partition : (key -> 'a -> bool) -> 'a t -> 'a t * 'a t
-  val cardinal : 'a t -> int
-  val bindings : 'a t -> (key * 'a) list
-  val min_binding : 'a t -> key * 'a
-  val max_binding : 'a t -> key * 'a
-  val choose : 'a t -> key * 'a
-  val split : key -> 'a t -> 'a t * 'a option * 'a t
-  val find : key -> 'a t -> 'a
-  val choose_opt : 'a t -> (key * 'a) option
-  val find_opt : key -> 'a t -> 'a option
-  val map : ('a -> 'b) -> 'a t -> 'b t
-  val mapi : (key -> 'a -> 'b) -> 'a t -> 'b t
-  val min_binding_opt : 'a t -> (key * 'a) option
-  val max_binding_opt : 'a t -> (key * 'a) option
-  val to_seq : 'a t -> (key * 'a) Seq.t
-  val of_seq : (key * 'a) Seq.t -> 'a t
-  val t_of_yojson : Yojson.Safe.t -> 'a t
-  val yojson_of_t : 'a t -> Yojson.Safe.t
-
-end
-
-module type Map_opt_S = sig
-  type key
-  type +'a t
-  val empty : 'a t
-
-  val is_empty : 'a t -> bool
-  val mem : key -> 'a t -> bool
-  val add : key -> 'a -> 'a t -> 'a t
-  val singleton : key -> 'a -> 'a t
-  val remove : key -> 'a t -> 'a t
-  val merge : (key -> 'a option -> 'b option -> 'c option) ->
-       'a t -> 'b t -> 'c t
-  val compare : ('a -> 'a -> int) -> 'a t -> 'a t -> int
-  val equal : ('a -> 'a -> bool) -> 'a t -> 'a t -> bool
-  val iter : (key -> 'a -> unit) -> 'a t -> unit
-  val fold : (key -> 'a -> 'b -> 'b) -> 'a t -> 'b -> 'b
-  val for_all : (key -> 'a -> bool) -> 'a t -> bool
-  val exists : (key -> 'a -> bool) -> 'a t -> bool
-  val filter : (key -> 'a -> bool) -> 'a t -> 'a t
-  val partition : (key -> 'a -> bool) -> 'a t -> 'a t * 'a t
-  val cardinal : 'a t -> int
-  val bindings : 'a t -> (key * 'a) list
-  (*val min_binding : 'a t -> key * 'a*)
-  (*val max_binding : 'a t -> key * 'a*)
-  (*val choose : 'a t -> key * 'a*)
-  val split : key -> 'a t -> 'a t * 'a option * 'a t
-  (*val find : key -> 'a t -> 'a*)
-  val choose : 'a t -> (key * 'a) option
-  val find : key -> 'a t -> 'a option
-  val map : ('a -> 'b) -> 'a t -> 'b t
-  val mapi : (key -> 'a -> 'b) -> 'a t -> 'b t
-  val min_binding : 'a t -> (key * 'a) option
-  val max_binding : 'a t -> (key * 'a) option
-  val t_of_yojson : Yojson.Safe.t -> 'a t
-  val yojson_of_t : 'a t -> Yojson.Safe.t
-
-end
-*)
 let pp_print_pair ~open_b ~first ~last ~sep a b out p =
   open_b out ();
   first out;
@@ -98,7 +74,6 @@ let pp_print_pair ~open_b ~first ~last ~sep a b out p =
   last out;
   Format.pp_close_box out ()
 
-(*Map.S*)
 module M_opt (M_lib : Map.S) (P : Pp with type t = M_lib.key) = struct
   include M_lib
 
@@ -107,11 +82,6 @@ module M_opt (M_lib : Map.S) (P : Pp with type t = M_lib.key) = struct
   let choose = choose_opt
   let min_binding = min_binding_opt
   let max_binding = max_binding_opt
-
- (* let t_of_yojson (json:Yojson.Safe.t) = list_of_yojson M_lib.t_of_yojson json |> List.to_seq |> of_seq
-
-  let yojson_of_t (t:'a M_lib.t) = to_seq t |> List.of_seq |> yojson_of_list M_lib.yojson_of_t
- *)
 
   let pp ~open_b ~first ~last ~sep pp_b out m =
     let open Format in
@@ -149,34 +119,6 @@ module type S_opt_int = sig
   val choose : t -> elt option
 end
 
-module type Set_S = sig
-  type elt
-  type t
-  val empty : t
-  val is_empty : t -> bool
-  val mem : elt -> t -> bool
-  val add : elt -> t -> t
-  val singleton : elt -> t
-  val remove : elt -> t -> t
-  val union : t -> t -> t
-  val inter : t -> t -> t
-  val disjoint : t -> t -> bool
-  val diff : t -> t -> t
-  val compare : t -> t -> int
-  val equal : t -> t -> bool
-  val subset : t -> t -> bool
-  val iter : (elt -> unit) -> t -> unit
-  val map : (elt -> elt) -> t -> t
-  val choose_opt : t -> elt option
-  val find_opt : elt -> t -> elt option
-  val min_elt_opt : t -> elt option
-  val max_elt_opt : t -> elt option
-  val fold : (elt -> 'a -> 'a) -> t -> 'a -> 'a
-  val t_of_yojson : Yojson.Safe.t -> t
-  val yojson_of_t : t -> Yojson.Safe.t
-end
-
-
 module S_opt (S_lib : Set.S) (P : Pp with type t = S_lib.elt) = struct
   include S_lib
 
@@ -207,88 +149,52 @@ module S_opt (S_lib : Set.S) (P : Pp with type t = S_lib.elt) = struct
           s');
     last out;
     pp_close_box out ()
-
-  (*let t_of_yojson = S_lib.t_of_yojson
-  let yojson_of_t = S_lib.yojson_of_t
-  *)
 end
 
 module Predicate = struct
-  type t = string * int
+  type t = string * int [@@deriving yojson]
 
   let compare = compare
   let equal x y = x = y
   let hash = Hashtbl.hash
 end
 
-module M_int = (*struct
-                 module Tmp =*)
-    struct
-      module Tmp =
-        M_opt
-          (Map.Make
-             (struct
-               type t = int [@@deriving yojson]
-               let compare = int_compare
-         (*let t_of_yojson (json:Yojson.Safe.t) = int_of_yojson json
-           let yojson_of_t (t:t) = yojson_of_int t*)
-             end))
-          (struct
-            type t = int [@@deriving yojson]
-            let pp = Format.pp_print_int
-          end)
-      include Tmp
+module M_int =
+  M_opt
+    (Map.Make (struct
+      type t = int [@@deriving yojson]
 
-      (*let yojson_of_ctrl m = Tmp.bindings m |> [%yojson_of: (int * Ctrl.t) list]
-      let ctrl_of_yojson json = [%of_yojson: (int * Ctrl.t) list] json |> List.to_seq |> of_seq
-      *)
-      (*let yojson_of_intset m = Tmp.bindings m |> [%yojson_of: (int * IntSet.t) list]
-      let instset_of_yosjon json = [%of_yojson: (int * IntSet.t) list] json |> List.to_seq |> of_seq
- *)
-      end
+      let compare = int_compare
+    end))
+    (struct
+      type t = int
 
-(*
-  include Tmp
-
-  (*let yojson_of_t (t:int t) = Tmp.bindings t |> [%yojson_of: (int * int) list]
-
-  let t_of_yojson (json:Yojson.Safe.t) = [%of_yojson: (int * int) list] json
-  *)
-end*)
-
-(*let t_of_yojson json =
-  match int_of_yojson json with
-  | exception _ -> Error "Invalid JSON"
-  | v -> Ok v
-*)
-
-
+      let pp = Format.pp_print_int
+    end)
 
 module M_string =
   M_opt
     (Map.Make
-       (String))
        (struct
          type t = string [@@deriving yojson]
-
-         let pp = Format.pp_print_string
-       end)
+         let compare = compare
+       end))
+    (struct
+      type t = String.t
+      let pp = Format.pp_print_string
+    end)
 
 module S_string =
   S_opt
     (Set.Make
-    (*(String)*)
-    (struct
-    type t = string [@@deriving yojson]
-    let compare = compare
-    let t_of_yojson = Yojson.Safe.to_string
-    end))
-
-    (struct
+       (struct
          type t = string [@@deriving yojson]
-
-         let pp = Format.pp_print_string
-       end)
+         let compare = compare
+       end))
+    (struct
+      type t = String.t
+      let pp = Format.pp_print_string
+    end)
 
 module S_predicate = Set.Make (Predicate)
 

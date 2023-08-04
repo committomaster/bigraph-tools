@@ -1,5 +1,5 @@
-type loc = Ctx | Param
-type t = { neg : bool; where : loc; pred : Big.t }
+type loc = Ctx | Param [@@deriving yojson]
+type t = { neg : bool; where : loc; pred : Big.t } [@@deriving yojson]
 
 module type C = sig
   val check_cond : t -> ctx:Big.t -> param:Big.t -> bool

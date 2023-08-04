@@ -1,5 +1,4 @@
 open Base
-open Ppx_yojson_conv_lib.Yojson_conv.Primitives
 
 module type S = sig
   include Base.S_opt_int
@@ -50,7 +49,7 @@ module IntSetDerived (T : Set.S with type elt = int) = struct
     Base.S_opt
       (T)
       (struct
-        type t = int [@@deriving yojson]
+        type t = int
 
         let pp = Format.pp_print_int
       end)
@@ -110,7 +109,7 @@ end
 
 module StdIntSet = struct
   module ST = Set.Make (struct
-      type t = int [@@deriving yojson]
+    type t = int [@@deriving yojson]
 
     let compare = int_compare
   end)
@@ -126,33 +125,11 @@ module BitIntSet : S = struct
 
   let off i s = Bitset.shift i s
   let is_singleton s = cardinal s = 1
-
-  (* let t_of_yojson = Bitset.of*)
 end
 
 (* Where the magic can happen; Later we should parameterise everything with
    functors *)
 (* module IntSet = StdIntSet *)
-module IntSet =
-  struct
-    module Tmp =
-      struct
-        include IntSetDerived (Bitset)
-        let of_int = Bitset.ordinal
-        let off i s = Bitset.shift i s
-        let is_singleton s = cardinal s = 1
-      end
-    include Tmp
-    let yojson_of_t (t:t) = to_list t |> yojson_of_list yojson_of_int
-    let t_of_yojson (json:Yojson.Safe.t) = list_of_yojson int_of_yojson json |> of_list
-  end
+module IntSet = BitIntSet
 
-
-(*IntSet.yojson_of_t 2*)
-(*type t = [%import: IntSet.t] [@@deriving yojson]*)
-
-
-(*let IntSet.t_of_yojson = IntSet.of_int @@ Yojson.Safe.from_string @@ string_of_int
-*)
-type t = IntSet.t (*[@@deriving yojson]*)
-IntSet.IntSet.iter
+type t = IntSet.t

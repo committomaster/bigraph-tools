@@ -5,26 +5,26 @@ module S = Solver.Make_SAT (Solver.BasicInstances.MS)
 module BRS = Brs.Make (S)
 module SBRS = Sbrs.Make (S)
 
-let r_p = comp (ion (Link.parse_face [ "x" ]) (Ctrl.C ("B", [], 1))) one
+let r_p = comp (ion (Link.parse_face [ "x" ]) (Ctrl.{s="B"; p=[]; i=1})) one
 
 let r =
   par
-    (comp (ion (Link.parse_face [ "x" ]) (Ctrl.C ("B", [], 1))) one)
-    (comp (ion (Link.parse_face [ "x" ]) (Ctrl.C ("A", [], 1))) one)
+    (comp (ion (Link.parse_face [ "x" ]) (Ctrl.{s="B"; p=[]; i=1})) one)
+    (comp (ion (Link.parse_face [ "x" ]) (Ctrl.{s="A"; p=[]; i=1})) one)
 
 let s =
   close (Link.parse_face [ "x" ])
     (par
-       (comp (ion (Link.parse_face [ "x" ]) (Ctrl.C ("B", [], 1))) one)
+       (comp (ion (Link.parse_face [ "x" ]) (Ctrl.{s="B"; p=[]; i=1})) one)
        (par_seq ~start:0 ~stop:29 (fun _ ->
-            comp (ion (Link.parse_face [ "x" ]) (Ctrl.C ("A", [], 1))) one)))
+            comp (ion (Link.parse_face [ "x" ]) (Ctrl.{s="A"; p=[]; i=1})) one)))
 
 let g =
   par_of_list
     [
-      comp (ion (Link.parse_face [ "x" ]) (Ctrl.C ("B", [], 1))) one;
-      comp (ion (Link.parse_face [ "x" ]) (Ctrl.C ("A", [], 1))) one;
-      comp (ion (Link.parse_face [ "x" ]) (Ctrl.C ("A", [], 1))) one;
+      comp (ion (Link.parse_face [ "x" ]) (Ctrl.{s="B"; p=[]; i=1})) one;
+      comp (ion (Link.parse_face [ "x" ]) (Ctrl.{s="A"; p=[]; i=1})) one;
+      comp (ion (Link.parse_face [ "x" ]) (Ctrl.{s="A"; p=[]; i=1})) one;
     ]
 
 let reacts =

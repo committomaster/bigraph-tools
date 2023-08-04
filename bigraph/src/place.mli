@@ -2,7 +2,7 @@
 
     @author Michele Sevegnani *)
 
-type m = Sparse.t (*[@@deriving yojson]*)
+type m = Sparse.t [@@deriving yojson]
 (** The type of boolean matrices. *)
 
 type t = {
@@ -13,8 +13,8 @@ type t = {
   rs : m;  (** Boolean adjacency matrix regions X sites *)
   nn : m;  (** Boolean adjacency matrix nodes X nodes *)
   ns : m;  (** Boolean adjacency matrix nodes X sites *)
-  mutable trans : m option;  (** Cached transitive closure for efficiency *)
-} (*[@@deriving yojson]*)
+  mutable trans : m Option.t;  (** Cached transitive closure for efficiency *)
+} [@@deriving yojson]
 (** The type of place graphs. *)
 
 val to_string : t -> string
@@ -178,10 +178,5 @@ val decomp_d : t -> int -> t * t * Iso.t * Iso.t
 val trans : t -> m
 (** Compute or retrieve the transitive closure of the nodes X nodes matrix of
     a place graph. *)
-
-
-val t_of_yojson : Yojson.Safe.t -> t
-
-val yojson_of_t : t -> Yojson.Safe.t
 
 (**/**)

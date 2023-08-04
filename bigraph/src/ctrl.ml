@@ -1,15 +1,17 @@
-(*let String.t_of_yojson = function
-  | 'String s -> Ok @@ String s
-  | json -> Error (Yojson.Safe.to_string json)
-*)
+type param =
+    I of int [@name "ctrl_int"]
+  | F of float [@name "ctr_float"]
+  | S of string [@name "ctrl_string"]
+[@@deriving yojson]
 
-type param = I of int | F of float | S of string [@@deriving yojson]
-type t = C of string * param list * int [@@deriving yojson]
+(*type t = C of string * param list * int [@@deriving yojson] *)
 
+type t = {
+  s : string; [@key "ctrl_name"]
+  p : param list; [@key "ctrl_params"]
+  i : int [@key "ctrl_arity"]
+} [@@deriving yojson]
 
-let to_json_string a = Yojson.Safe.to_string (yojson_of_t a)
-
-let of_json_string s = t_of_yojson (Yojson.Safe.from_string s)
 (* name, parameters and arity *)
 
 let string_of_param = function
@@ -19,15 +21,15 @@ let string_of_param = function
 
 (* Name and parameters *)
 let long_name = function
-  | C (c, [], _) -> c
-  | C (c, ps, _) ->
+  | {s=c; p=[]; i=_} -> c
+  | {s=c; p=ps; i=_} ->
       c ^ "(" ^ (List.map string_of_param ps |> String.concat ",") ^ ")"
 
 let err = "Not a valid string representation of a control"
 
 let parse_name s a =
   match Str.(split (regexp_string "(")) s with
-  | [ n ] -> C (n, [], a)
+  | [ n ] -> {s=n; p=[];i= a}
   | [ n; args ] ->
       let ps =
         String.(sub args 0 (length args - 1))
@@ -37,10 +39,10 @@ let parse_name s a =
                with Failure _ -> (
                  try F (float_of_string p) with Failure _ -> S p))
       in
-      C (n, ps, a)
+      {s=n;p= ps; i=a}
   | _ -> invalid_arg err
 
-let arity = function C (_, _, ar) -> ar
+let arity = function {s=_; p=_; i=ar} -> ar
 
 (* Name, parameters and arity *)
 let to_string c = long_name c ^ ":" ^ string_of_int (arity c)
@@ -51,7 +53,7 @@ let of_string s =
   | _ -> invalid_arg err
 
 (* Just the name of a control *)
-let name = function C (n, _, _) -> n
+let name = function {s=n; p=_; i=_} -> n
 
 let param_compare = function
   | I x, I y -> Base.int_compare x y
@@ -68,7 +70,7 @@ let rec params_compare = function
       | res -> res)
   | _ -> assert false
 
-let compare (C (c0, p0, _)) (C (c1, p1, _)) =
-  match String.compare c0 c1 with 0 -> params_compare (p0, p1) | x -> x
+let compare ctrl1 ctrl2 =
+  match String.compare ctrl1.s ctrl2.s with 0 -> params_compare (ctrl1.p, ctrl2.p) | x -> x
 
 let equal c0 c1 = compare c0 c1 = 0

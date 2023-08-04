@@ -6,11 +6,16 @@
 type param =
   | I of int  (** Integer parameter *)
   | F of float  (** Float parameter *)
-  | S of string  (** String parameter *)
+  | S of String.t  (** String parameter *) [@@deriving yojson]
 
 (** [C (s, ps, ar)] creates a control of arity [ar] named [s] with parameters
     [ps]. *)
-type t = C of string * param list * int
+
+type t = {
+  s : string;
+  p : param list;
+  i : int
+} [@@deriving yojson]
 
 val arity : t -> int
 (** [arity c] returns the arity of control [c]. *)
@@ -42,9 +47,5 @@ val parse_name : string -> int -> t
 val to_string : t -> string
 (** [to_string c] gives the string representation of control [c] in the form
     ["name:arity"] or ["name(par_0,par_1,...,par_n):arity"]. *)
-
-val t_of_yojson : Yojson.Safe.t -> t
-
-val yojson_of_t : t -> Yojson.Safe.t
 
 (**/**)

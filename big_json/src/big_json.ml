@@ -1,11 +1,13 @@
 [%%import "solver_config.h"]
 
+
 open Bigraph
 module Default_S = Solver.Make_SAT (Solver.BasicInstances.MS) (* Minisat *)
 module BRS = Brs.Make (Default_S)
 module SBRS = Sbrs.Make (Default_S)
 module PBRS = Pbrs.Make (Default_S)
 module ABRS = Abrs.Make (Default_S)
+
 
 (* Encoder *)
 
@@ -55,7 +57,7 @@ let quintuple e (n0, f0, v0) (n1, f1, v1) (n2, f2, v2) (n3, f3, v3)
   field e n4 f4 v4;
   lexeme e `Oe
 
-let ctrl e (Ctrl.C (n, ps, a)) =
+let ctrl e (Ctrl.{s=n; p=ps; i=a}) =
   triple e
     ("ctrl_name", string e, n)
     ( "ctrl_params",
@@ -498,7 +500,7 @@ let exp_ctrl (j : json) =
               exp_string j >>= fun s -> Ok (Ctrl.S s));
         ] )
     ("ctrl_arity", exp_int) j
-  >>= fun (n, ps, a) -> Ok (Ctrl.C (n, ps, a))
+  >>= fun (n, ps, a) -> Ok (Ctrl.{s=n; p=ps; i=a})
 
 let exp_nodes (j : json) =
   exp_array [ exp_pair ("node_id", exp_int) ("control", exp_ctrl) ] j
@@ -609,6 +611,7 @@ let of_json encoding s f =
   match json_of_src ~encoding (`String s) with
   | `Error (r, e) -> Error (dec_err r e)
   | `JSON j -> parse_err @@ f j
+
 
 let big_of_json ?(encoding = `UTF_8) s = of_json encoding s exp_big
 let react_of_json ?(encoding = `UTF_8) s = of_json encoding s exp_react

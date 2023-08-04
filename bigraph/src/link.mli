@@ -9,7 +9,7 @@ type name = Name of string [@@unboxed][@@deriving yojson]
 
 (** This module provides set operations for faces. *)
 module Face : sig
-  type elt = name [@@deriving yojson]
+  type elt = name
   type t [@@deriving yojson]
 
   val add : elt -> t -> t
@@ -36,8 +36,6 @@ module Face : sig
   val split : elt -> t -> t * bool * t
   val subset : t -> t -> bool
   val union : t -> t -> t
-  val t_of_yojson : Yojson.Safe.t -> t
-  val yojson_of_t : t -> Yojson.Safe.t
 end
 
 (** {2 Ports} *)
@@ -84,9 +82,6 @@ module Ports : sig
       example:
 
       ["\{(0, 1), (1, 3)\}"]. *)
-
-  val t_of_yojson : Yojson.Safe.t -> t
-  val yojson_of_t : t -> Yojson.Safe.t
 end
 
 (** {2 Link graphs} *)
@@ -100,7 +95,7 @@ type edg = {
 
 (** This module provides set operations for link graphs. *)
 module Lg : sig
-  type elt = edg [@@deriving yojson]
+  type elt = edg
   type t [@@deriving yojson]
 
   val empty : t
@@ -127,8 +122,6 @@ module Lg : sig
   val max_elt : t -> elt option
   val choose : t -> elt option
   val split : elt -> t -> t * bool * t
-  val t_of_yojson : Yojson.Safe.t -> t
-  val yojson_of_t : t -> Yojson.Safe.t
 end
 
 val parse_face : string list -> Face.t

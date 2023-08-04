@@ -339,7 +339,6 @@ val mdp_to_json : ?minify:bool -> Bigraph.Abrs.graph -> String.t
     Systems. *)
 
 (** {2:dec Decoder} *)
-
 val big_of_json :
   ?encoding:Jsonm.encoding -> String.t -> (Bigraph.Big.t, String.t) result
 (** [big_of_json encoding j] decodes [j] which is a string expressing a

@@ -1,5 +1,6 @@
 (* Power set over integers *)
 open IntSet
+open Base
 
 module PS = struct
   include

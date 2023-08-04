@@ -15,11 +15,9 @@
 (library
  (name big_json)
  (public_name big_json)
- (libraries bigraph jsonm)
- (preprocess
-  (pps ppx_optcomp ppx_yojson_conv))
- (preprocessor_deps
-  (file "solver_config.h")))
+ (libraries bigraph jsonm yojson)
+ (preprocess (pps ppx_yojson_conv ppx_optcomp))
+ (preprocessor_deps (file "solver_config.h")))
 
 (documentation
  (package big_json)

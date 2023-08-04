@@ -11,9 +11,9 @@ module BRS = Brs.Make (Default_S)
 module SBRS = Sbrs.Make (Default_S)
 module PBRS = Pbrs.Make (Default_S)
 
-let c0 = Ctrl.C ("Park", [], 3)
-and c1 = Ctrl.C ("Hospital", [ Ctrl.I 12; Ctrl.S "Church Street" ], 0)
-and c2 = Ctrl.C ("Bridge", [ Ctrl.F 3.6 ], 2)
+let c0 = Ctrl.{s="Park"; p=[]; i=3}
+and c1 = Ctrl.{s="Hospital"; p=[ Ctrl.I 12; Ctrl.S "Church Street" ]; i=0}
+and c2 = Ctrl.{s="Bridge"; p=[ Ctrl.F 3.6 ]; i=2}
 
 let ctrl_test = [ c0; c1; c2 ]
 
@@ -71,10 +71,19 @@ let input b rs t f =
 
 let drop_third_element = List.map (fun (a, b, _) -> (a, b))
 
+
+
+let big_to_json_test big = Big.yojson_of_t big |> Yojson.Safe.pretty_to_string
+let big_of_json_test s= Big.t_of_yojson @@ Yojson.Safe.from_string s
+
+
 let () =
   print_endline "ENCODING";
   print_endline "Testing big_to_json:\n";
   print_endline @@ big_to_json ~minify:false big_test;
+  print_newline ();
+  print_endline "Testing big_to_json_test:\n";
+  print_endline @@ big_to_json_test big_test;
   print_newline ();
   print_endline "Testing react_to_json:\n";
   print_endline @@ react_to_json ~minify:false r_test;
@@ -99,6 +108,9 @@ let () =
   print_string "Testing big_of_json: ";
   print_endline
   @@ test big_test big_to_json big_of_json Default_S.equal Big.to_string;
+  print_string "Test big_json_test";
+  print_endline
+  @@ (if (Default_S.equal (big_of_json_test @@ big_to_json_test @@ big_test) big_test) then ": Ok" else "Error");
   print_string "Testing react_of_json: ";
   print_endline
   @@ test r_test react_to_json react_of_json BRS.equal_react

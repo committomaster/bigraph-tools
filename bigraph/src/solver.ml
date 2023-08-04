@@ -1,7 +1,7 @@
 [%%import "solver_config.h"]
 
 open IntSet
-
+open Base
 (* Solver type *)
 type solver_t =
   | MSAT
@@ -26,7 +26,10 @@ let string_of_value = function
   | True -> "true"
   | Unknown -> "unknown"
 
-type occ = { nodes : Iso.t; edges : Iso.t; hyper_edges : Fun.t } (*[@@deriving yojson]*)
+type occ = { nodes : Iso.t; edges : Iso.t; hyper_edges : Fun.t } [@@deriving yojson]
+
+
+
 let pp_occ out { nodes; edges; hyper_edges } =
   let open Format in
   fprintf out "@[{@[<v>%a,@;%a,@;%a@]}@]" Iso.pp nodes Iso.pp edges Fun.pp
@@ -1615,7 +1618,7 @@ module Make_SAT (S : S) : M = struct
     include
       Base.S_opt
         (Set.Make (struct
-          type t = occ
+          type t = occ [@@deriving yojson]
 
           let compare { nodes = n0; edges = e0; hyper_edges = h0 }
               { nodes = n1; edges = e1; hyper_edges = h1 } =
@@ -1626,7 +1629,7 @@ module Make_SAT (S : S) : M = struct
                 (n1, (e1, h1)))
         end))
         (struct
-          type t = occ (*[@@deriving yojson]*)
+          type t = occ
 
           let pp = pp_occ
         end)

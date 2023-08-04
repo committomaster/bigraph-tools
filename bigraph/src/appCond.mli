@@ -8,7 +8,7 @@ type t = {
       (** Specify whether the predicate has to be checked against the context
           or the parameter of a match. *)
   pred : Big.t;  (** Predicate. *)
-}
+} [@@deriving yojson]
 (** The type of application conditions. *)
 
 and loc = Ctx  (** Context. *) | Param  (** Parameter. *)

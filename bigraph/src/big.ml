@@ -2,11 +2,11 @@ open Printf
 open IntSet
 
 type t = {
-  p : Place.t;
+  p : Place.t; [@key "place_graph"]
   (* Place graph *)
-  l : Link.Lg.t;
+  l : Link.Lg.t; [@key "link_graph"]
   (* Link graph *)
-  n : Nodes.t; (* Set of nodes *)
+  n : Nodes.t; [@key "nodes"](* Set of nodes *)
 } [@@deriving yojson]
 
 type inter = Inter of int * Link.Face.t

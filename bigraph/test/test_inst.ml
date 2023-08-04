@@ -4,12 +4,12 @@ module S = Solver.Make_SAT (Solver.BasicInstances.MS)
 module BRS = Brs.Make (S)
 
 (* Controls *)
-let a = Big.ion Link.Face.empty (Ctrl.C ("A", [], 0))
-and b = Big.ion Link.Face.empty (Ctrl.C ("B", [], 0))
-and c = Big.ion Link.Face.empty (Ctrl.C ("C", [], 0))
+let a = Big.ion Link.Face.empty (Ctrl.{s="A"; p=[]; i=0})
+and b = Big.ion Link.Face.empty (Ctrl.{s="B"; p=[]; i=0})
+and c = Big.ion Link.Face.empty (Ctrl.{s="C"; p=[]; i=0})
 
 let e n =
-  Big.nest (Big.ion Link.Face.empty (Ctrl.C ("E", [ Ctrl.I n ], 0))) Big.one
+  Big.nest (Big.ion Link.Face.empty (Ctrl.{s="E"; p=[ Ctrl.I n ]; i=0})) Big.one
 
 let e1 = e 1
 and e2 = e 2

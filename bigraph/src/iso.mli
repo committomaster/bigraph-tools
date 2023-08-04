@@ -3,7 +3,7 @@
 
     @author Michele Sevegnani *)
 
-type t
+type t [@@deriving yojson]
 (** Type of isomorphisms over integers. *)
 
 (** {2 Standard map operations} *)
@@ -71,10 +71,5 @@ val gen_isos : t -> t list -> t list
 
 val is_id : t -> bool
 (** Returns [true] if an isomorphism is an identity, [false] otherwise. *)
-
-(*
-val t_of_yojson : Yojson.Safe.t -> t
-
-val yojson_of_t : t -> Yojson.Safe.t*)
 
 (**/**)

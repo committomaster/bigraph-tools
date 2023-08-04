@@ -33,7 +33,7 @@ type occ = {
   nodes : Iso.t;  (** One-to-one mapping over nodes. *)
   edges : Iso.t;  (** One-to-one mapping over edges. *)
   hyper_edges : Fun.t;  (** Mapping over hyper-edges.*)
-}
+} [@@deriving yojson]
 (** The type of occurrences. *)
 
 val pp_occ : Format.formatter -> occ -> unit

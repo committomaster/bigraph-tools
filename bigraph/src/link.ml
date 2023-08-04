@@ -5,6 +5,7 @@ open IntSet
 (* ide strings no capital letter or number at the start *)
 type name = Name of string [@@unboxed][@@deriving yojson]
 
+
 module Face =
   S_opt
     (Set.Make (struct
@@ -13,7 +14,7 @@ module Face =
       let compare (Name s0) (Name s1) = String.compare s0 s1
     end))
     (struct
-      type t = name [@@deriving yojson]
+      type t = name
 
       let pp out (Name s) = Format.pp_print_string out s
     end)
@@ -136,7 +137,12 @@ let face_of_string s =
   with _ -> invalid_arg "Not a valid string representation of a face"
 
 (* (in, out, ports) *)
-type edg = { i : Face.t; o : Face.t; p : Ports.t } [@@deriving yojson]
+type edg = {
+  i : Face.t; [@key "inner"]
+  o : Face.t; [@key "outer"]
+  p : Ports.t [@key "ports"]
+}
+[@@deriving yojson]
 
 let edg_compare (h : edg) (k : edg) =
   match Face.compare h.i k.i with

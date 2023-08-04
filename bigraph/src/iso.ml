@@ -1,6 +1,7 @@
 open Base
 
-type t = int M_int.t * int M_int.t
+type t = int M_int.t * int M_int.t [@@deriving yojson]
+
 
 let empty = (M_int.empty, M_int.empty)
 let is_empty (i, _) = M_int.is_empty i

@@ -1,9 +1,10 @@
 (executables
  (names test_match test_decomp test_brs test_inst test_bug_savannah
-   test_bug_spec)
+   test_bug_spec test_yojson_map test_yojson_set)
  (modules test_match test_decomp test_brs test_inst test_bug_savannah
-   test_bug_spec)
- (libraries CI_utils bigraph))
+   test_bug_spec test_yojson_map test_yojson_set)
+ (libraries CI_utils bigraph)
+ (preprocess (pps ppx_yojson_conv)))
 
 (executables
  (names debug_ksat)
@@ -11,6 +12,8 @@
  (enabled_if
   (= %{profile} "allsolvers"))
  (libraries CI_utils bigraph))
+ 
+ 
 
 (cram
  (deps
@@ -20,6 +23,8 @@
   test_brs.exe
   test_bug_savannah.exe
   test_bug_spec.exe
+  test_yojson_map.exe
+  test_yojson_set.exe
   (glob_files ./files/*.big)))
 
 (cram

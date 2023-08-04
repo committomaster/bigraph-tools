@@ -22,12 +22,12 @@ let () =
     (public_name bigraph)
     (synopsis
     "Library to programmatically manipulate bigraphs and Bigraphical Reactive Systems")
-    (libraries unix str yojson minisat minicard zarith 
+    (libraries unix str minisat minicard zarith yojson
   |}
   ^ (get_additional_solvers ()) ^
   {|
     )
-    (preprocess (staged_pps ppx_optcomp ppx_import ppx_yojson_conv))
+    (preprocess (pps ppx_optcomp ppx_yojson_conv))
     (preprocessor_deps (file "solver_config.h")))
     (documentation
     (package bigraph)

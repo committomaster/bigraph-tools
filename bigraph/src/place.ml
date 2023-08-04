@@ -4,15 +4,13 @@ open IntSet
 
 type m = Sparse.t [@@deriving yojson]
 
-(*type m = [%import: Sparse.t] [@@deriving yojson]*)
-
- (* Type for concrete place graphs. The elements are regions, nodes, sites and
+(* Type for concrete place graphs. The elements are regions, nodes, sites and
    for adjacency matrices: regions to nodes, regions to sites, nodes to nodes
    and nodes to sites. *)
 type t = {
-  r : int;
-  n : int;
-  s : int;
+  r : int; [@key "num_regions"]
+  n : int; [@key "num_nodes"]
+  s : int; [@key "num_sites"]
   rn : m;
   rs : m;
   nn : m;

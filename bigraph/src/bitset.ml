@@ -1,4 +1,4 @@
-type elt = int
+type elt = int (*[@@deriving yojson]*)
 type t = Z.t
 
 (* Internal bit ops *)
@@ -31,13 +31,6 @@ let elements bs =
   let elems = ref [] in
   iter (fun i -> elems := i :: !elems) bs;
   !elems
-
-let to_list (bs:Z.t) : int list =
-  let l = ref [] in
-  for i = 0 to Z.numbits bs do
-    if Z.testbit bs i then l := 1::!l else l:=0::!l
-  done;
-  !l
 
 let of_list = List.fold_left (fun bs x -> set_bit x bs) empty
 let equal = Z.equal
@@ -194,3 +187,18 @@ let to_seq bs = to_seq_from 0 bs
 let to_rev_seq bs = elements bs |> List.rev |> List.to_seq
 let add_seq i m = Seq.fold_left (fun s x -> add x s) m i
 let of_seq i = add_seq i empty
+
+
+(*let t_of_yojson (json:Yojson.Safe.t) =
+  string_of_yojson json
+  |> String.fold_left (fun bs c -> set_bit (int_of_char c) bs) empty
+
+let yojson_of_t (bs:t) =
+  yojson_of_string @@ to_string bs
+*)
+
+(*let t_of_yojson = elt_of_yojson
+  let yojson_of_t = yojson_of_elt*)
+
+let t_of_yojson (json:Yojson.Safe.t) = int_of_yojson json |> Z.of_int
+let yojson_of_t (bs:t) = Z.to_int bs |> yojson_of_int

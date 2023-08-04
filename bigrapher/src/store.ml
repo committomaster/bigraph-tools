@@ -586,7 +586,7 @@ struct
     List.combine forms (List.combine nums args_t)
     |> List.fold_left (fun s (id, (v, t)) -> aux id v (`core_val t) s) scope
 
-  let eval_ctrl_fun id nums arity =
+  let eval_ctrl_fun id nums arity_i =
     let params =
       List.map
         (function
@@ -605,7 +605,7 @@ struct
               assert false)
         nums
     in
-    Ctrl.C (id, params, arity)
+    Ctrl.{s=id; p=params; i=arity_i}
 
   let check_atomic id p env face c = function
     | true -> if is_atomic id p env then Big.atom face c else Big.ion face c
@@ -1034,11 +1034,11 @@ struct
       let upd id v p = update c id v p env env_t in
       match d with
       | Dctrl (Atomic (Ctrl_exp (id, ar, _), p)) ->
-          upd id (A_ctrl (Ctrl.C (id, [], ar))) p
+          upd id (A_ctrl (Ctrl.{s=id; p=[]; i=ar})) p
       | Dctrl (Atomic (Ctrl_fun_exp (id, forms, ar, _), p)) ->
           upd id (A_ctrl_fun (ar, forms)) p
       | Dctrl (Non_atomic (Ctrl_exp (id, ar, _), p)) ->
-          upd id (Ctrl (Ctrl.C (id, [], ar))) p
+          upd id (Ctrl (Ctrl.{s=id; p=[]; i=ar})) p
       | Dctrl (Non_atomic (Ctrl_fun_exp (id, forms, ar, _), p)) ->
           upd id (Ctrl_fun (ar, forms)) p
       | Dint d ->

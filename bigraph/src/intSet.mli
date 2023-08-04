@@ -51,6 +51,6 @@ module StdIntSet : S
 module IntSet : S
 (** Currently used IntSet type; allows toggling to bitsets *)
 
-type t = IntSet.t (*[@@deriving yojson]*)
+type t = IntSet.t
 
 (**/**)

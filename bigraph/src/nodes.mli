@@ -2,7 +2,7 @@
 
     @author Michele Sevegnani *)
 
-type t
+type t [@@deriving yojson]
 (** The type of a set of nodes. *)
 
 val add : int -> Ctrl.t -> t -> t
@@ -71,9 +71,5 @@ val pp : Format.formatter -> t -> unit
 
 val to_dot : t -> string
 (** [to_dot ns] returns a string expressing node shapes in dot format. *)
-
-val t_of_yojson : Yojson.Safe.t -> t
-
-val yojson_of_t : t -> Yojson.Safe.t
 
 (**/**)

@@ -5,7 +5,7 @@
 
     @author Michele Sevegnani *)
 
-type t (*[@@deriving yojson]*)
+type t [@@deriving yojson]
 (** The type of Boolean matrices. Only true values are stored in the matrix
     as row-column pairs. For example adding value ["(2, 1)"] means that the
     second element in the third row of the matrix is true. *)
@@ -235,9 +235,5 @@ val row_eq : t -> IntSet.t -> IntSet.t
 
 val col_eq : t -> IntSet.t -> IntSet.t
 (** Dual of {!val:Sparse.row_eq}. *)
-
-val t_of_yojson : Yojson.Safe.t -> t
-
-val yojson_of_t : t -> Yojson.Safe.t
 
 (**/**)
