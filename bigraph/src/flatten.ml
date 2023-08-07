@@ -32,9 +32,9 @@ let gen_links (b : Big.t) nbase pbase adj =
   let _nclsd = ref 0 in
   let nlink = ref 0 in
 
-  let new_open_port i prnt adj =
+  let new_open_port i prnt adj n =
     let pid = !pnum in
-    let n = node ~name:(Printf.sprintf "L%d_%d" !nlink i) pid "LINK" in
+    let n = node ~name:(Printf.sprintf ":OPX:%s:%d:%d" n !nlink i) pid "LINK" in
     let adj' = Sparse.add (nbase + prnt) pid adj in
     incr pnum;
     (n, adj', pid)
@@ -42,7 +42,7 @@ let gen_links (b : Big.t) nbase pbase adj =
 
   let new_closed_port i prnt anchor adj =
     let pid = !pnum in
-    let n = node ~name:(Printf.sprintf "C%d_%d" !nlink i) pid "LINK" in
+    let n = node ~name:(Printf.sprintf ":CLX:%d:%d" !nlink i) pid "LINK" in
     let adj' = Sparse.add (nbase + prnt) pid adj in
     let adj'' = Sparse.add pid anchor adj' in
     incr pnum;
@@ -53,6 +53,12 @@ let gen_links (b : Big.t) nbase pbase adj =
     cartesian pids pids
     |> List.filter (fun (x,y) -> x != y)
     |> Sparse.add_list adj
+  in
+
+  let oname l =
+    match Link.Face.min_elt l.Link.o with
+      | Some (Name n) -> n
+      | None -> ""
   in
 
   let go l (nds, adj) =
@@ -78,7 +84,7 @@ let gen_links (b : Big.t) nbase pbase adj =
        (* Add nodes including duplicates, e.g. (1,1), (1,2), (2,1) -> [1,1,2] *)
        let (_, ns, adj, pids) =
          List.fold_left (fun (i, new_, adj, pids) n ->
-             let (nd, adj', pid) = new_open_port i n adj in
+             let (nd, adj', pid) = new_open_port i n adj (oname l) in
              (i+1, nd :: new_, adj', pid :: pids)
            ) (0, [], adj, []) ports_to_add
        in

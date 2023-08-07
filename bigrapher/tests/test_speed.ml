@@ -35,7 +35,7 @@ let solver_list = [ "MSAT"; "MCARD"; "KSAT"; "MAPLE"; "CADICAL"; "SIP" ]
 
 [%%else]
 
-let solver_list = [ "MSAT"; "MCARD" ]
+let solver_list = [ "MSAT"; "MCARD"; "MSIP" ]
 
 [%%endif]
 

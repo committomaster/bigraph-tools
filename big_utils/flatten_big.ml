@@ -138,7 +138,7 @@ let print_autos s autos =
 let sol_equals (a : Solver.occ) (b : Solver.occ) =
   Iso.equal a.nodes b.nodes
   && Iso.equal a.edges b.edges
-  (* && Fun.equal a.hyper_edges b.hyper_edges *)
+  && Fun.equal a.hyper_edges b.hyper_edges
 
 (* Assumes solutions appear in the same order, this might be an issue *)
 let sols_equals a b =
@@ -206,4 +206,12 @@ let () =
   else
     Printf.printf "PB and SIP Agree; PB Occs %d; SIP Occs %d\n"
       (List.length pb_occs_filtered)
-      (List.length sip_occs_filtered)
+      (List.length sip_occs_filtered);
+
+  (* Equality check *)
+  let pb_equal = PB_SOL.equal pat tar in
+  let sip_equal = SIP_SOL.equal pat tar in
+  if not (pb_equal == sip_equal) then
+    Printf.printf "EQUALITY PB and SIP Disagree; PB:%s; SIP:%s\n" (if pb_equal then "T" else "F") (if sip_equal then "T" else "F")
+  else
+    Printf.printf "EQUALITY PB and SIP Agree\n"
