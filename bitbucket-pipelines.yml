@@ -5,7 +5,7 @@ definitions:
     - step: &build-test
         name: Build and test
         script:
-          - nix-shell -A shell --command 'dune runtest  -j 4 --profile=allsolvers'
+          - nix-shell --command 'dune runtest -j4'
 
 pipelines:
   default:
