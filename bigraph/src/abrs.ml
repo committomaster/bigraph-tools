@@ -11,7 +11,7 @@ type react = {
   w : float;
   (* Weight *)
   conds : AppCond.t list; (* Application conditions *)
-}
+} [@@deriving yojson]
 
 type graph = {
   v : (int * Big.t) Base.H_int.t;
@@ -41,7 +41,7 @@ module Make (S : Solver.M) = struct
       React.Make (S) (AC)
         (struct
           type ac = AppCond.t
-          type t = react
+          type t = react [@@deriving yojson]
           type label = string * int * float
 
           let name r = r.name

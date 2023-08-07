@@ -335,6 +335,9 @@ module type RS = sig
 
   type react_error
 
+  val t_of_yojson : Yojson.Safe.t -> react
+  val yojson_of_t : react -> Yojson.Safe.t
+
   val string_of_react : react -> string
   val name : react -> string
   val lhs : react -> Big.t
@@ -449,6 +452,9 @@ struct
   type react_error = R.react_error
 
   exception NOT_VALID of react_error
+
+  let t_of_yojson = R.t_of_yojson
+  let yojson_of_t = R.yojson_of_t
 
   let string_of_react = R.to_string
   let parse_react_unsafe = R.make

@@ -1,5 +1,5 @@
 module type R = sig
-  type t
+  type t [@@deriving yojson]
   type ac
   type label
 
@@ -39,7 +39,7 @@ module type R = sig
 end
 
 module type T = sig
-  type t
+  type t [@@deriving yojson]
   type ac
   type label
   type react_error
@@ -82,6 +82,9 @@ end
 module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
   T with type t = R.t and type label = R.label and type ac = R.ac = struct
   include R
+
+  let t_of_yojson = R.t_of_yojson
+  let yojson_of_t = R.yojson_of_t
 
   type react_error =
     | Inter_eq_i of Big.inter * Big.inter

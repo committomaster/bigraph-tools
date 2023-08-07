@@ -86,6 +86,10 @@ module type RS = sig
   type react_error
   (** The type of reaction validity errors. *)
 
+  val t_of_yojson : Yojson.Safe.t -> react
+
+  val yojson_of_t : react -> Yojson.Safe.t
+
   val string_of_react : react -> string
   (** String representation of reaction rules. The representation of the
       redex and the reactum are computed by {!val:Big.to_string}. *)

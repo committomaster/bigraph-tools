@@ -49,13 +49,11 @@ module Map = struct
       |> List.to_seq
       |> of_seq
 
-
     let yojson_of_t yojson_of_data (map:'a t) =
       to_seq map
       |> List.of_seq
       |> yojson_of_list (fun (i, j) -> `List [O.yojson_of_t i; yojson_of_data j])
-      (* yojson_of_list (fun (i, j) -> Yojson.Safe.(`List) [O.yojson_of_t i ; yojson_of_data j]) (List.of_seq @@ to_seq map)*)
-    end
+  end
 end
 
 

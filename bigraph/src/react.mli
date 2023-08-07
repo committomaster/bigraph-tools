@@ -1,6 +1,6 @@
 (** Input signature of the functor {!React.Make}. *)
 module type R = sig
-  type t
+  type t [@@deriving yojson]
   type ac
   type label
 
@@ -43,7 +43,7 @@ end
 
 (** Output signature of the functor {!React.Make}. *)
 module type T = sig
-  type t
+  type t [@@deriving yojson]
   (** The type of reaction rules. *)
 
   type ac

@@ -76,6 +76,15 @@ let drop_third_element = List.map (fun (a, b, _) -> (a, b))
 let big_to_json_test big = Big.yojson_of_t big |> Yojson.Safe.pretty_to_string
 let big_of_json_test s= Big.t_of_yojson @@ Yojson.Safe.from_string s
 
+let react_to_json_test react = BRS.yojson_of_t react |> Yojson.Safe.pretty_to_string
+let react_of_json_test s = Yojson.Safe.from_string s |> BRS.t_of_yojson
+
+let preact_to_json_test preact = PBRS.yojson_of_t preact |> Yojson.Safe.pretty_to_string
+let preact_of_json_test s = Yojson.Safe.from_string s |> PBRS.t_of_yojson
+
+let sreact_to_json_test sreact = SBRS.yojson_of_t sreact |> Yojson.Safe.pretty_to_string
+let sreact_of_json_test s = Yojson.Safe.from_string s |> SBRS.t_of_yojson
+
 
 let () =
   print_endline "ENCODING";
@@ -88,11 +97,20 @@ let () =
   print_endline "Testing react_to_json:\n";
   print_endline @@ react_to_json ~minify:false r_test;
   print_newline ();
+  print_endline "Teston react_to_json_test:\n";
+  print_endline @@ react_to_json_test r_test;
+  print_newline ();
   print_endline "Testing preact_to_json:\n";
   print_endline @@ preact_to_json ~minify:false pr_test;
   print_newline ();
+  print_endline "Testing preact_to_json_test:\n";
+  print_endline @@ preact_to_json_test pr_test;
+  print_newline ();
   print_endline "Testing sreact_to_json:\n";
   print_endline @@ sreact_to_json ~minify:false sr_test;
+  print_newline ();
+  print_endline "Testing sreact_to_json_test:\n";
+  print_endline @@ sreact_to_json_test sr_test;
   print_newline ();
   print_endline "Testing s_occs_to_json:\n";
   print_endline
@@ -108,22 +126,30 @@ let () =
   print_string "Testing big_of_json: ";
   print_endline
   @@ test big_test big_to_json big_of_json Default_S.equal Big.to_string;
-  print_string "Test big_json_test";
+  print_string "Testing big_of_json_test: ";
   print_endline
-  @@ (if (Default_S.equal (big_of_json_test @@ big_to_json_test @@ big_test) big_test) then ": Ok" else "Error");
+  @@ (if (Default_S.equal (big_of_json_test @@ big_to_json_test @@ big_test) big_test) then "Ok" else "Error");
   print_string "Testing react_of_json: ";
   print_endline
   @@ test r_test react_to_json react_of_json BRS.equal_react
        BRS.string_of_react;
+  print_string "Testing react_of_json_test: ";
+  print_endline
+  @@ (if (BRS.equal_react (react_of_json_test @@ react_to_json_test @@ r_test) r_test) then "Ok" else "Error");
   print_string "Testing preact_of_json: ";
   print_endline
   @@ test pr_test preact_to_json preact_of_json PBRS.equal_react
        PBRS.string_of_react;
+  print_string "Testing preact_to_json_test: ";
+  print_endline
+  @@ (if (PBRS.equal_react (preact_of_json_test @@ preact_to_json_test @@ pr_test) pr_test) then "Ok" else "Error");
   print_string "Testing sreact_of_json: ";
   print_endline
   @@ test sr_test sreact_to_json sreact_of_json SBRS.equal_react
        SBRS.string_of_react;
-  print_newline ();
+  print_string "Testing sreact_of_json_test: ";
+  print_endline
+  @@ (if (SBRS.equal_react (sreact_of_json_test @@ sreact_to_json_test @@ sr_test) sr_test) then "Ok" else "Error");
   print_endline "MATCHING ENGINE";
   print_string "Testing Brs.step:\n";
   print_endline

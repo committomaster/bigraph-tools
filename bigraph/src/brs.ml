@@ -1,14 +1,14 @@
 (* Reaction rules *)
 type react = {
-  name : string;
-  rdx : Big.t;
+  name : string; [@key "brs_name"]
+  rdx : Big.t; [@key "brs_lhs"]
   (* Redex --- lhs *)
-  rct : Big.t;
+  rct : Big.t; [@key "brs_rhs"]
   (* Reactum --- rhs *)
-  eta : Fun.t option;
+  eta : Fun.t option; [@key "brs_eta"]
   (* Instantiation map *)
   conds : AppCond.t list; (* Application conditions *)
-}
+} [@@deriving yojson]
 
 type graph = {
   v : (int * Big.t) Base.H_int.t;
@@ -35,7 +35,7 @@ module Make (S : Solver.M) = struct
         type ac = AppCond.t
 
         (* Reaction rules *)
-        type t = react
+        type t = react [@@deriving yojson]
         type label = unit
 
         let name r = r.name
