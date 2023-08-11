@@ -1,7 +1,10 @@
 open Base
 
-type t = int M_int.t * int M_int.t [@@deriving yojson]
+type temp = int M_int.t
+let yojson_of_temp = M_int.yojson_of_t "iso_key" "iso_data" yojson_of_int
+let temp_of_yojson = M_int.t_of_yojson int_of_yojson
 
+type t = temp * temp [@@deriving yojson]
 
 let empty = (M_int.empty, M_int.empty)
 let is_empty (i, _) = M_int.is_empty i

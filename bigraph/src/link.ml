@@ -5,7 +5,6 @@ open IntSet
 (* ide strings no capital letter or number at the start *)
 type name = Name of string [@@unboxed][@@deriving yojson]
 
-
 module Face =
   S_opt
     (Set.Make (struct
@@ -28,7 +27,9 @@ end)
 
 (* Map nodes to their port arity *)
 module Ports = struct
-  type t = int M_int.t [@@deriving yojson]
+  type t = int M_int.t
+  let yojson_of_t = M_int.yojson_of_t "node_id" "port_arity" yojson_of_int
+  let t_of_yojson = M_int.t_of_yojson int_of_yojson
 
   let choose = M_int.choose
   let compare = M_int.compare

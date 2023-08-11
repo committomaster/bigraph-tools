@@ -2,7 +2,22 @@ type param =
     I of int [@name "ctrl_int"]
   | F of float [@name "ctr_float"]
   | S of string [@name "ctrl_string"]
-[@@deriving yojson]
+
+let yojson_of_param param =
+  match param with
+    I i -> `Assoc [("ctrl_int", yojson_of_int i)]
+  | F f -> `Assoc [("ctrl_float", yojson_of_float f)]
+  | S s -> `Assoc [("ctrl_string", yojson_of_string s)]
+
+let param_of_yojson json =
+  match json with
+    `Assoc [(name, yojson)] ->
+    if String.equal name "ctrl_int" then I (int_of_yojson yojson)
+    else if String.equal name "ctrl_float" then F (float_of_yojson yojson)
+    else if String.equal name "ctrl_string" then S (string_of_yojson yojson)
+    else failwith "error_name"
+  | _ -> failwith "error_format_json"
+
 
 (*type t = C of string * param list * int [@@deriving yojson] *)
 
