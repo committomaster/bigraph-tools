@@ -1,6 +1,7 @@
 open Base
 open IntSet
 
+(*
 type r_major = IntSet.t M_int.t
 let yojson_of_r_major = M_int.yojson_of_t "r_major_key" "r_major_data" IntSet.yojson_of_t
 let r_major_of_yojson = M_int.t_of_yojson IntSet.t_of_yojson
@@ -8,13 +9,14 @@ let r_major_of_yojson = M_int.t_of_yojson IntSet.t_of_yojson
 type c_major = IntSet.t M_int.t
 let yojson_of_c_major = M_int.yojson_of_t "c_major_key" "c_major_data" IntSet.yojson_of_t
 let c_major_of_yojson = M_int.t_of_yojson IntSet.t_of_yojson
+*)
 
 type t = {
   r : int;
   c : int;
-  r_major : r_major;
+  r_major : IntSet.t M_int.t;
   (* Row-major order: i -> j,...,j' *)
-  c_major : c_major; (* Column-major order: j -> i,...,i' *)
+  c_major : IntSet.t M_int.t; (* Column-major order: j -> i,...,i' *)
 } [@@deriving yojson]
 
 (* Create an empty matrix *)

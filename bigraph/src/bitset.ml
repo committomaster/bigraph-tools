@@ -188,5 +188,5 @@ let to_rev_seq bs = elements bs |> List.rev |> List.to_seq
 let add_seq i m = Seq.fold_left (fun s x -> add x s) m i
 let of_seq i = add_seq i empty
 
-let t_of_yojson (json:Yojson.Safe.t) = int_of_yojson json |> Z.of_int
-let yojson_of_t (bs:t) = Z.to_int bs |> yojson_of_int
+let t_of_yojson (json:Yojson.Safe.t) = list_of_yojson int_of_yojson json |> of_list
+let yojson_of_t (t:t) = to_seq t |> List.of_seq |> yojson_of_list yojson_of_int

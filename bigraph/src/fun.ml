@@ -1,10 +1,10 @@
 open Base
 open IntSet
 
-type t = int M_int.t
-let yojson_of_t = M_int.yojson_of_t "x" "y" yojson_of_int
+type t = int M_int.t [@@deriving yojson]
+(*let yojson_of_t = M_int.yojson_of_t "x" "y" yojson_of_int
 let t_of_yojson = M_int.t_of_yojson int_of_yojson
-
+*)
 let add = M_int.add
 let empty = M_int.empty
 let equal = M_int.equal int_equal

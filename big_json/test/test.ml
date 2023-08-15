@@ -94,6 +94,9 @@ let () =
   print_endline "Testing big_to_json_test:\n";
   print_endline @@ big_to_json_test big_test;
   print_newline ();
+  print_endline "Testing big_to_json_test @@ big_of_json_test @@ big_to_json_test:\n";
+  print_endline @@ big_to_json_test @@ big_of_json_test @@ big_to_json_test @@ big_test;
+  print_newline ();
   print_endline "Testing react_to_json:\n";
   print_endline @@ react_to_json ~minify:false r_test;
   print_newline ();

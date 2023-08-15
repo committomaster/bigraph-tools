@@ -1,6 +1,7 @@
 open Base
 open IntSet
 
+(*
 type nodes_ctrl = Ctrl.t M_int.t
 let yojson_of_nodes_ctrl = M_int.yojson_of_t "node_id" "control" Ctrl.yojson_of_t
 let nodes_ctrl_of_yojson = M_int.t_of_yojson Ctrl.t_of_yojson
@@ -8,11 +9,12 @@ let nodes_ctrl_of_yojson = M_int.t_of_yojson Ctrl.t_of_yojson
 type nodes_sort = IntSet.t M_string.t
 let yojson_of_nodes_sort = M_string.yojson_of_t "sort_key" "sort_data" IntSet.yojson_of_t
 let nodes_sort_of_yojson = M_string.t_of_yojson IntSet.t_of_yojson
+*)
 
 type t = {
-  ctrl : nodes_ctrl;
+  ctrl : Ctrl.t M_int.t;
   (* Map from node ids to controls *)
-  sort : nodes_sort;
+  sort : IntSet.t M_string.t;
   (* Map from node names to node ids *)
   size : int;
 } [@@deriving yojson]

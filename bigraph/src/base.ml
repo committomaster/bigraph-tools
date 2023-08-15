@@ -29,7 +29,7 @@ module Map = struct
   module type S = sig
     include Map.S
     val t_of_yojson : (Yojson.Safe.t -> 'a) -> Yojson.Safe.t -> 'a t
-    val yojson_of_t : string -> string -> ('a -> Yojson.Safe.t) -> 'a t -> Yojson.Safe.t
+    val yojson_of_t : ('a -> Yojson.Safe.t) -> 'a t -> Yojson.Safe.t
   end
 
   module Make(O:OrderedType) = struct
@@ -39,7 +39,7 @@ module Map = struct
       list_of_yojson
         (fun (t:Yojson.Safe.t) ->
            match t with
-           | `Assoc [(_, key_yojson); (_, data_yojson)] ->
+           | `List [key_yojson; data_yojson] ->
              let key = O.t_of_yojson key_yojson in
              let data = data_of_yojson data_yojson in
              (key, data)
@@ -50,10 +50,10 @@ module Map = struct
       |> of_seq
 
 
-    let yojson_of_t name_key name_data yojson_of_data (map:'a t) =
+    let yojson_of_t yojson_of_data (map:'a t) =
       to_seq map
       |> List.of_seq
-      |> yojson_of_list (fun (i, j) -> `Assoc [(name_key, O.yojson_of_t i); (name_data, yojson_of_data j)])
+      |> yojson_of_list (fun (i, j) -> `List [O.yojson_of_t i; yojson_of_data j])
 
   end
 end
