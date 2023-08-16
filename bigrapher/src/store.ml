@@ -1226,11 +1226,11 @@ struct
   let export decs (env : store) (env_t : store_t) path formats fmt c
       (print_fun : string -> int -> unit) =
     let concat = Filename.concat path in
-    let write_pair id lhs rhs (f, ext) =
+    (*let write_pair id lhs rhs (f, ext) =
       let lhs_n, rhs_n = (id ^ "_lhs" ^ ext, id ^ "_rhs" ^ ext) in
       f lhs ~name:lhs_n ~path |> print_fun (concat lhs_n);
       f rhs ~name:rhs_n ~path |> print_fun (concat rhs_n)
-    in
+      in*)
     let dummy_args (args_t : core_type list) =
       resolve_types env_t args_t |> List.map def_val
     in
@@ -1243,6 +1243,11 @@ struct
     let aux' eval_f id args p =
       eval_f id args env env_t p |> fst |> List.hd
     in
+    let write_react r ~name ~path =
+      try T.yojson_of_react r |> Yojson.Safe.pretty_to_string |> Export.write_string ~name ~path
+      with Export.ERROR e -> failwith @@ Export.report_error e
+    in
+
     let write f_write ext = function
       | Dctrl _ | Dint _ | Dstr _ | Dfloat _ -> ()
       | Dbig (Big_exp (id, _, p)) ->
@@ -1257,11 +1262,15 @@ struct
           f_write b ~name:(id ^ ext) ~path |> print_fun (concat (id ^ ext))
       | Dreact (React_exp (id, _, _, _, _, _, _, _, p)) ->
           let r = get_react id p env in
-          write_pair id (T.lhs r) (T.rhs r) (f_write, ext)
+          (*write_pair id (T.lhs r) (T.rhs r) (f_write, ext)*)
+         let react = id ^ ext in
+            write_react r ~name:react ~path |> print_fun (concat react)
       | Dreact (React_fun_exp (id, _, _, _, _, _, _, _, _, p)) ->
           let args = aux id in
           let r = aux' eval_react_fun_app id args p in
-          write_pair id (T.lhs r) (T.rhs r) (f_write, ext)
+          (*write_pair id (T.lhs r) (T.rhs r) (f_write, ext)*)
+         let react = id ^ "react" ^ ext in
+           write_react r ~name:react ~path |> print_fun (concat react)
     in
     List.iter
       (fun (f_write, ext) ->

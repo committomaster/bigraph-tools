@@ -130,6 +130,6 @@ end
 (* Where the magic can happen; Later we should parameterise everything with
    functors *)
 (* module IntSet = StdIntSet *)
-module IntSet = BitIntSet (*StdIntSet*)
+module IntSet = BitIntSet
 
 type t = IntSet.t
