@@ -16,7 +16,7 @@ type graph = {
   e : (int * float * string) Base.H_int.t;
   l : int Base.H_predicate.t;
   preds : Base.S_predicate.t;
-}
+} [@@deriving yojson]
 
 module type T = sig
   include
@@ -111,7 +111,7 @@ module Make (S : Solver.M) = struct
       end)
 
   module G = struct
-    type t = graph
+    type t = graph [@@deriving yojson]
     type l = R.label
 
     let init n preds =

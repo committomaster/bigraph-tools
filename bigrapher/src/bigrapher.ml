@@ -297,7 +297,8 @@ module Run
         Loc.t ->
         (T.react, string) result
     end) (J : sig
-      val f : ?minify:bool -> T.graph -> String.t
+            (* val f : ?minify:bool -> T.graph -> String.t *)
+      val f : T.graph -> String.t
     end) =
 struct
   module S = Store.Make (T) (P)
@@ -658,7 +659,8 @@ let () =
                           BRS.parse_react_err ~name ~lhs ~rhs ~conds () eta
                       end)
                       (struct
-                        let f = Big_json.ts_to_json
+                        (*let f = Big_json.ts_to_json*)
+                        let f big = Yojson.Safe.pretty_to_string @@ BRS.yojson_of_graph big
                       end)
                   in
                   R.run fmt colors m exec_type
@@ -680,7 +682,8 @@ let () =
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
-                        let f = Big_json.dtmc_to_json
+                        (*let f = Big_json.dtmc_to_json*)
+                        let f big = Yojson.Safe.pretty_to_string @@ PBRS.yojson_of_graph big
                       end)
                   in
                   R.run fmt colors m exec_type
@@ -702,7 +705,8 @@ let () =
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
-                        let f = Big_json.ctmc_to_json
+                        (*let f = Big_json.ctmc_to_json*)
+                        let f big = Yojson.Safe.pretty_to_string @@ SBRS.yojson_of_graph big
                       end)
                   in
                   R.run fmt colors m exec_type
@@ -724,7 +728,8 @@ let () =
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
-                        let f = Big_json.mdp_to_json
+                        (*let f = Big_json.mdp_to_json*)
+                        let f big = Yojson.Safe.pretty_to_string @@ ABRS.yojson_of_graph big
                       end)
                   in
                   R.run fmt colors m exec_type

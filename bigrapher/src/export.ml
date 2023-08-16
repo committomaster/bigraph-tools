@@ -83,13 +83,15 @@ module B = struct
     with ERROR e -> failwith @@ report_error e
 
   let write_json b ~name ~path =
-    try Big_json.big_to_json ~minify:false b |> write_string ~name ~path
+    try Big.yojson_of_t b |> Yojson.Safe.pretty_to_string |> write_string ~name ~path
+    (* try Big_json.big_to_json ~minify:false b |> write_string ~name ~path *)
     with ERROR e -> failwith @@ report_error e
 end
 
 module T
     (S : Bigraph.Rs.RS with type ac := Bigraph.AppCond.t) (F : sig
-      val f : ?minify:bool -> S.graph -> String.t
+                                                             (* val f : ?minify:bool -> S.graph -> String.t *)
+            val f : S.graph -> String.t
     end) =
 struct
   exception EXPORT_ERROR of string
@@ -119,6 +121,7 @@ struct
     with ERROR e -> raise @@ EXPORT_ERROR (report_error e)
 
   let write_json g ~name ~path =
-    try F.f ~minify:false g |> write_string ~name ~path
+    (* try F.f ~minify:false g |> write_string ~name ~path *)
+    try F.f g |> write_string ~name ~path
     with ERROR e -> raise @@ EXPORT_ERROR (report_error e)
 end

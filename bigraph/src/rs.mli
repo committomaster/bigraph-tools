@@ -29,7 +29,7 @@ val stats_descr : stats -> (string * string * bool) list
 (** Input signature of the functor {!Rs.Make} representing a directed graph
     data structure. *)
 module type G = sig
-  type t
+  type t [@@deriving yojson]
   type l
 
   val init : int -> Base.Predicate.t list -> t
@@ -86,9 +86,13 @@ module type RS = sig
   type react_error
   (** The type of reaction validity errors. *)
 
-  val t_of_yojson : Yojson.Safe.t -> react
+  val react_of_yojson : Yojson.Safe.t -> react
 
-  val yojson_of_t : react -> Yojson.Safe.t
+  val yojson_of_react : react -> Yojson.Safe.t
+
+  val graph_of_yojson : Yojson.Safe.t -> graph
+
+  val yojson_of_graph : graph -> Yojson.Safe.t
 
   val string_of_react : react -> string
   (** String representation of reaction rules. The representation of the

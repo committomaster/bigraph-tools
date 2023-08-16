@@ -1,7 +1,0 @@
-(executable
- (name test)
- (libraries bigraph big_json yojson)
- (preprocess (pps ppx_yojson_conv)))
-
-(cram
- (deps test.exe))

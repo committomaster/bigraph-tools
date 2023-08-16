@@ -16,7 +16,7 @@ type graph = {
   (* drop unit? *)
   l : int Base.H_predicate.t;
   preds : Base.S_predicate.t;
-}
+} [@@deriving yojson]
 
 module type T =
   Rs.RS
@@ -80,7 +80,7 @@ module Make (S : Solver.M) = struct
 
   (* Transition system graph data structure *)
   module G = struct
-    type t = graph
+    type t = graph [@@deriving yojson]
     type l = R.label
 
     let init n preds =

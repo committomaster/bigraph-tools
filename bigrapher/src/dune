@@ -24,7 +24,7 @@
  (names bigrapher)
  (public_names bigrapher)
  (modes exe)
- (libraries bigraph big_json utils cmdliner progress)
+ (libraries bigraph utils cmdliner progress)
  (preprocess
   (pps ppx_optcomp))
  (preprocessor_deps

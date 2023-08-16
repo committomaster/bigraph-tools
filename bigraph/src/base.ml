@@ -59,6 +59,46 @@ module Map = struct
 end
 
 
+module type HashedType = sig
+  type t [@@deriving yojson]
+  val equal : t -> t -> bool
+  val hash : t -> int
+end
+
+module Hashtbl_yojson = struct
+  module type S = sig
+    include Hashtbl.S
+    val t_of_yojson : (Yojson.Safe.t -> 'a) -> Yojson.Safe.t -> 'a t
+    val yojson_of_t : ('a -> Yojson.Safe.t) -> 'a t -> Yojson.Safe.t
+  end
+
+  module Make(H:HashedType) = struct
+    include Hashtbl.Make(H)
+
+    let t_of_yojson data_of_yojson (json:Yojson.Safe.t) =
+      list_of_yojson
+        (fun (t:Yojson.Safe.t) ->
+           match t with
+           | `List [key_yojson; data_yojson] ->
+             let key = H.t_of_yojson key_yojson in
+             let data = data_of_yojson data_yojson in
+             (key, data)
+           | _ -> failwith "invalid format"
+        )
+        json
+      |> List.to_seq
+      |> of_seq
+
+
+    let yojson_of_t yojson_of_data (map:'a t) =
+      to_seq map
+      |> List.of_seq
+      |> yojson_of_list (fun (i, j) -> `List [H.yojson_of_t i; yojson_of_data j])
+  end
+end
+
+
+
 module type Pp = sig
   type t
 
@@ -199,8 +239,8 @@ module S_string =
 module S_predicate = Set.Make (Predicate)
 
 module H_int = struct
-  include Hashtbl.Make (struct
-    type t = int
+  include Hashtbl_yojson.Make (struct
+    type t = int [@@deriving yojson]
 
     let equal = int_equal
     let hash = Hashtbl.hash
@@ -221,7 +261,7 @@ module H_string = struct
 end
 
 module H_predicate = struct
-  include Hashtbl.Make (Predicate)
+  include Hashtbl_yojson.Make (Predicate)
 
   let find = find_opt
 end
