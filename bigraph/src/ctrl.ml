@@ -1,3 +1,5 @@
+open Ppx_yojson_conv_lib__Yojson_conv
+
 type param =
     I of int [@name "ctrl_int"]
   | F of float [@name "ctr_float"]

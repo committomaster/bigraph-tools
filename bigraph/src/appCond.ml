@@ -1,3 +1,5 @@
+open Ppx_yojson_conv_lib__Yojson_conv
+
 type loc = Ctx | Param [@@deriving yojson]
 type t = { neg : bool; where : loc; pred : Big.t } [@@deriving yojson]
 

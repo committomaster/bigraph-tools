@@ -1,3 +1,5 @@
+open Ppx_yojson_conv_lib__Yojson_conv
+
 type react = {
   name : string; [@key "pbrs_name"]
   rdx : Big.t; [@key "pbrs_lhs"]

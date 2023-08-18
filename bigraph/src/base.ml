@@ -1,3 +1,5 @@
+open Ppx_yojson_conv_lib__Yojson_conv
+
 let int_equal (a : int) (b : int) = a = b [@@inline]
 let int_compare a b = a - b [@@inline]
 

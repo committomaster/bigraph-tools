@@ -1,5 +1,6 @@
 open Base
 open IntSet
+open Ppx_yojson_conv_lib__Yojson_conv
 
 type t = int M_int.t [@@deriving yojson]
 (*let yojson_of_t = M_int.yojson_of_t "x" "y" yojson_of_int

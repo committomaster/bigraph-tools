@@ -1,5 +1,6 @@
 open Base
 open IntSet
+open Ppx_yojson_conv_lib__Yojson_conv
 
 (*
 type r_major = IntSet.t M_int.t

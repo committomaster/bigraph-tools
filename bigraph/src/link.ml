@@ -1,6 +1,7 @@
 open Base
 open Printf
 open IntSet
+open Ppx_yojson_conv_lib__Yojson_conv
 
 (* ide strings no capital letter or number at the start *)
 type name = Name of string [@@unboxed][@@deriving yojson]
