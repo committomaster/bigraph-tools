@@ -43,7 +43,7 @@ let print_sol res t =
   let str =
     [
       "solution_count = " ^ string_of_int (List.length res);
-      "search_time = " ^ string_of_float (Mtime.Span.to_ms t) ^ " ms";
+      "search_time = " ^ string_of_float (Mtime.Span.to_float_ns t /. 1e6) ^ " ms";
       print_res res;
     ]
   in
