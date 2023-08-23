@@ -1,0 +1,9 @@
+(executables
+ (package gui)
+ (names gui_bogue test)
+ (public_names gui_bogue test)
+ (libraries bogue fileutils stdio))
+ 
+(documentation
+ (package gui)
+ (mld_files (:standard)))

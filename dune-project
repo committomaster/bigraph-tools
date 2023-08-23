@@ -83,22 +83,6 @@
     (bigrapher (<= 1.6.1))))
 
 (package
-  (name big_json)
-(version 0.2.1)
-  (synopsis "JSON codec for bigraphical structures")
-  (description "big_json is a codec to encode and decode bigraphical structures such as bigraphs
-and reaction rules to the JSON data format. The library provides a JSON
-interface to the matching engine of the bigraph library. This is also exposed by
-the big_match command line tool.")
-  (tags ("bigraphs" "json" "codec" "org:dcs"))
-  (depends
-    (dune (and :build (>= 2.0.0)))
-    (ppx_optcomp :build)
-    (jsonm (>= 1.0.1))
-    (bigraph (>= 1.3.1))
-    (odoc :with-doc)))
-
-(package
   (name bigrapher)
   (version 1.9.3)
   (synopsis "Implementation of Bigraphical Reactive Systems (BRS)")
@@ -113,7 +97,6 @@ exported to probabilistic model checker PRISM.")
     (ocaml (>= 4.08))
     (ppx_optcomp :build)
     (bigraph (>= 1.3.3))
-    (big_json (>= 0.2.1))
     (cmdliner (> 1.0.4))
     (odoc :with-doc)))
 
@@ -127,3 +110,7 @@ exported to probabilistic model checker PRISM.")
     (bigraph (>= 1.3.3))
     (mtime (>= 1.2.0))
     (odoc :with-doc)))
+
+(package
+  (name gui)
+  (version 0.0.1))
