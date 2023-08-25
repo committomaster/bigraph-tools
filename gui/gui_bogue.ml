@@ -253,7 +253,7 @@ let main () =
   (* for commands *)
   let action_cmd i _ w _ =
     if i <= 3 then
-      cmd := {!cmd with cmd = string_of_radiolist_cmd i}
+      cmd := {!cmd with cmd = string_of_radiolist_cmd i; options = " -a -n "}
     else if i<= 5 then
       cmd := {!cmd with cmd = string_of_radiolist_cmd i;
                         export_label_file = "";
