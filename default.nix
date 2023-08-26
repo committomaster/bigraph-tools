@@ -1,7 +1,8 @@
 { pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/23.05.tar.gz") {}}:
 
 let
-  ocaml_version = "ocamlPackages_5_0";
+  # ocaml_version = "ocamlPackages_5_0";
+  ocaml_version = "ocamlPackages_4_14";
 
   bigrapher_builder = {static ? false} :
     let
@@ -16,13 +17,14 @@ let
 
         buildInputs = [
           pkgs'.zlib
-          ocamlPkgs.jsonm
           ocamlPkgs.cmdliner
           ocamlPkgs.mtime
           ocamlPkgs.progress
           ocamlPkgs.zarith
           ocamlPkgs.dune-configurator
           ocamlPkgs.ppx_optcomp
+          ocamlPkgs.ppx_yojson_conv
+          ocamlPkgs.yojson
         ];
 
         nativeBuildInputs = [
