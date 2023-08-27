@@ -43,7 +43,12 @@ let print_sol res t =
   let str =
     [
       "solution_count = " ^ string_of_int (List.length res);
-      "search_time = " ^ string_of_float (Mtime.Span.to_float_ns t /. 1e6) ^ " ms";
+      (* Using to_uint64_ns instead of the float version since that's only in mtime v2 and above *)
+      "search_time = " ^ Int64.to_string (
+          Int64.div
+          (Mtime.Span.to_uint64_ns t)
+          (Int64.of_int 1000000)
+          ) ^ " ms";
       print_res res;
     ]
   in
