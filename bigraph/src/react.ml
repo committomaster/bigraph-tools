@@ -83,8 +83,9 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
   T with type t = R.t and type label = R.label and type ac = R.ac = struct
   include R
 
-  let t_of_yojson = R.t_of_yojson
-  let yojson_of_t = R.yojson_of_t
+  (* TODO: Are these needed? Think they should come form R already *)
+  (* let t_of_yojson = R.t_of_yojson *)
+  (* let yojson_of_t = R.yojson_of_t *)
 
   type react_error =
     | Inter_eq_i of Big.inter * Big.inter

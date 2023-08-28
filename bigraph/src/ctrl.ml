@@ -1,5 +1,3 @@
-open Ppx_yojson_conv_lib__Yojson_conv
-
 type param =
     I of int [@name "ctrl_int"]
   | F of float [@name "ctr_float"]
@@ -21,15 +19,11 @@ let param_of_yojson json =
   | _ -> failwith "error_format_json"
 
 
-(*type t = C of string * param list * int [@@deriving yojson] *)
-
 type t = {
   s : string; [@key "ctrl_name"]
   p : param list; [@key "ctrl_params"]
   i : int [@key "ctrl_arity"]
 } [@@deriving yojson]
-
-(* name, parameters and arity *)
 
 let string_of_param = function
   | I i -> string_of_int i

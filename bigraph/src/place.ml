@@ -1,7 +1,6 @@
 open Printf
 open Base
 open IntSet
-open Ppx_yojson_conv_lib__Yojson_conv
 
 type m = Sparse.t [@@deriving yojson]
 

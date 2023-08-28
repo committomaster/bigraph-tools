@@ -324,22 +324,16 @@ module MakeE (G : G) = struct
 end
 
 module type RS = sig
-  type react
+  type react [@@deriving yojson]
   type ac
   type p_class = P_class of react list | P_rclass of react list
-  type graph
+  type graph [@@deriving yojson]
   type label
   type limit
 
   val typ : rs_type
 
   type react_error
-
-  val react_of_yojson : Yojson.Safe.t -> react
-  val yojson_of_react : react -> Yojson.Safe.t
-
-  val graph_of_yojson : Yojson.Safe.t -> graph
-  val yojson_of_graph : graph -> Yojson.Safe.t
 
   val string_of_react : react -> string
   val name : react -> string
@@ -439,9 +433,9 @@ module Make
     (G : G with type l = R.label)
     (K : K) =
 struct
-  type react = R.t
+  type react = R.t [@@deriving yojson]
   type p_class = P.p_class = P_class of R.t list | P_rclass of R.t list
-  type graph = G.t
+  type graph = G.t [@@deriving yojson]
   type label = R.label
   type limit = L.t
 
@@ -455,12 +449,6 @@ struct
   type react_error = R.react_error
 
   exception NOT_VALID of react_error
-
-  let react_of_yojson = R.t_of_yojson
-  let yojson_of_react = R.yojson_of_t
-
-  let graph_of_yojson = G.t_of_yojson
-  let yojson_of_graph = G.yojson_of_t
 
   let string_of_react = R.to_string
   let parse_react_unsafe = R.make

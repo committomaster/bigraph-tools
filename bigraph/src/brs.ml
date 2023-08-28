@@ -1,5 +1,3 @@
-open Ppx_yojson_conv_lib__Yojson_conv
-
 (* Reaction rules *)
 type react = {
   name : string; [@key "brs_name"]

@@ -60,7 +60,7 @@ end
 
 (** Output signature of the functor {!Rs.Make}. *)
 module type RS = sig
-  type react
+  type react [@@deriving yojson]
   (** The type of bigraphical reaction rules. *)
 
   type ac
@@ -71,7 +71,7 @@ module type RS = sig
     | P_class of react list  (** Priority class. *)
     | P_rclass of react list  (** Reducing priority class. *)
 
-  type graph
+  type graph [@@deriving yojson]
   (** The type of transition systems. *)
 
   type label
@@ -85,14 +85,6 @@ module type RS = sig
 
   type react_error
   (** The type of reaction validity errors. *)
-
-  val react_of_yojson : Yojson.Safe.t -> react
-
-  val yojson_of_react : react -> Yojson.Safe.t
-
-  val graph_of_yojson : Yojson.Safe.t -> graph
-
-  val yojson_of_graph : graph -> Yojson.Safe.t
 
   val string_of_react : react -> string
   (** String representation of reaction rules. The representation of the

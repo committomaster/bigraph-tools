@@ -1,5 +1,4 @@
 open Base
-open Ppx_yojson_conv_lib__Yojson_conv
 
 module type S = sig
   include Base.S_opt_int

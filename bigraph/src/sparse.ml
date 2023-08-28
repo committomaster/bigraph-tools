@@ -1,16 +1,5 @@
 open Base
 open IntSet
-open Ppx_yojson_conv_lib__Yojson_conv
-
-(*
-type r_major = IntSet.t M_int.t
-let yojson_of_r_major = M_int.yojson_of_t "r_major_key" "r_major_data" IntSet.yojson_of_t
-let r_major_of_yojson = M_int.t_of_yojson IntSet.t_of_yojson
-
-type c_major = IntSet.t M_int.t
-let yojson_of_c_major = M_int.yojson_of_t "c_major_key" "c_major_data" IntSet.yojson_of_t
-let c_major_of_yojson = M_int.t_of_yojson IntSet.t_of_yojson
-*)
 
 type t = {
   r : int;
