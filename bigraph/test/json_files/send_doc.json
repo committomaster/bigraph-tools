@@ -1,0 +1,109 @@
+{
+  "brs_name": "send_doc",
+  "brs_lhs": {
+    "place_graph": {
+      "num_regions": 1,
+      "num_nodes": 4,
+      "num_sites": 3,
+      "rn": {
+        "r": 1,
+        "c": 4,
+        "r_major": [ [ 0, [ 3, 2, 0 ] ] ],
+        "c_major": [ [ 0, [ 0 ] ], [ 2, [ 0 ] ], [ 3, [ 0 ] ] ]
+      },
+      "rs": { "r": 1, "c": 3, "r_major": [], "c_major": [] },
+      "nn": {
+        "r": 4,
+        "c": 4,
+        "r_major": [ [ 0, [ 1 ] ] ],
+        "c_major": [ [ 1, [ 0 ] ] ]
+      },
+      "ns": {
+        "r": 4,
+        "c": 3,
+        "r_major": [ [ 0, [ 1 ] ], [ 1, [ 0 ] ], [ 3, [ 2 ] ] ],
+        "c_major": [ [ 0, [ 1 ] ], [ 1, [ 0 ] ], [ 2, [ 3 ] ] ]
+      },
+      "trans": null
+    },
+    "link_graph": [
+      { "inner": [], "outer": [], "ports": [ [ 1, 1 ] ] },
+      { "inner": [], "outer": [], "ports": [ [ 3, 1 ] ] },
+      {
+        "inner": [],
+        "outer": [ [ "Name", "db" ] ],
+        "ports": [ [ 0, 1 ], [ 2, 1 ], [ 3, 1 ] ]
+      }
+    ],
+    "nodes": {
+      "ctrl": [
+        [ 0, { "ctrl_name": "DB", "ctrl_params": [], "ctrl_arity": 1 } ],
+        [ 1, { "ctrl_name": "Record", "ctrl_params": [], "ctrl_arity": 1 } ],
+        [ 2, { "ctrl_name": "DBadmin", "ctrl_params": [], "ctrl_arity": 1 } ],
+        [ 3, { "ctrl_name": "Doc", "ctrl_params": [], "ctrl_arity": 2 } ]
+      ],
+      "sort": [
+        [ "DB", [ 0 ] ],
+        [ "DBadmin", [ 2 ] ],
+        [ "Doc", [ 3 ] ],
+        [ "Record", [ 1 ] ]
+      ],
+      "size": 4
+    }
+  },
+  "brs_rhs": {
+    "place_graph": {
+      "num_regions": 1,
+      "num_nodes": 5,
+      "num_sites": 3,
+      "rn": {
+        "r": 1,
+        "c": 5,
+        "r_major": [ [ 0, [ 3, 2, 0 ] ] ],
+        "c_major": [ [ 0, [ 0 ] ], [ 2, [ 0 ] ], [ 3, [ 0 ] ] ]
+      },
+      "rs": { "r": 1, "c": 3, "r_major": [], "c_major": [] },
+      "nn": {
+        "r": 5,
+        "c": 5,
+        "r_major": [ [ 0, [ 1 ] ], [ 3, [ 4 ] ] ],
+        "c_major": [ [ 1, [ 0 ] ], [ 4, [ 3 ] ] ]
+      },
+      "ns": {
+        "r": 5,
+        "c": 3,
+        "r_major": [ [ 0, [ 1 ] ], [ 1, [ 0 ] ], [ 3, [ 2 ] ] ],
+        "c_major": [ [ 0, [ 1 ] ], [ 1, [ 0 ] ], [ 2, [ 3 ] ] ]
+      },
+      "trans": null
+    },
+    "link_graph": [
+      { "inner": [], "outer": [], "ports": [ [ 1, 1 ], [ 4, 1 ] ] },
+      { "inner": [], "outer": [], "ports": [ [ 3, 1 ] ] },
+      {
+        "inner": [],
+        "outer": [ [ "Name", "db" ] ],
+        "ports": [ [ 0, 1 ], [ 2, 1 ], [ 3, 1 ] ]
+      }
+    ],
+    "nodes": {
+      "ctrl": [
+        [ 0, { "ctrl_name": "DB", "ctrl_params": [], "ctrl_arity": 1 } ],
+        [ 1, { "ctrl_name": "Record", "ctrl_params": [], "ctrl_arity": 1 } ],
+        [ 2, { "ctrl_name": "DBadmin", "ctrl_params": [], "ctrl_arity": 1 } ],
+        [ 3, { "ctrl_name": "Doc", "ctrl_params": [], "ctrl_arity": 2 } ],
+        [ 4, { "ctrl_name": "Ref", "ctrl_params": [], "ctrl_arity": 1 } ]
+      ],
+      "sort": [
+        [ "DB", [ 0 ] ],
+        [ "DBadmin", [ 2 ] ],
+        [ "Doc", [ 3 ] ],
+        [ "Record", [ 1 ] ],
+        [ "Ref", [ 4 ] ]
+      ],
+      "size": 5
+    }
+  },
+  "brs_eta": null,
+  "conds": []
+}
