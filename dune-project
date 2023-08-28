@@ -111,6 +111,7 @@ exported to probabilistic model checker PRISM.")
     (mtime (>= 1.2.0))
     (odoc :with-doc)))
 
-(package
-  (name gui)
-  (version 0.0.1))
+; Ignore gui for now
+; (package
+;   (name gui)
+;   (version 0.0.1))
