@@ -23,4 +23,5 @@
   test_bug_savannah.exe
   test_bug_spec.exe
   test_json.exe
-  (glob_files ./files/*.big)))
+  (glob_files ./files/*.big)
+  (glob_files ./json_files/*.json)))
