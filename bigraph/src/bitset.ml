@@ -1,3 +1,5 @@
+open Ppx_yojson_conv_lib.Yojson_conv.Primitives
+
 type elt = int
 type t = Z.t
 
@@ -189,9 +191,7 @@ let add_seq i m = Seq.fold_left (fun s x -> add x s) m i
 let of_seq i = add_seq i empty
 
 let t_of_yojson (json:Yojson.Safe.t) =
-  let open Ppx_yojson_conv_lib__Yojson_conv in
   list_of_yojson int_of_yojson json |> of_list
 
 let yojson_of_t (t:t) =
-  let open Ppx_yojson_conv_lib__Yojson_conv in
   to_seq t |> List.of_seq |> yojson_of_list yojson_of_int

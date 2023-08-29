@@ -22,8 +22,6 @@ let
           ocamlPkgs.progress
           ocamlPkgs.zarith
           ocamlPkgs.dune-configurator
-          ocamlPkgs.ppx_optcomp
-          ocamlPkgs.ppx_yojson_conv
           ocamlPkgs.yojson
         ];
 
@@ -32,6 +30,8 @@ let
           ocamlPkgs.ocaml
           ocamlPkgs.findlib
           ocamlPkgs.menhir
+          ocamlPkgs.ppx_optcomp
+          ocamlPkgs.ppx_yojson_conv
         ];
 
         buildPhase = ''
