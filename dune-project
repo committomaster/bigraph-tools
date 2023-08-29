@@ -110,8 +110,3 @@ exported to probabilistic model checker PRISM.")
     (bigraph (>= 1.3.3))
     (mtime (>= 1.2.0))
     (odoc :with-doc)))
-
-; Ignore gui for now
-; (package
-;   (name gui)
-;   (version 0.0.1))
