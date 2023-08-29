@@ -18,9 +18,11 @@ module Set = struct
     include Set.Make(O)
 
     let t_of_yojson (json:Yojson.Safe.t) =
+      let open Ppx_yojson_conv_lib__Yojson_conv in
       list_of_yojson O.t_of_yojson json |> of_list
 
     let yojson_of_t (t:t) =
+      let open Ppx_yojson_conv_lib__Yojson_conv in
       to_seq t |> List.of_seq |> yojson_of_list O.yojson_of_t
   end
 end
@@ -37,6 +39,7 @@ module Map = struct
     include Map.Make(O)
 
     let t_of_yojson data_of_yojson (json:Yojson.Safe.t) =
+      let open Ppx_yojson_conv_lib__Yojson_conv in
       list_of_yojson
         (fun (t:Yojson.Safe.t) ->
            match t with
@@ -52,6 +55,7 @@ module Map = struct
 
 
     let yojson_of_t yojson_of_data (map:'a t) =
+      let open Ppx_yojson_conv_lib__Yojson_conv in
       to_seq map
       |> List.of_seq
       |> yojson_of_list (fun (i, j) -> `List [O.yojson_of_t i; yojson_of_data j])
@@ -77,6 +81,7 @@ module Hashtbl_yojson = struct
     include Hashtbl.Make(H)
 
     let t_of_yojson data_of_yojson (json:Yojson.Safe.t) =
+      let open Ppx_yojson_conv_lib__Yojson_conv in
       list_of_yojson
         (fun (t:Yojson.Safe.t) ->
            match t with
@@ -92,6 +97,7 @@ module Hashtbl_yojson = struct
 
 
     let yojson_of_t yojson_of_data (map:'a t) =
+      let open Ppx_yojson_conv_lib__Yojson_conv in
       to_seq map
       |> List.of_seq
       |> yojson_of_list (fun (i, j) -> `List [H.yojson_of_t i; yojson_of_data j])
