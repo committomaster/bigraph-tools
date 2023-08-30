@@ -7,9 +7,6 @@ let test_prime_decomposition b =
   let comps = List.map fst (Place.prime_components b.Big.p) in
   Big.(S.equal b { n = b.n; p = Place.tens_of_list comps; l = b.l })
 
-let attr_decomp =
-  [ ("type", "ASSERT_DECOMP"); ("message", "Bigraphs are not equal") ]
-
 let do_tests =
   List.iter (fun (n, b) ->
       try

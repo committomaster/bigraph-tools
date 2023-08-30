@@ -170,9 +170,6 @@ let leaves pg isLeft =
   in
   List.map go top |> List.concat |> List.rev
 
-let print_leafs ls =
-  print_endline (List.map ntype_str ls |> String.concat ",")
-
 let ctrl_name c = String.uncapitalize_ascii @@ Ctrl.name c
 
 (* Main algorithm *)

@@ -46,11 +46,6 @@ let test_decomposition t p
   let c, d, id_big = Big.decomp ~target:t ~pattern:p ~i_n ~i_e f_e in
   Big.(S.equal (comp c (comp (tens p id_big) d)) t)
 
-let attr_match =
-  [ ("type", "ASSERT_MATCH"); ("message", "No occurrence of pattern") ]
-
-let module_name = __MODULE__
-
 let do_tests =
   let failure_occ t msg =
     Printf.printf "Error: %s\n%s\n" msg
