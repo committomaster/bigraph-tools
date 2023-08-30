@@ -1,5 +1,6 @@
 open Base
 open IntSet
+open Ppx_yojson_conv_lib.Yojson_conv.Primitives
 
 type t = {
   ctrl : Ctrl.t M_int.t;

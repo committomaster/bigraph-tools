@@ -1,4 +1,5 @@
 open Base
+open Ppx_yojson_conv_lib.Yojson_conv.Primitives
 
 type t = int M_int.t * int M_int.t [@@deriving yojson]
 
