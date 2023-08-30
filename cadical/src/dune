@@ -45,7 +45,6 @@
 (library
  (name cadical)
  (foreign_archives cadical_c)
- (public_name cadical)
  (foreign_stubs
   (language cxx)
   (names stubs)
@@ -68,7 +67,3 @@
   (= %{profile} "allsolvers"))
  (action
   (run %{discover})))
-
-(documentation
- (package cadical)
- (mld_files (:standard)))

@@ -1,17 +1,23 @@
 (executables
- (names test_match test_decomp test_brs test_inst test_bug_savannah
-   test_bug_spec test_json)
- (modules test_match test_decomp test_brs test_inst test_bug_savannah
-   test_bug_spec test_json)
+ (names
+  test_match
+  test_decomp
+  test_brs
+  test_inst
+  test_bug_savannah
+  test_bug_spec
+  test_json)
+ (modules
+  test_match
+  test_decomp
+  test_brs
+  test_inst
+  test_bug_savannah
+  test_bug_spec
+  test_json)
  (libraries CI_utils bigraph)
- (preprocess (pps ppx_yojson_conv)))
-
-(executables
- (names debug_ksat)
- (modules debug_ksat)
- (enabled_if
-  (= %{profile} "allsolvers"))
- (libraries CI_utils bigraph))
+ (preprocess
+  (pps ppx_yojson_conv)))
 
 (cram
  (applies_to bigraph)

@@ -45,7 +45,6 @@
 (library
  (name kissat)
  (foreign_archives kissat_c)
- (public_name kissat)
  (foreign_stubs
   (language c)
   (names stubs)
@@ -68,7 +67,3 @@
   (= %{profile} "allsolvers"))
  (action
   (run %{discover})))
-
-(documentation
- (package kissat)
- (mld_files (:standard)))
