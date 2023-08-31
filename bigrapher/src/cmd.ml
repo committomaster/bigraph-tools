@@ -117,6 +117,7 @@ let string_of_format f =
 let string_of_solver_type = function
   | Bigraph.Solver.MSAT -> "MiniSAT"
   | Bigraph.Solver.MCARD -> "MiniCARD"
+  | Bigraph.Solver.MSIP -> "SIP"
 
 let string_of_file = function None -> "-" (* Not set *) | Some f -> f
 
@@ -138,6 +139,7 @@ let parse_formats s =
 let parse_solver_type = function
   | "MCARD" -> Bigraph.Solver.MCARD
   | "MSAT" -> Bigraph.Solver.MSAT
+  | "MSIP" -> Bigraph.Solver.MSIP
   | x ->
       fprintf err_formatter
         "@[<h 2>%s@ \"%s\" is not a recognised solver.@;\
@@ -147,7 +149,8 @@ let parse_solver_type = function
       Bigraph.Solver.MCARD
 
 let supported_solvers_str =
-  "Supported solvers are `MSAT' (MiniSAT) and `MCARD' (MiniCARD)."
+  "Supported solvers are `MSAT' (MiniSAT), `MCARD' (MiniCARD), \
+   and `MSIP' (Glasgow subgraph solver)"
 
 let eval_config fmt () =
   let config_str fmt () =

@@ -31,23 +31,27 @@ let compare a b =
   | x -> x
 
 let _init_array m =
-  let buff = Array.make_matrix m.r m.c "0" in
+  let buff = Array.make_matrix m.r m.c '0' in
   M_int.iter
-    (fun i js -> IntSet.iter (fun j -> buff.(i).(j) <- "1") js)
+    (fun i js -> IntSet.iter (fun j -> buff.(i).(j) <- '1') js)
     m.r_major;
   buff
 
 let to_string m =
+  let b = Buffer.create (m.r * m.c + m.c) in
   _init_array m
-  |> Array.map (fun r -> String.concat "" (Array.to_list r))
-  |> Array.to_list |> String.concat "\n"
+  |> Array.iteri (fun i r ->
+         Array.iter (Buffer.add_char b) r;
+         (* Only add a newline if this isn't the last row *)
+         if (i != m.r - 1) then Buffer.add_char b '\n');
+  Buffer.contents b
 
 let pp out m =
   let open Format in
   let buff = _init_array m
   and pp_ints out a =
     pp_open_hbox out ();
-    Array.iter (fun i -> pp_print_string out i) a;
+    Array.iter (fun i -> pp_print_char out i) a;
     pp_close_box out ()
   in
   pp_open_vbox out 0;

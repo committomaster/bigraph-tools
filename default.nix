@@ -17,6 +17,8 @@ let
 
         buildInputs = [
           pkgs'.zlib
+          pkgs'.boost
+          pkgs'.bzip2
           ocamlPkgs.cmdliner
           ocamlPkgs.mtime
           ocamlPkgs.progress
@@ -42,32 +44,16 @@ let
       '';
       };
 in
-#Do we still need bigrapher-full?
 rec {
   bigrapher = bigrapher_builder { static = false; };
 
-  bigrapher_full = bigrapher_builder.overrideAttrs (o: rec {
-    name = "bigrapher-${o.version}-full";
-
-    buildPhase = ''
-        dune build @install
-      '';
-
-    installPhase = ''
-        dune install --prefix=$out
-      '';
-  });
-
-  shell = (bigrapher_builder {}).overrideAttrs (o: rec {
-      name = "bigrapher-${o.version}-shell";
-
-      buildInputs = o.buildInputs ++ [
-          pkgs.ocaml-ng.${ocaml_version}.ocaml
-          pkgs.ocaml-ng.${ocaml_version}.odoc
+  shell = pkgs.mkShell {
+      buildInputs = [
+          (bigrapher_builder {}).buildInputs
+          (bigrapher_builder {}).nativeBuildInputs
           pkgs.ocamlformat
       ];
-
-  });
+  };
 
   bigrapher_docker =
       pkgs.dockerTools.buildImage {

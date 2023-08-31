@@ -1,0 +1,34 @@
+diff --git a/gbs/src/dune b/gbs/src/dune
+index 26b9df0..683b62d 100644
+--- a/gbs/src/dune
++++ b/gbs/src/dune
+@@ -3,7 +3,7 @@
+ (rule
+  (deps
+   (source_tree glasgow-subgraph-solver))
+- (targets libglasgow_bigraph.a dllglasgow_bigraph.so)
++ (targets libglasgow_bigraph.a)
+  (enabled_if
+   (and
+    (<> %{system} freebsd)
+@@ -13,9 +13,8 @@
+   (progn
+    (chdir
+     glasgow-subgraph-solver
+-    (run make -j4 glasgow_bigraph.a glasgow_bigraph.so))
+-   (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a)
+-   (run cp glasgow-subgraph-solver/glasgow_bigraph.so dllglasgow_bigraph.so))))
++    (run make -j4 glasgow_bigraph.a))
++   (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a))))
+ 
+ 
+ 
+@@ -36,7 +35,6 @@
+  (targets flags.sexp libs.sexp)
+  (deps
+   (:discover config/discover.exe)
+-   libglasgow_bigraph.a
+-   dllglasgow_bigraph.so)
++   libglasgow_bigraph.a)
+  (action
+   (run %{discover})))

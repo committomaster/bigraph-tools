@@ -43,13 +43,21 @@ let pp out s =
     out s.ctrl
 
 let to_string s =
-  "{"
-  ^ (fold
-       (fun i c acc ->
-         acc @ [ "(" ^ string_of_int i ^ ", " ^ Ctrl.to_string c ^ ")" ])
-       s []
-    |> String.concat ",")
-  ^ "}"
+  let add_ctrl_str b i c =
+    Buffer.add_char b '(';
+    Buffer.add_string b (string_of_int i);
+    Buffer.add_string b ", ";
+    Buffer.add_string b (Ctrl.to_string c);
+    if i == (size s - 1) then
+      Buffer.add_string b ")"
+    else
+      Buffer.add_string b "),"
+  in
+  let b = Buffer.create (s.size * 32) in
+  Buffer.add_char b '{';
+  iter (add_ctrl_str b) s;
+  Buffer.add_char b '}';
+  Buffer.contents b
 
 let controls s =
   M_int.fold (fun _ c acc -> c :: acc) s.ctrl []

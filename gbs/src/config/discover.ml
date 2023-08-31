@@ -1,0 +1,35 @@
+module C = Configurator.V1
+
+let () =
+  C.main ~name:"foo" (fun c ->
+      let default : C.Pkg_config.package_conf =
+        {
+          libs = [ "-lstdc++";
+                   "-lpthread";
+                   "-lboost_thread -lboost_system -lboost_program_options -lboost_iostreams";
+                   "-lbz2";
+                   "-Lgbs/src/";
+                   "-lglasgow_bigraph"
+                 ];
+          cflags =
+            [
+              "-pedantic";
+              "-fpermissive";
+              "-fPIC";
+              "-O3";
+              "-std=c++17";
+              "-Iglasgow-subgraph-solver/src"
+            ];
+        }
+      in
+      let conf : C.Pkg_config.package_conf =
+        match C.ocaml_config_var c "system" with
+        | Some "freebsd" | Some "netbsd" | Some "openbsd" ->
+            {
+              libs = default.libs @ [ "-L/usr/local/lib" ];
+              cflags = "-I/usr/local/include" :: default.cflags;
+            }
+        | Some _ | None -> default
+      in
+      C.Flags.write_sexp "libs.sexp" conf.libs;
+      C.Flags.write_sexp "flags.sexp" conf.cflags)

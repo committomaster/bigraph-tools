@@ -4,7 +4,10 @@
     @author Blair Archibald *)
 
 (** Solver type. *)
-type solver_t = MSAT  (** MiniSAT *) | MCARD  (** MiniCARD *)
+type solver_t =
+  | MSAT  (** MiniSAT *)
+  | MCARD  (** MiniCARD *)
+  | MSIP (** Glasgow SIP Solver*)
 
 type stats = {
   v : int;  (** Number of variables. *)
@@ -135,6 +138,8 @@ module type M = sig
   (** [equal a b] returns [true] if bigraphs [a] and [b] are isomorphic,
       [false] otherwise. *)
 end
+
+module MSIP : M
 
 (** Bigraph matching engine based on solver [S] *)
 module Make_SAT (S : S) : M

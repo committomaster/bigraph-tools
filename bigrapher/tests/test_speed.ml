@@ -27,7 +27,7 @@ let benchmark =
     ([ "-M 500" ], "../examples/savannah-general.big");
   ]
 
-let solver_list = [ "MSAT"; "MCARD" ]
+let solver_list = [ "MSAT"; "MCARD"; "MSIP" ]
 
 let () =
   assert (Array.length Sys.argv = 2);
