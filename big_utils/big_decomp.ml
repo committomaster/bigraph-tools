@@ -1,7 +1,7 @@
 (* Decompose a bigraph based on a given match *)
 open Bigraph
 open Printf
-module S = Solver.Make_SAT (Solver.BasicInstances.MS)
+module S = Solver.Make_SAT (Solver.MS)
 
 let b_in_ch = ref stdin
 let m_in_ch = ref stdin

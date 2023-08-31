@@ -1,7 +1,7 @@
 (* Tests for various bigraph manipulation functions *)
 open Bigraph
 module IO = CI_utils.Io
-module S = Solver.Make_SAT (Solver.BasicInstances.MS)
+module S = Solver.Make_SAT (Solver.MS)
 
 let test_prime_decomposition b =
   let comps = List.map fst (Place.prime_components b.Big.p) in

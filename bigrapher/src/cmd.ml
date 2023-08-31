@@ -1,5 +1,3 @@
-[%%import "solver_config.h"]
-
 open Format
 open Utils
 open Cmdliner
@@ -119,10 +117,6 @@ let string_of_format f =
 let string_of_solver_type = function
   | Bigraph.Solver.MSAT -> "MiniSAT"
   | Bigraph.Solver.MCARD -> "MiniCARD"
-  | (Bigraph.Solver.KSAT [@if defined BIG_ALL_SOLVERS]) -> "Kissat"
-  | (Bigraph.Solver.MAPLE [@if defined BIG_ALL_SOLVERS]) ->
-      "MapleLCMDiscChronoBT-DL-v3"
-  | (Bigraph.Solver.CADICAL [@if defined BIG_ALL_SOLVERS]) -> "CaDiCaL"
 
 let string_of_file = function None -> "-" (* Not set *) | Some f -> f
 
@@ -144,9 +138,6 @@ let parse_formats s =
 let parse_solver_type = function
   | "MCARD" -> Bigraph.Solver.MCARD
   | "MSAT" -> Bigraph.Solver.MSAT
-  | ("KSAT" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.KSAT
-  | ("MAPLE" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.MAPLE
-  | ("CADICAL" [@if defined BIG_ALL_SOLVERS]) -> Bigraph.Solver.CADICAL
   | x ->
       fprintf err_formatter
         "@[<h 2>%s@ \"%s\" is not a recognised solver.@;\
@@ -155,19 +146,8 @@ let parse_solver_type = function
         x;
       Bigraph.Solver.MCARD
 
-[%%if defined BIG_ALL_SOLVERS]
-
-let supported_solvers_str =
-  "Supported solvers are `MSAT' (MiniSAT), `KSAT' (Kissat), `MAPLE' \
-   (MapleLCMDiscChronoBT-DL-v3), `CADICAL' (CaDiCaL), and `MCARD' \
-   (MiniCARD)."
-
-[%%else]
-
 let supported_solvers_str =
   "Supported solvers are `MSAT' (MiniSAT) and `MCARD' (MiniCARD)."
-
-[%%endif]
 
 let eval_config fmt () =
   let config_str fmt () =

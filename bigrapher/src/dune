@@ -5,30 +5,12 @@
  (flags --explain --strict)
  (modules parser))
 
-(rule
- (target solver_config.h)
- (enabled_if
-  (<> %{profile} "allsolvers"))
- (action
-  (write-file "solver_config.h" "#undef BIG_ALL_SOLVERS")))
-
-(rule
- (target solver_config.h)
- (enabled_if
-  (= %{profile} "allsolvers"))
- (action
-  (write-file "solver_config.h" "#define BIG_ALL_SOLVERS")))
-
 (executables
  (package bigrapher)
  (names bigrapher)
  (public_names bigrapher)
  (modes exe)
- (libraries bigraph utils cmdliner progress)
- (preprocess
-  (pps ppx_optcomp))
- (preprocessor_deps
-  (file "solver_config.h")))
+ (libraries bigraph utils cmdliner progress))
 
 (documentation
  (package bigrapher)

@@ -1,7 +1,7 @@
 open Bigraph
 open Big
 module IO = CI_utils.Io
-module S = Solver.Make_SAT (Solver.BasicInstances.MS)
+module S = Solver.Make_SAT (Solver.MS)
 module BRS = Brs.Make (S)
 module SBRS = Sbrs.Make (S)
 

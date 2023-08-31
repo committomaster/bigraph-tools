@@ -1,5 +1,3 @@
-[%%import "solver_config.h"]
-
 open Ast
 open Bigraph
 
@@ -740,27 +738,12 @@ let () =
           match Cmd.(defaults.solver) with
           | Bigraph.Solver.MSAT ->
               let module S =
-                Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MS))
+                Selector (T) (Solver.Make_SAT (Solver.MS))
               in
               S.run fmt Cmd.(defaults.colors) m exec_type
           | Bigraph.Solver.MCARD ->
               let module S =
-                Selector (T) (Solver.Make_SAT (Solver.BasicInstances.MC))
-              in
-              S.run fmt Cmd.(defaults.colors) m exec_type
-          | (Bigraph.Solver.KSAT [@if defined BIG_ALL_SOLVERS]) ->
-              let module S =
-                Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.KS))
-              in
-              S.run fmt Cmd.(defaults.colors) m exec_type
-          | (Bigraph.Solver.MAPLE [@if defined BIG_ALL_SOLVERS]) ->
-              let module S =
-                Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.MP))
-              in
-              S.run fmt Cmd.(defaults.colors) m exec_type
-          | (Bigraph.Solver.CADICAL [@if defined BIG_ALL_SOLVERS]) ->
-              let module S =
-                Selector (T) (Solver.Make_SAT (Solver.ExtraInstances.CD))
+                Selector (T) (Solver.Make_SAT (Solver.MC))
               in
               S.run fmt Cmd.(defaults.colors) m exec_type
         with

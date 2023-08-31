@@ -34,8 +34,7 @@
   (description "bigraph is a library to programmaticaly manipulate bigraphs, reaction rules and Bigraphical Reactive Systems (BRS).")
   (tags ("bigraphs" "rewriting" "org:dcs"))
   (depends
-    (ocaml (>= 4.07))
-    (ppx_optcomp :build)
+    (ocaml (>= 4.08))
     (ppx_yojson_conv :build)
     (minisat (>= 0.5.3))
     (minicard (>= 0.1.0))
@@ -53,7 +52,6 @@ exported to probabilistic model checker PRISM.")
   (depends
     (menhir :build)
     (ocaml (>= 4.08))
-    (ppx_optcomp :build)
-    (bigraph (>= 1.3.3))
+    (bigraph (>= 2.0.0))
     (cmdliner (> 1.0.4))
     progress))

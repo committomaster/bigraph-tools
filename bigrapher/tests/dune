@@ -1,24 +1,6 @@
-(rule
- (target solver_config.h)
- (enabled_if
-  (<> %{profile} "allsolvers"))
- (action
-  (write-file "solver_config.h" "#undef BIG_ALL_SOLVERS")))
-
-(rule
- (target solver_config.h)
- (enabled_if
-  (= %{profile} "allsolvers"))
- (action
-  (write-file "solver_config.h" "#define BIG_ALL_SOLVERS")))
-
 (executable
  (name test_speed)
- (libraries bigraph unix)
- (preprocess
-  (pps ppx_optcomp))
- (preprocessor_deps
-  (file "solver_config.h")))
+ (libraries bigraph unix))
 
 (cram
  (applies_to bigrapher bigrapher_prism_output bigrapher-fmt)
@@ -29,8 +11,6 @@
 
 (cram
  (applies_to bigrapher-full)
- (enabled_if
-  (= %{profile} "allsolvers"))
  (deps
   %{bin:bigrapher}
   (glob_files ../examples/*.big)))

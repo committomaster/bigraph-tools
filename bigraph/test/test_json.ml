@@ -1,6 +1,6 @@
 open Bigraph
 module IO = CI_utils.Io
-module S = Solver.Make_SAT (Solver.BasicInstances.MS)
+module S = Solver.Make_SAT (Solver.MS)
 
 module BRS = Brs.Make(S)
 
@@ -15,7 +15,7 @@ let () =
       let r = Big.yojson_of_t bs |> Big.t_of_yojson
       in match S.equal bs r with
         | true -> ()
-        | false -> print_endline @@ "FAILURE; Bigraphs and JSON no match: " ^ n
+        | false -> print_endline @@ "FAILURE: Bigraphs and JSON do no match: " ^ n
     ) bgs;
   (* Check reaction rules parse. Very basic for now *)
   let s0 = IO.parse (Sys.argv.(2) ^ "/h0.json")

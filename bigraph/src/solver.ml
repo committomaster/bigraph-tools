@@ -1,14 +1,10 @@
-[%%import "solver_config.h"]
-
 open IntSet
 open Base
+
 (* Solver type *)
 type solver_t =
   | MSAT
   | MCARD
-  | KSAT [@if defined BIG_ALL_SOLVERS]
-  | MAPLE [@if defined BIG_ALL_SOLVERS]
-  | CADICAL [@if defined BIG_ALL_SOLVERS]
 
 (* Solver type wrapper*)
 module type ST = sig
@@ -27,8 +23,6 @@ let string_of_value = function
   | Unknown -> "unknown"
 
 type occ = { nodes : Iso.t; edges : Iso.t; hyper_edges : Fun.t } [@@deriving yojson]
-
-
 
 let pp_occ out { nodes; edges; hyper_edges } =
   let open Format in
@@ -222,337 +216,6 @@ module MC_W : E = struct
     add_at_least s lits k
 end
 
-[%%if defined BIG_ALL_SOLVERS]
-
-(* Wrapper for the Kissat module *)
-module KS_W : E = struct
-  type var = Kissat.var
-  type lit = Kissat.lit
-
-  type w =
-    | Fresh of Kissat.t (* solve() has not been invoked yet *)
-    | Old of Kissat.t
-
-  (* solve() has been already invoked *)
-  and t = {
-    mutable solver : w;
-    mutable vars : int;
-    mutable clauses : lit list list;
-  }
-
-  let create () =
-    { solver = Fresh (Kissat.create ()); vars = 0; clauses = [] }
-
-  let set_verbosity _ _ = () (* Not implemented *)
-
-  let re_init_solver s =
-    match s.solver with
-    | Old _ ->
-        let _s = Kissat.create () in
-        List.iter (fun c -> Kissat.add_clause _s c) s.clauses;
-        (* optimise with proper function *)
-        s.solver <- Fresh _s;
-        _s
-    | Fresh _s -> _s
-
-  let add_clause s lits =
-    Kissat.add_clause (re_init_solver s) lits;
-    s.clauses <- lits :: s.clauses
-
-  let add_clause_empty s = Kissat.add_clause_empty (re_init_solver s)
-
-  let add_clause_unit s l =
-    Kissat.add_clause_unit (re_init_solver s) l;
-    s.clauses <- [ l ] :: s.clauses
-
-  let add_clause_binary s l0 l1 =
-    Kissat.add_clause_binary (re_init_solver s) l0 l1;
-    s.clauses <- [ l0; l1 ] :: s.clauses
-
-  let add_clause_ternary s l0 l1 l2 =
-    Kissat.add_clause_ternary (re_init_solver s) l0 l1 l2;
-    s.clauses <- [ l0; l1; l2 ] :: s.clauses
-
-  let add_clause_quaternary s l0 l1 l2 l3 =
-    Kissat.add_clause_quaternary (re_init_solver s) l0 l1 l2 l3;
-    s.clauses <- [ l0; l1; l2; l3 ] :: s.clauses
-
-  let new_var s =
-    s.vars <- s.vars + 1;
-    Kissat.var_of_int s.vars
-
-  let simplify _ = ()
-
-  (* Kissat does not support incremental solving *)
-  let solve s =
-    let _s = re_init_solver s in
-    s.solver <- Old _s;
-    Kissat.solve _s |> function
-    | Ok Kissat.SAT -> SAT
-    | Ok Kissat.UNSAT -> UNSAT
-    | Error _ -> failwith "Kissat internal error"
-
-  let value_of s v =
-    match s.solver with
-    | Fresh _s | Old _s -> (
-        match Kissat.value_of _s v with
-        | Kissat.False -> False
-        | Kissat.True -> True
-        | Kissat.Unknown -> Unknown)
-
-  let positive_lit = Kissat.pos_lit
-  let negative_lit = Kissat.neg_lit
-  let negate = Kissat.negate
-
-  let solve_all s vars =
-    let rec build_solution s i res =
-      if i <= 0 then res
-      else
-        let var_i = Kissat.var_of_int i in
-        match value_of s var_i with
-        | True -> build_solution s (i - 1) (var_i :: res)
-        | False | Unknown -> build_solution s (i - 1) res
-    and blocking_clause =
-      List.fold_left
-        (fun res v ->
-          match value_of s v with
-          | True -> negative_lit v :: res
-          | False -> positive_lit v :: res
-          | Unknown -> assert false)
-        []
-    in
-    let rec solve_loop res =
-      match solve s with
-      | SAT ->
-          let solution = build_solution s s.vars [] in
-          blocking_clause vars |> add_clause s;
-          solve_loop (solution :: res)
-      | UNSAT -> res
-    in
-    solve_loop []
-
-  let get_stats s =
-    {
-      v = s.vars;
-      c = List.length s.clauses;
-      mem = nan;
-      (* Not supported *)
-      cpu = nan (* Not supported *);
-    }
-
-  module CMD = Cmd_encoding.Make (struct
-    type lit = Kissat.lit
-    type var = Kissat.var
-    type solver = t
-
-    let add_clause = add_clause
-    let add_clause_binary = add_clause_binary
-    let negate = negate
-    let new_var = new_var
-    let positive_lit = positive_lit
-  end)
-
-  (* Only base case implemented. *)
-  let add_at_most s lits k =
-    assert (k = 1);
-    CMD.(
-      cmd_init lits defaults s |> fun t ->
-      add_cmd_c1 s t;
-      add_cmd_c2 s t;
-      add_cmd_c3 s t)
-
-  (* Only base case implemented. *)
-  let add_at_least s lits k =
-    assert (k = 1);
-    CMD.(cmd_init lits defaults s |> add_at_least_cmd s)
-
-  (* Only base case implemented. *)
-  let add_exactly s lits k =
-    assert (k = 1);
-    CMD.(
-      cmd_init lits defaults s |> fun t ->
-      add_cmd_c1 s t;
-      add_cmd_c2 s t;
-      add_cmd_c3 s t;
-      add_at_least_cmd s t)
-end
-
-[%%endif]
-[%%if defined BIG_ALL_SOLVERS]
-
-(* Wrapper for the Maple module *)
-module MP_W : E = struct
-  type t = Maple.t
-  type var = Maple.var
-  type lit = Maple.lit
-
-  let create = Maple.create
-  let set_verbosity = Maple.set_verbosity
-  let add_clause = Maple.add_clause
-  let add_clause_empty = Maple.add_clause_empty
-  let add_clause_unit = Maple.add_clause_unit
-  let add_clause_binary = Maple.add_clause_binary
-  let add_clause_ternary = Maple.add_clause_ternary
-  let add_clause_quaternary = Maple.add_clause_quaternary
-  let new_var = Maple.new_var
-  let simplify = Maple.simplify
-
-  let solve s =
-    match Maple.solve s with Maple.SAT -> SAT | Maple.UNSAT -> UNSAT
-
-  let solve_all s vars = Maple.get_models ~vars s
-
-  let value_of s v =
-    match Maple.value_of s v with
-    | Maple.False -> False
-    | Maple.True -> True
-    | Maple.Unknown -> Unknown
-
-  let get_stats s =
-    let x = Maple.get_stats s in
-    {
-      v = Maple.(x.v);
-      c = Maple.(x.c);
-      mem = Maple.(x.mem);
-      cpu = Maple.(x.cpu);
-    }
-
-  let positive_lit = Maple.pos_lit
-  let negative_lit = Maple.neg_lit
-  let negate = Maple.negate
-
-  module CMD = Cmd_encoding.Make (struct
-    type lit = Maple.lit
-    type var = Maple.var
-    type solver = t
-
-    let add_clause = add_clause
-    let add_clause_binary = add_clause_binary
-    let negate = negate
-    let new_var = new_var
-    let positive_lit = positive_lit
-  end)
-
-  (* Only base case implemented. *)
-  let add_at_most s lits k =
-    assert (k = 1);
-    CMD.(
-      cmd_init lits defaults s |> fun t ->
-      add_cmd_c1 s t;
-      add_cmd_c2 s t;
-      add_cmd_c3 s t)
-
-  (* Only base case implemented. *)
-  let add_at_least s lits k =
-    assert (k = 1);
-    CMD.(cmd_init lits defaults s |> add_at_least_cmd s)
-
-  (* Only base case implemented. *)
-  let add_exactly s lits k =
-    assert (k = 1);
-    CMD.(
-      cmd_init lits defaults s |> fun t ->
-      add_cmd_c1 s t;
-      add_cmd_c2 s t;
-      add_cmd_c3 s t;
-      add_at_least_cmd s t)
-end
-
-[%%endif]
-[%%if defined BIG_ALL_SOLVERS]
-
-(* Wrapper for the Cadical module *)
-module CD_W : E = struct
-  type var = Cadical.var
-  type lit = Cadical.lit
-  type t = { solver : Cadical.t; mutable vars : int }
-
-  let create () = { solver = Cadical.create (); vars = 0 }
-  let set_verbosity _ _ = () (* Not implemented *)
-  let add_clause s lits = Cadical.add_clause s.solver lits
-  let add_clause_empty s = Cadical.add_clause_empty s.solver
-  let add_clause_unit s l = Cadical.add_clause_unit s.solver l
-  let add_clause_binary s l0 l1 = Cadical.add_clause_binary s.solver l0 l1
-
-  let add_clause_ternary s l0 l1 l2 =
-    Cadical.add_clause_ternary s.solver l0 l1 l2
-
-  let add_clause_quaternary s l0 l1 l2 l3 =
-    Cadical.add_clause_quaternary s.solver l0 l1 l2 l3
-
-  let new_var s =
-    s.vars <- s.vars + 1;
-    Cadical.var_of_int s.vars
-
-  let simplify s = Cadical.simplify s.solver
-
-  let solve s =
-    match Cadical.solve s.solver with
-    | Ok Cadical.SAT -> SAT
-    | Ok Cadical.UNSAT -> UNSAT
-    | Error _ -> failwith "CaDiCaL internal error"
-
-  let value_of s v =
-    match Cadical.value_of s.solver v with
-    | Cadical.False -> False
-    | Cadical.True -> True
-    | Cadical.Unknown -> Unknown
-
-  let positive_lit = Cadical.pos_lit
-  let negative_lit = Cadical.neg_lit
-  let negate = Cadical.negate
-  let solve_all s vars = Cadical.get_models ~vars s.solver
-
-  let get_stats s =
-    {
-      v = s.vars;
-      c =
-        Int64.add (Cadical.irredundant s.solver) (Cadical.redundant s.solver)
-        |> Int64.to_int;
-      mem = nan;
-      (* Not supported *)
-      cpu = nan (* Not supported *);
-    }
-
-  module CMD = Cmd_encoding.Make (struct
-    type lit = Cadical.lit
-    type var = Cadical.var
-    type solver = t
-
-    let add_clause = add_clause
-    let add_clause_binary = add_clause_binary
-    let negate = negate
-    let new_var = new_var
-    let positive_lit = positive_lit
-  end)
-
-  (* Only base case implemented. *)
-  let add_at_most s lits k =
-    assert (k = 1);
-    CMD.(
-      cmd_init lits defaults s |> fun t ->
-      add_cmd_c1 s t;
-      add_cmd_c2 s t;
-      add_cmd_c3 s t)
-
-  (* Only base case implemented. *)
-  let add_at_least s lits k =
-    assert (k = 1);
-    CMD.(cmd_init lits defaults s |> add_at_least_cmd s)
-
-  (* Only base case implemented. *)
-  let add_exactly s lits k =
-    assert (k = 1);
-    CMD.(
-      cmd_init lits defaults s |> fun t ->
-      add_cmd_c1 s t;
-      add_cmd_c2 s t;
-      add_cmd_c3 s t;
-      add_at_least_cmd s t)
-end
-
-[%%endif]
-
 module type S = sig
   include ST
   include E
@@ -702,65 +365,23 @@ module Make (ST : ST) (E : E) : S = struct
       m Fun.empty
 end
 
-(*Instance of Kissat solver *)
-module BasicInstances : sig
-  module MS : S
-  module MC : S
-end = struct
-  (* Instance of MiniSat solver *)
-  module MS =
-    Make
-      (struct
-        let solver_type = MSAT
-        let string_of_solver_t = "MiniSAT"
-      end)
-      ((MS_W : E))
+(* Instance of MiniSat solver *)
+module MS =
+  Make
+    (struct
+      let solver_type = MSAT
+      let string_of_solver_t = "MiniSAT"
+    end)
+    ((MS_W : E))
 
-  (*Instance of MiniCARD solver *)
-  module MC =
-    Make
-      (struct
-        let solver_type = MCARD
-        let string_of_solver_t = "MiniCARD"
-      end)
-      ((MC_W : E))
-end
-
-[%%if defined BIG_ALL_SOLVERS]
-
-module ExtraInstances : sig
-  module KS : S
-  module MP : S
-  module CD : S
-end = struct
-  module KS =
-    Make
-      (struct
-        let solver_type = KSAT
-        let string_of_solver_t = "Kissat"
-      end)
-      ((KS_W : E))
-
-  (* Instance of MapleLCMDiscChronoBT-DL-v3 solver *)
-  module MP =
-    Make
-      (struct
-        let solver_type = MAPLE
-        let string_of_solver_t = "MapleLCMDiscChronoBT-DL-v3"
-      end)
-      ((MP_W : E))
-
-  (*Instance of CaDiCaL solver *)
-  module CD =
-    Make
-      (struct
-        let solver_type = CADICAL
-        let string_of_solver_t = "CaDiCaL"
-      end)
-      ((CD_W : E))
-end
-
-[%%endif]
+(*Instance of MiniCARD solver *)
+module MC =
+  Make
+    (struct
+      let solver_type = MCARD
+      let string_of_solver_t = "MiniCARD"
+    end)
+    ((MC_W : E))
 
 (* The type of a bigraph matching engine *)
 module type M = sig

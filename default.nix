@@ -11,7 +11,7 @@ let
     in
       pkgs'.stdenv.mkDerivation rec {
         name = "bigrapher-${version}";
-        version = "1.9.4";
+        version = "2.0.0";
 
         src = pkgs.lib.cleanSource ./.;
 
@@ -30,7 +30,6 @@ let
           ocamlPkgs.ocaml
           ocamlPkgs.findlib
           ocamlPkgs.menhir
-          ocamlPkgs.ppx_optcomp
           ocamlPkgs.ppx_yojson_conv
         ];
 
@@ -43,6 +42,7 @@ let
       '';
       };
 in
+#Do we still need bigrapher-full?
 rec {
   bigrapher = bigrapher_builder { static = false; };
 
@@ -50,11 +50,11 @@ rec {
     name = "bigrapher-${o.version}-full";
 
     buildPhase = ''
-        dune build @install --profile=allsolvers
+        dune build @install
       '';
 
     installPhase = ''
-        dune install --profile=allsolvers --prefix=$out
+        dune install --prefix=$out
       '';
   });
 
