@@ -9,9 +9,3 @@
  (modes exe)
  (modules matcher)
  (libraries bigraph mtime mtime.clock.os))
-
-(executable
- (name big_to_tikz)
- (modes exe)
- (modules big_to_tikz)
- (libraries bigraph))
