@@ -1,11 +1,12 @@
 (library
-    (name bigraph)
-    (public_name bigraph)
-    (synopsis
-    "Library to programmatically manipulate bigraphs and Bigraphical Reactive Systems")
-    (libraries unix str minisat minicard zarith)
-    (preprocess (pps ppx_yojson_conv)))
+ (name bigraph)
+ (public_name bigraph)
+ (synopsis
+  "Library to programmatically manipulate bigraphs and Bigraphical Reactive Systems")
+ (libraries unix str minisat minicard zarith)
+ (preprocess
+  (pps ppx_yojson_conv)))
 
 (documentation
-    (package bigraph)
-    (mld_files (:standard)))
+ (package bigraph)
+ (mld_files (:standard)))

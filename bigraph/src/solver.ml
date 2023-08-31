@@ -2,9 +2,7 @@ open IntSet
 open Base
 
 (* Solver type *)
-type solver_t =
-  | MSAT
-  | MCARD
+type solver_t = MSAT | MCARD
 
 (* Solver type wrapper*)
 module type ST = sig
@@ -22,7 +20,8 @@ let string_of_value = function
   | True -> "true"
   | Unknown -> "unknown"
 
-type occ = { nodes : Iso.t; edges : Iso.t; hyper_edges : Fun.t } [@@deriving yojson]
+type occ = { nodes : Iso.t; edges : Iso.t; hyper_edges : Fun.t }
+[@@deriving yojson]
 
 let pp_occ out { nodes; edges; hyper_edges } =
   let open Format in
@@ -1345,9 +1344,12 @@ module Make_SAT (S : S) : M = struct
   let auto b =
     try
       solver_setup b b |> filter_solve_all b b (Place.trans b.p)
-      |> fun occs -> O.fold (fun o acc ->
-          if (Iso.is_id o.nodes && Iso.is_id o.edges) then acc
-          else (o.nodes, o.edges) :: acc) occs []
+      |> fun occs ->
+      O.fold
+        (fun o acc ->
+          if Iso.is_id o.nodes && Iso.is_id o.edges then acc
+          else (o.nodes, o.edges) :: acc)
+        occs []
     with NO_MATCH -> []
 
   let occurs ~target:t ~pattern:p =

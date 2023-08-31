@@ -157,8 +157,7 @@ module B = struct
         [
           spinner
             ?color:
-              (if Cmd.defaults.colors then Some (Color.ansi `green)
-              else None)
+              (if Cmd.defaults.colors then Some (Color.ansi `green) else None)
             ();
           spacer 1;
           brackets (elapsed ());
@@ -233,7 +232,7 @@ module B = struct
             spinner
               ?color:
                 (if Cmd.defaults.colors then Some (Color.ansi `green)
-                else None)
+                 else None)
               ();
             spacer 1;
             brackets (elapsed ());
@@ -243,7 +242,7 @@ module B = struct
               ~data:`Sum (*`Latest does not work for some reason *)
               ?color:
                 (if Cmd.defaults.colors then Some (Color.ansi `cyan)
-                else None)
+                 else None)
               ~width:(`Fixed 60) total;
             count_to total;
           ])
@@ -282,9 +281,11 @@ let format_map = function
   | Cmd.Txt -> (Export.B.write_txt, ".txt")
 
 module Run
-    (T : Rs.RS with type ac := AppCond.t) (L : sig
+    (T : Rs.RS with type ac := AppCond.t)
+    (L : sig
       val stop : T.limit
-    end) (P : sig
+    end)
+    (P : sig
       val parse_react :
         string ->
         Big.t ->
@@ -294,8 +295,8 @@ module Run
         Fun.t option ->
         Loc.t ->
         (T.react, string) result
-    end) (J : sig
-            (* val f : ?minify:bool -> T.graph -> String.t *)
+    end)
+    (J : sig
       val f : T.graph -> String.t
     end) =
 struct
@@ -637,10 +638,11 @@ let () =
         try
           let m = Parser.model Lexer.token lexbuf in
           close_in file;
-          let module Selector (T : sig
-            val rs_type : Bigraph.Rs.rs_type
-          end)
-          (M : Solver.M) =
+          let module Selector
+              (T : sig
+                val rs_type : Bigraph.Rs.rs_type
+              end)
+              (M : Solver.M) =
           struct
             let run fmt colors m exec_type =
               match T.rs_type with
@@ -658,7 +660,9 @@ let () =
                       end)
                       (struct
                         (*let f = Big_json.ts_to_json*)
-                        let f big = Yojson.Safe.pretty_to_string @@ BRS.yojson_of_graph big
+                        let f big =
+                          Yojson.Safe.pretty_to_string
+                          @@ BRS.yojson_of_graph big
                       end)
                   in
                   R.run fmt colors m exec_type
@@ -681,7 +685,9 @@ let () =
                       end)
                       (struct
                         (*let f = Big_json.dtmc_to_json*)
-                        let f big = Yojson.Safe.pretty_to_string @@ PBRS.yojson_of_graph big
+                        let f big =
+                          Yojson.Safe.pretty_to_string
+                          @@ PBRS.yojson_of_graph big
                       end)
                   in
                   R.run fmt colors m exec_type
@@ -704,7 +710,9 @@ let () =
                       end)
                       (struct
                         (*let f = Big_json.ctmc_to_json*)
-                        let f big = Yojson.Safe.pretty_to_string @@ SBRS.yojson_of_graph big
+                        let f big =
+                          Yojson.Safe.pretty_to_string
+                          @@ SBRS.yojson_of_graph big
                       end)
                   in
                   R.run fmt colors m exec_type
@@ -727,7 +735,9 @@ let () =
                       end)
                       (struct
                         (*let f = Big_json.mdp_to_json*)
-                        let f big = Yojson.Safe.pretty_to_string @@ ABRS.yojson_of_graph big
+                        let f big =
+                          Yojson.Safe.pretty_to_string
+                          @@ ABRS.yojson_of_graph big
                       end)
                   in
                   R.run fmt colors m exec_type
@@ -737,14 +747,10 @@ let () =
           end in
           match Cmd.(defaults.solver) with
           | Bigraph.Solver.MSAT ->
-              let module S =
-                Selector (T) (Solver.Make_SAT (Solver.MS))
-              in
+              let module S = Selector (T) (Solver.Make_SAT (Solver.MS)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
           | Bigraph.Solver.MCARD ->
-              let module S =
-                Selector (T) (Solver.Make_SAT (Solver.MC))
-              in
+              let module S = Selector (T) (Solver.Make_SAT (Solver.MC)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
         with
         | Place.NOT_PRIME ->
