@@ -299,8 +299,8 @@ module type R = sig
   val rr_to_tikz : t -> string
 end
 
-module Make (Rt : React.R) : R with type t = Rt.t = struct
-  type t = Rt.t
+module Make (Rt : Rs.RS with type ac := AppCond.t) : R with type t := Rt.react = struct
+  type t = Rt.react
 
   let rr_to_tikz (r : t) =
     let allCtrls =

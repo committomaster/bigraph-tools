@@ -274,13 +274,6 @@ module B = struct
                   report (Float.round t_delta)))
 end
 
-let format_map = function
-  | Cmd.Svg -> (Export.B.write_svg, ".svg")
-  | Cmd.Dot -> (Export.B.write_dot, ".dot")
-  | Cmd.Json -> (Export.B.write_json, ".json")
-  | Cmd.Txt -> (Export.B.write_txt, ".txt")
-  | Cmd.Tikz -> (Export.B.write_tikz, ".tikz")
-
 module Run
     (T : Rs.RS with type ac := AppCond.t)
     (L : sig
@@ -303,8 +296,16 @@ module Run
 struct
   module S = Store.Make (T) (P)
   module E = Export.T (T) (J)
+  module ER = Export.R (T)
 
   (******** EXPORT FUNCTIONS *********)
+
+  let format_map = function
+    | Cmd.Svg -> (Export.B.write_svg, ER.write_svg, ".svg")
+    | Cmd.Dot -> (Export.B.write_dot, ER.write_dot, ".dot")
+    | Cmd.Json -> (Export.B.write_json, ER.write_json, ".json")
+    | Cmd.Txt -> (Export.B.write_txt, ER.write_txt, ".txt")
+    | Cmd.Tikz -> (Export.B.write_tikz, ER.write_tikz, ".tikz")
 
   let export_decs fmt path m env env_t =
     print_msg fmt `yellow ("Exporting declarations to " ^ path ^ " ...");
@@ -365,7 +366,7 @@ struct
               in
               Cmd.(defaults.out_format)
               |> List.map format_map
-              |> List.iter (fun (f, ext) -> aux i s f ext))
+              |> List.iter (fun (f, _, ext) -> aux i s f ext))
             g
 
   let export_ts fmt msg formats =

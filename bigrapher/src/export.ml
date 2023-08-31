@@ -84,7 +84,6 @@ module B = struct
 
   let write_json b ~name ~path =
     try Big.yojson_of_t b |> Yojson.Safe.pretty_to_string |> write_string ~name ~path
-    (* try Big_json.big_to_json ~minify:false b |> write_string ~name ~path *)
     with ERROR e -> failwith @@ report_error e
 
   let write_tikz b ~name ~path =
@@ -92,11 +91,49 @@ module B = struct
     with ERROR e -> failwith @@ report_error e
 end
 
+module R (Rt : Bigraph.Rs.RS with type ac := Bigraph.AppCond.t) = struct
+  exception EXPORT_ERROR of string
+
+  module Tkz = Bigraph.Tikz.Make (Rt)
+
+  let write_pair f r ~name ~path =
+    let patch_name n suffix =
+      match String.split_on_char '.' n with
+        | [n; ext] -> n ^ suffix ^ "." ^ ext
+        | _ -> n
+    in
+    let lhs_n, rhs_n = (patch_name name "_lhs", patch_name name "_rhs") in
+    try
+    let l = f (Rt.lhs r) ~name:lhs_n ~path in
+    ignore @@ f (Rt.rhs r) ~name:rhs_n ~path;
+    l
+    with ERROR e -> failwith @@ report_error e
+
+  let write_txt r ~name ~path =
+     write_pair B.write_txt r ~name ~path
+
+  let write_svg r ~name ~path =
+     write_pair B.write_svg r ~name ~path
+
+  let write_dot r ~name ~path =
+     write_pair B.write_dot r ~name ~path
+
+  let write_json r ~name ~path =
+     try Rt.yojson_of_react r
+      |> Yojson.Safe.pretty_to_string
+      |> write_string ~name ~path
+     with ERROR e -> failwith @@ report_error e
+
+  let write_tikz r ~name ~path =
+     try Tkz.rr_to_tikz r
+      |> write_string ~name ~path
+     with ERROR e -> failwith @@ report_error e
+
+end
+
 module T
-    (S : Bigraph.Rs.RS with type ac := Bigraph.AppCond.t) (F : sig
-                                                             (* val f : ?minify:bool -> S.graph -> String.t *)
-            val f : S.graph -> String.t
-    end) =
+    (S : Bigraph.Rs.RS with type ac := Bigraph.AppCond.t)
+    (F : sig val f : S.graph -> String.t end) =
 struct
   exception EXPORT_ERROR of string
 
