@@ -52,6 +52,7 @@ rec {
           (bigrapher_builder {}).buildInputs
           (bigrapher_builder {}).nativeBuildInputs
           pkgs.ocamlformat
+          pkgs.git # Needed for CI
       ];
   };
 

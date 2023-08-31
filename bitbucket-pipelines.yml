@@ -5,8 +5,7 @@ definitions:
     - step: &build-test
         name: Build and test
         script:
-          - git submodule update --recursive --init
-          - nix-shell --command 'dune runtest  -j 4 --profile=release'
+          - nix-shell --command 'git submodule update --recursive --init; dune runtest  -j 4 --profile=release'
 
 pipelines:
   default:
