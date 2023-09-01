@@ -30,6 +30,7 @@ end)
 module Ports = struct
   type t = int M_int.t [@@deriving yojson]
   let choose_opt = M_int.choose_opt
+  let choose = M_int.choose
   let compare = M_int.compare
   let empty = M_int.empty
   let equal = M_int.equal Base.int_equal
@@ -37,8 +38,10 @@ module Ports = struct
   let fold = M_int.fold
   let is_empty = M_int.is_empty
   let iter = M_int.iter
-  let max_binding = M_int.max_binding_opt
-  let min_binding = M_int.min_binding_opt
+  let max_binding = M_int.max_binding
+  let min_binding = M_int.min_binding
+  let max_binding_opt = M_int.max_binding_opt
+  let min_binding_opt = M_int.min_binding_opt
 
   let of_list =
     List.fold_left (fun res (i, a) -> M_int.add i a res) M_int.empty
@@ -360,7 +363,7 @@ let fuse a b =
   Lg.fold
     (fun e acc ->
       let h =
-        Lg.filter (fun h -> Face.equal h.o e.i) b |> Lg.choose_opt |> safe
+        Lg.filter (fun h -> Face.equal h.o e.i) b |> Lg.choose
       in
       let new_e = { i = h.i; o = e.o; p = Ports.sum e.p h.p } in
       Lg.add new_e acc)
@@ -575,7 +578,7 @@ let get_dot l =
                 "e%d -> v%d [ dir=both, arrowtail=tee, tailclip=false, \
                  arrowsize=0.7, weight=5 ];\n"
                 i
-                (fst @@ safe @@ Ports.choose_opt e.p)
+                (fst @@ Ports.choose e.p)
             else
               let v_str =
                 "{"
@@ -597,25 +600,25 @@ let get_dot l =
                   Ports.is_empty e.p then
             (* name -> name *)
             sprintf "%s\"i%s\" -> \"o%s\";\n" buff_adj
-              (string_of_name @@ safe @@ Face.choose_opt e.i)
-              (string_of_name @@ safe @@ Face.choose_opt e.o)
+              (string_of_name @@ Face.choose e.i)
+              (string_of_name @@ Face.choose e.o)
           else if Face.is_empty e.o then
             if Face.is_empty e.i then
               (* port -> port *)
               sprintf "%sv%d -> v%d [ dir=both, constraint=false ];\n"
                 buff_adj
-                (fst @@ safe @@ Ports.min_binding e.p)
-                (fst @@ safe @@ Ports.max_binding e.p)
+                (fst @@ Ports.min_binding e.p)
+                (fst @@ Ports.max_binding e.p)
             else
               (* inner name -> port *)
               sprintf "%s\"i%s\" -> v%d;\n" buff_adj
-                (string_of_name @@ safe @@ Face.choose_opt e.i)
-                (fst @@ safe @@ Ports.choose_opt e.p)
+                (string_of_name @@ Face.choose e.i)
+                (fst @@ Ports.choose e.p)
           else
             (* port -> outer name *)
             sprintf "%sv%d -> \"o%s\" [ dir=back ];\n" buff_adj
-              (fst @@ safe @@ Ports.choose_opt e.p)
-              (string_of_name @@ safe @@ Face.choose_opt e.o) ))
+              (fst @@ Ports.choose e.p)
+              (string_of_name @@ Face.choose e.o) ))
       l
       ( 0,
         "",

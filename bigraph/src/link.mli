@@ -47,6 +47,7 @@ module Ports : sig
   (** {2 Standard operations on maps} *)
 
   val choose_opt : t -> (int * int) option
+  val choose : t -> (int * int)
   val compare : (int -> int -> int) -> t -> t -> int
   val empty : t
   val equal : t -> t -> bool
@@ -54,8 +55,10 @@ module Ports : sig
   val fold : (int -> int -> 'b -> 'b) -> t -> 'b -> 'b
   val is_empty : t -> bool
   val iter : (int -> int -> unit) -> t -> unit
-  val max_binding : t -> (int * int) option
-  val min_binding : t -> (int * int) option
+  val max_binding : t -> (int * int)
+  val min_binding : t -> (int * int)
+  val max_binding_opt : t -> (int * int) option
+  val min_binding_opt : t -> (int * int) option
 
   (** {2 Additional functions} *)
 
