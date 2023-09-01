@@ -2,7 +2,7 @@ open Base
 open Ppx_yojson_conv_lib.Yojson_conv.Primitives
 
 module type S = sig
-  include Base.S_opt_int
+  include Base.Set.S with type elt = int
 
   val to_string : t -> string
   (** Return the string representation of a set. Example:
@@ -123,7 +123,6 @@ module BitIntSet : S = struct
 
   (** Performance overrides *)
   let of_int = Bitset.ordinal
-
   let off i s = Bitset.shift i s
   let is_singleton s = cardinal s = 1
 end

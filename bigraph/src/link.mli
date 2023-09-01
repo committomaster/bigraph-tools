@@ -14,7 +14,7 @@ module Face : sig
 
   val add : elt -> t -> t
   val cardinal : t -> int
-  val choose : t -> elt option
+  val choose_opt : t -> elt option
   val compare : t -> t -> int
   val diff : t -> t -> t
   val elements : t -> elt list
@@ -27,9 +27,9 @@ module Face : sig
   val inter : t -> t -> t
   val is_empty : t -> bool
   val iter : (elt -> unit) -> t -> unit
-  val max_elt : t -> elt option
+  val max_elt_opt : t -> elt option
   val mem : elt -> t -> bool
-  val min_elt : t -> elt option
+  val min_elt_opt : t -> elt option
   val partition : (elt -> bool) -> t -> t * t
   val remove : elt -> t -> t
   val singleton : elt -> t
@@ -46,7 +46,7 @@ module Ports : sig
 
   (** {2 Standard operations on maps} *)
 
-  val choose : t -> (int * int) option
+  val choose_opt : t -> (int * int) option
   val compare : (int -> int -> int) -> t -> t -> int
   val empty : t
   val equal : t -> t -> bool
@@ -118,9 +118,9 @@ module Lg : sig
   val partition : (elt -> bool) -> t -> t * t
   val cardinal : t -> int
   val elements : t -> elt list
-  val min_elt : t -> elt option
-  val max_elt : t -> elt option
-  val choose : t -> elt option
+  val min_elt_opt : t -> elt option
+  val max_elt_opt : t -> elt option
+  val choose_opt : t -> elt option
   val split : elt -> t -> t * bool * t
 end
 

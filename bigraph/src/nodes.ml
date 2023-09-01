@@ -16,7 +16,7 @@ let is_empty s = s.size = 0
 let size s = s.size
 
 let add_s name v m =
-  match M_string.find name m with
+  match M_string.find_opt name m with
   | Some vs -> M_string.add name (IntSet.add v vs) m
   | None -> M_string.add name (IntSet.singleton v) m
 
@@ -66,10 +66,10 @@ let controls s =
 let get_ctrl i s =
   assert (i >= 0);
   assert (i < s.size);
-  M_int.find i s.ctrl
+  M_int.find_opt i s.ctrl
 
 let find_all_sort c s =
-  match M_string.find (Ctrl.name c) s.sort with
+  match M_string.find_opt (Ctrl.name c) s.sort with
   | None -> IntSet.empty
   | Some s -> s
 

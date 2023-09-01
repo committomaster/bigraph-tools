@@ -120,12 +120,6 @@ let pp_print_pair ~open_b ~first ~last ~sep a b out p =
 module M_opt (M_lib : Map.S) (P : Pp with type t = M_lib.key) = struct
   include M_lib
 
-  let find_exn = find
-  let find = find_opt
-  let choose = choose_opt
-  let min_binding = min_binding_opt
-  let max_binding = max_binding_opt
-
   let pp ~open_b ~first ~last ~sep pp_b out m =
     let open Format in
     let pp_binding out a b =
@@ -139,7 +133,7 @@ module M_opt (M_lib : Map.S) (P : Pp with type t = M_lib.key) = struct
     in
     open_b out ();
     first out;
-    (match min_binding m with
+    (match min_binding_opt m with
     | None -> ()
     | Some (a, b) ->
         let m' = remove a m in
@@ -153,22 +147,8 @@ module M_opt (M_lib : Map.S) (P : Pp with type t = M_lib.key) = struct
     pp_close_box out ()
 end
 
-module type S_opt_int = sig
-  include Set.S with type elt = int
-
-  val find : elt -> t -> elt option
-  val min_elt : t -> elt option
-  val max_elt : t -> elt option
-  val choose : t -> elt option
-end
-
 module S_opt (S_lib : Set.S) (P : Pp with type t = S_lib.elt) = struct
   include S_lib
-
-  let find = find_opt
-  let min_elt = min_elt_opt
-  let max_elt = max_elt_opt
-  let choose = choose_opt
 
   let is_singleton s =
     try
@@ -180,7 +160,7 @@ module S_opt (S_lib : Set.S) (P : Pp with type t = S_lib.elt) = struct
     let open Format in
     open_b out ();
     first out;
-    (match min_elt s with
+    (match min_elt_opt s with
     | None -> ()
     | Some min ->
         let s' = remove min s in

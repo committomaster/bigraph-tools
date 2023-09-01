@@ -65,7 +65,7 @@ let pp out m =
   pp_close_box out ()
 
 let add_m i j m =
-  match M_int.find i m with
+  match M_int.find_opt i m with
   | Some s -> IntSet.add j s |> flip2 M_int.add i m
   | None -> M_int.add i (IntSet.singleton j) m
 
@@ -181,14 +181,14 @@ let parse_vectors adj rows =
 let chl m i =
   assert (i >= 0);
   assert (i < m.r);
-  try M_int.find_exn i m.r_major with Not_found -> IntSet.empty
+  try M_int.find i m.r_major with Not_found -> IntSet.empty
 
 let mem m i j = chl m i |> IntSet.mem j
 
 let prn m j =
   assert (j >= 0);
   assert (j < m.c);
-  try M_int.find_exn j m.c_major with Not_found -> IntSet.empty
+  try M_int.find j m.c_major with Not_found -> IntSet.empty
 
 let mul a b =
   assert (a.c = b.r);
@@ -337,7 +337,7 @@ let aux_eq m js =
   if M_int.is_empty m' then IntSet.empty
   else
     match
-      M_int.filter (fun _ js' -> IntSet.equal js' js) m' |> M_int.choose
+      M_int.filter (fun _ js' -> IntSet.equal js' js) m' |> M_int.choose_opt
     with
     | Some (i, _) -> IntSet.singleton i
     | None -> aux (IntSet.empty, IntSet.empty) (M_int.bindings m')

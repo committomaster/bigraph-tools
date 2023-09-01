@@ -56,7 +56,7 @@ let gen_links (b : Big.t) nbase pbase adj =
   in
 
   let oname l =
-    match Link.Face.min_elt l.Link.o with
+    match Link.Face.min_elt_opt l.Link.o with
       | Some (Name n) -> n
       | None -> ""
   in

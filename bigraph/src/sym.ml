@@ -27,7 +27,7 @@ let orbits sigma =
     if IntSet.mem x' res then res else cycle x' (IntSet.add x' res)
   in
   let rec loop (res : PS.t) dom =
-    match IntSet.min_elt dom with
+    match IntSet.min_elt_opt dom with
     | None -> res
     | Some x ->
         let orb = cycle x (IntSet.singleton x) in

@@ -41,7 +41,7 @@ let to_string (i, _) =
 let is_id (i, _) = M_int.for_all int_equal i
 let equal (i, _) (i', _) = M_int.equal int_equal i i'
 let compare (i, _) (i', _) = M_int.compare int_compare i i'
-let apply (i, _) x = M_int.find x i
+let apply (i, _) x = M_int.find_opt x i
 
 let transform ~iso_dom ~iso_codom iso =
   fold

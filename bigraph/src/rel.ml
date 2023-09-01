@@ -15,7 +15,7 @@ let dom r = fold (fun i _ acc -> IntSet.add i acc) r IntSet.empty
 let codom r = fold (fun _ j acc -> IntSet.union j acc) r IntSet.empty
 
 let apply r i =
-  match M_int.find i r with None -> IntSet.empty | Some xs -> xs
+  match M_int.find_opt i r with None -> IntSet.empty | Some xs -> xs
 
 let add i js r = M_int.add i (IntSet.union (apply r i) js) r
 

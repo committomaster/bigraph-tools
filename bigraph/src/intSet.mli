@@ -3,7 +3,7 @@
     @author Michele Sevegnani, Blair Archibald *)
 
 module type S = sig
-  include Base.S_opt_int
+  include Base.Set.S with type elt = int
 
   val to_string : t -> string
   (** Return the string representation of a set. Example:

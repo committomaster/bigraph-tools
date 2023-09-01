@@ -75,7 +75,7 @@ module O = struct
 
   (* Filter isomorphic occurrences *)
   let rec filter_iso_occs p_autos (res : t) (occs : t) =
-    match min_elt occs with
+    match min_elt_opt occs with
     | None -> res
     | Some min_occ ->
       let apply_auto iso auto =
@@ -1468,7 +1468,7 @@ module Make_SAT (S : S) : M = struct
 
   let occurrences ?(rname = "") ~target:t ~pattern:p () =
     let rec filter_iso_occs p_autos (res : O.t) (occs : O.t) =
-      match O.min_elt occs with
+      match O.min_elt_opt occs with
       | None -> res
       | Some min_occ ->
           let apply_auto iso auto =

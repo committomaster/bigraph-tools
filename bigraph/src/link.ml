@@ -29,7 +29,7 @@ end)
 (* Map nodes to their port arity *)
 module Ports = struct
   type t = int M_int.t [@@deriving yojson]
-  let choose = M_int.choose
+  let choose_opt = M_int.choose_opt
   let compare = M_int.compare
   let empty = M_int.empty
   let equal = M_int.equal Base.int_equal
@@ -37,8 +37,8 @@ module Ports = struct
   let fold = M_int.fold
   let is_empty = M_int.is_empty
   let iter = M_int.iter
-  let max_binding = M_int.max_binding
-  let min_binding = M_int.min_binding
+  let max_binding = M_int.max_binding_opt
+  let min_binding = M_int.min_binding_opt
 
   let of_list =
     List.fold_left (fun res (i, a) -> M_int.add i a res) M_int.empty
@@ -89,11 +89,11 @@ module Ports = struct
         | None -> acc)
       s empty
 
-  let arity ps i = M_int.find i ps
+  let arity ps i = M_int.find_opt i ps
   let offset ps n = fold (fun i ar acc -> M_int.add (i + n) ar acc) ps empty
 
   let add i ps =
-    match M_int.find i ps with
+    match M_int.find_opt i ps with
     | Some a -> M_int.add i (a + 1) ps
     | None -> M_int.add i 1 ps
 
@@ -222,7 +222,7 @@ let parse_nodes s m =
   Str.split (Str.regexp_string " ") s
   |> List.fold_left
        (fun (acc, i) token ->
-         let ar = match M_int.find i m with None -> 0 | Some v -> v in
+         let ar = match M_int.find_opt i m with None -> 0 | Some v -> v in
          (Nodes.add i (Ctrl.parse_name token ar) acc, i + 1))
        (Nodes.empty, 0)
   |> fst
@@ -360,7 +360,7 @@ let fuse a b =
   Lg.fold
     (fun e acc ->
       let h =
-        Lg.filter (fun h -> Face.equal h.o e.i) b |> Lg.choose |> safe
+        Lg.filter (fun h -> Face.equal h.o e.i) b |> Lg.choose_opt |> safe
       in
       let new_e = { i = h.i; o = e.o; p = Ports.sum e.p h.p } in
       Lg.add new_e acc)
@@ -575,7 +575,7 @@ let get_dot l =
                 "e%d -> v%d [ dir=both, arrowtail=tee, tailclip=false, \
                  arrowsize=0.7, weight=5 ];\n"
                 i
-                (fst @@ safe @@ Ports.choose e.p)
+                (fst @@ safe @@ Ports.choose_opt e.p)
             else
               let v_str =
                 "{"
@@ -597,8 +597,8 @@ let get_dot l =
                   Ports.is_empty e.p then
             (* name -> name *)
             sprintf "%s\"i%s\" -> \"o%s\";\n" buff_adj
-              (string_of_name @@ safe @@ Face.choose e.i)
-              (string_of_name @@ safe @@ Face.choose e.o)
+              (string_of_name @@ safe @@ Face.choose_opt e.i)
+              (string_of_name @@ safe @@ Face.choose_opt e.o)
           else if Face.is_empty e.o then
             if Face.is_empty e.i then
               (* port -> port *)
@@ -609,13 +609,13 @@ let get_dot l =
             else
               (* inner name -> port *)
               sprintf "%s\"i%s\" -> v%d;\n" buff_adj
-                (string_of_name @@ safe @@ Face.choose e.i)
-                (fst @@ safe @@ Ports.choose e.p)
+                (string_of_name @@ safe @@ Face.choose_opt e.i)
+                (fst @@ safe @@ Ports.choose_opt e.p)
           else
             (* port -> outer name *)
             sprintf "%sv%d -> \"o%s\" [ dir=back ];\n" buff_adj
-              (fst @@ safe @@ Ports.choose e.p)
-              (string_of_name @@ safe @@ Face.choose e.o) ))
+              (fst @@ safe @@ Ports.choose_opt e.p)
+              (string_of_name @@ safe @@ Face.choose_opt e.o) ))
       l
       ( 0,
         "",

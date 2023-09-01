@@ -45,7 +45,7 @@ let transform ~iso_dom ~iso_codom f =
       | _ -> f')
     f empty
 
-let apply f i = M_int.find i f
+let apply f i = M_int.find_opt i f
 
 (* Check if there is a binding for each 0 ... (n - 1) *)
 let is_total n f =
