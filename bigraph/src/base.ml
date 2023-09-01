@@ -108,28 +108,23 @@ module type Pp = sig
   val pp : Format.formatter -> t -> unit
 end
 
-let pp_print_pair ~open_b ~first ~last ~sep a b out p =
-  open_b out ();
-  first out;
-  a out (fst p);
-  sep out;
-  b out (snd p);
-  last out;
-  Format.pp_close_box out ()
-
 module M_opt (M_lib : Map.S) (P : Pp with type t = M_lib.key) = struct
   include M_lib
 
   let pp ~open_b ~first ~last ~sep pp_b out m =
     let open Format in
+    let pp_print_pair a b out p =
+      pp_open_hbox out ();
+      pp_print_string out "(";
+      a out (fst p);
+      pp_print_string out ",";
+      pp_print_space out ();
+      b out (snd p);
+      pp_print_string out ")";
+      pp_close_box out ()
+    in
     let pp_binding out a b =
-      pp_print_pair ~open_b:pp_open_hbox
-        ~first:(fun out -> pp_print_string out "(")
-        ~last:(fun out -> pp_print_string out ")")
-        ~sep:(fun out ->
-          pp_print_string out ",";
-          pp_print_space out ())
-        P.pp pp_b out (a, b)
+      pp_print_pair P.pp pp_b out (a, b)
     in
     open_b out ();
     first out;
