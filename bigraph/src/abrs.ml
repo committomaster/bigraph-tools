@@ -26,7 +26,6 @@ module type T = sig
   include
     Rs.RS
       with type react = react
-       and type ac := AppCond.t
        and type label = string * int * float
        and type graph = graph
        and type limit = int
@@ -36,13 +35,10 @@ module type T = sig
 end
 
 module Make (S : Solver.M) = struct
-  module AC = AppCond.Make (S)
-
   module R = struct
     include
-      React.Make (S) (AC)
+      React.Make (S)
         (struct
-          type ac = AppCond.t
           type t = react [@@deriving yojson]
           type label = string * int * float
 

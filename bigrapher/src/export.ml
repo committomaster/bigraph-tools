@@ -91,7 +91,7 @@ module B = struct
     with ERROR e -> failwith @@ report_error e
 end
 
-module R (Rt : Bigraph.Rs.RS with type ac := Bigraph.AppCond.t) = struct
+module R (Rt : Bigraph.Rs.RS) = struct
   exception EXPORT_ERROR of string
 
   module Tkz = Bigraph.Tikz.Make (Rt)
@@ -132,7 +132,7 @@ module R (Rt : Bigraph.Rs.RS with type ac := Bigraph.AppCond.t) = struct
 end
 
 module T
-    (S : Bigraph.Rs.RS with type ac := Bigraph.AppCond.t)
+    (S : Bigraph.Rs.RS)
     (F : sig val f : S.graph -> String.t end) =
 struct
   exception EXPORT_ERROR of string

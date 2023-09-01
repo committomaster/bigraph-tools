@@ -20,4 +20,4 @@ module type R = sig
     format. *)
 end
 
-module Make (Rt : Rs.RS with type ac := AppCond.t) : R with type t := Rt.react
+module Make (Rt : Rs.RS) : R with type t := Rt.react

@@ -4,7 +4,7 @@ open Unify
 open Bigraph
 
 module Make
-    (T : Rs.RS with type ac := AppCond.t) (P : sig
+    (T : Rs.RS) (P : sig
       val parse_react :
         string ->
         Big.t ->

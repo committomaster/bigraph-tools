@@ -23,19 +23,14 @@ type graph = {
 module type T =
   Rs.RS
     with type react = react
-     and type ac := AppCond.t
      and type label = unit
      and type graph = graph
      and type limit = int
 
 module Make (S : Solver.M) = struct
-  module AC = AppCond.Make (S)
-
   module R =
-    React.Make (S) (AC)
+    React.Make (S)
       (struct
-        type ac = AppCond.t
-
         (* Reaction rules *)
         type t = react [@@deriving yojson]
         type label = unit

@@ -63,9 +63,6 @@ module type RS = sig
   type react [@@deriving yojson]
   (** The type of bigraphical reaction rules. *)
 
-  type ac
-  (** The type of application conditions. *)
-
   (** The type of priority classes. *)
   type p_class =
     | P_class of react list  (** Priority class. *)
@@ -102,7 +99,7 @@ module type RS = sig
   val label : react -> label
   (** The label of a reaction rule. *)
 
-  val conds : react -> ac list
+  val conds : react -> AppCond.t list
   (** List of application conditions. *)
 
   val map : react -> Fun.t option
@@ -112,7 +109,7 @@ module type RS = sig
     name:string ->
     lhs:Big.t ->
     rhs:Big.t ->
-    ?conds:ac list ->
+    ?conds:AppCond.t list ->
     label ->
     Fun.t option ->
     react
@@ -123,7 +120,7 @@ module type RS = sig
     name:string ->
     lhs:Big.t ->
     rhs:Big.t ->
-    ?conds:ac list ->
+    ?conds:AppCond.t list ->
     label ->
     Fun.t option ->
     react option
@@ -134,7 +131,7 @@ module type RS = sig
     name:string ->
     lhs:Big.t ->
     rhs:Big.t ->
-    ?conds:ac list ->
+    ?conds:AppCond.t list ->
     label ->
     Fun.t option ->
     (react, string) result
@@ -289,7 +286,6 @@ module Make
     (K : K) :
   RS
     with type react = R.t
-     and type ac := R.ac
      and type label = R.label
      and type graph = G.t
      and type limit = L.t

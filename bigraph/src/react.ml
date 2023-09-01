@@ -1,12 +1,11 @@
 module type R = sig
   type t [@@deriving yojson]
-  type ac
   type label
 
   val name : t -> string
   val lhs : t -> Big.t
   val rhs : t -> Big.t
-  val conds : t -> ac list
+  val conds : t -> AppCond.t list
   val l : t -> label
   val equal : t -> t -> bool
   val map : t -> Fun.t option
@@ -24,7 +23,7 @@ module type R = sig
     name:string ->
     lhs:Big.t ->
     rhs:Big.t ->
-    ?conds:ac list ->
+    ?conds:AppCond.t list ->
     label ->
     Fun.t option ->
     t
@@ -40,7 +39,6 @@ end
 
 module type T = sig
   type t [@@deriving yojson]
-  type ac
   type label
   type react_error
 
@@ -49,7 +47,7 @@ module type T = sig
   val name : t -> string
   val lhs : t -> Big.t
   val rhs : t -> Big.t
-  val conds : t -> ac list
+  val conds : t -> AppCond.t list
   val l : t -> label
   val equal : t -> t -> bool
   val map : t -> Fun.t option
@@ -58,7 +56,7 @@ module type T = sig
     name:string ->
     lhs:Big.t ->
     rhs:Big.t ->
-    ?conds:ac list ->
+    ?conds:AppCond.t list ->
     label ->
     Fun.t option ->
     t
@@ -79,8 +77,8 @@ module type T = sig
   val random_step : Big.t -> t list -> (Big.t * label * t list) option * int
 end
 
-module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
-  T with type t = R.t and type label = R.label and type ac = R.ac = struct
+module Make (S : Solver.M) (R : R) :
+  T with type t = R.t and type label = R.label = struct
   include R
 
   type react_error =
@@ -162,6 +160,7 @@ module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
         ~i_e:Solver.(o.edges)
         Solver.(o.hyper_edges)
     in
+    let module AC = AppCond.Make (S) in
     List.for_all (fun cnd -> AC.check_cond cnd ~ctx ~param) conds
 
   (* Generic step function - lhs automorphisms and s transitive closure are
