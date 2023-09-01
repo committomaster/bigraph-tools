@@ -1,13 +1,12 @@
 (** Input signature of the functor {!React.Make}. *)
 module type R = sig
   type t [@@deriving yojson]
-  type ac
   type label
 
   val name : t -> string
   val lhs : t -> Big.t
   val rhs : t -> Big.t
-  val conds : t -> ac list
+  val conds : t -> AppCond.t list
   val l : t -> label
   val equal : t -> t -> bool
   val map : t -> Fun.t option
@@ -25,7 +24,7 @@ module type R = sig
     name:string ->
     lhs:Big.t ->
     rhs:Big.t ->
-    ?conds:ac list ->
+    ?conds:AppCond.t list ->
     label ->
     Fun.t option ->
     t
@@ -46,9 +45,6 @@ module type T = sig
   type t [@@deriving yojson]
   (** The type of reaction rules. *)
 
-  type ac
-  (** The type of application conditions. *)
-
   type label
   (** The type of reaction rule lables. *)
 
@@ -65,7 +61,7 @@ module type T = sig
   val rhs : t -> Big.t
   (** Return the right-hand side of a rewrite rule. *)
 
-  val conds : t -> ac list
+  val conds : t -> AppCond.t list
   (** Return application conditions for a rewrite rule. *)
 
   val l : t -> label
@@ -81,7 +77,7 @@ module type T = sig
     name:string ->
     lhs:Big.t ->
     rhs:Big.t ->
-    ?conds:ac list ->
+    ?conds:AppCond.t list ->
     label ->
     Fun.t option ->
     t
@@ -133,7 +129,7 @@ end
 
 (** Functor building a concrete implementation of basic operations on rewrite
     rules. *)
-module Make (S : Solver.M) (AC : AppCond.C) (R : R with type ac = AppCond.t) :
-  T with type t = R.t and type label = R.label and type ac = R.ac
+module Make (S : Solver.M) (R : R) :
+  T with type t = R.t and type label = R.label
 
 (**/**)

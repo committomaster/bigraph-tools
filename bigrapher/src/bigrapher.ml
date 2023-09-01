@@ -275,7 +275,7 @@ module B = struct
 end
 
 module Run
-    (T : Rs.RS with type ac := AppCond.t)
+    (T : Rs.RS)
     (L : sig
       val stop : T.limit
     end)

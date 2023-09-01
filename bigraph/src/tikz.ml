@@ -299,7 +299,7 @@ module type R = sig
   val rr_to_tikz : t -> string
 end
 
-module Make (Rt : Rs.RS with type ac := AppCond.t) : R with type t := Rt.react = struct
+module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
   type t = Rt.react
 
   let rr_to_tikz (r : t) =

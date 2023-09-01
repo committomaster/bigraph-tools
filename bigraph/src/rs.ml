@@ -325,7 +325,6 @@ end
 
 module type RS = sig
   type react [@@deriving yojson]
-  type ac
   type p_class = P_class of react list | P_rclass of react list
   type graph [@@deriving yojson]
   type label
@@ -340,14 +339,14 @@ module type RS = sig
   val lhs : react -> Big.t
   val rhs : react -> Big.t
   val label : react -> label
-  val conds : react -> ac list
+  val conds : react -> AppCond.t list
   val map : react -> Fun.t option
 
   val parse_react_unsafe :
     name:string ->
     lhs:Big.t ->
     rhs:Big.t ->
-    ?conds:ac list ->
+    ?conds:AppCond.t list ->
     label ->
     Fun.t option ->
     react
@@ -356,7 +355,7 @@ module type RS = sig
     name:string ->
     lhs:Big.t ->
     rhs:Big.t ->
-    ?conds:ac list ->
+    ?conds:AppCond.t list ->
     label ->
     Fun.t option ->
     react option
@@ -365,7 +364,7 @@ module type RS = sig
     name:string ->
     lhs:Big.t ->
     rhs:Big.t ->
-    ?conds:ac list ->
+    ?conds:AppCond.t list ->
     label ->
     Fun.t option ->
     (react, string) result

@@ -29,7 +29,6 @@ module type T = sig
   include
     Rs.RS
       with type react = react
-       and type ac := AppCond.t
        and type label = string * int * float
        and type graph = graph
        and type limit = int

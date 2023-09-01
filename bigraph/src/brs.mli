@@ -24,7 +24,6 @@ type graph = {
 module type T =
   Rs.RS
     with type react = react
-     and type ac := AppCond.t
      and type label = unit
      and type graph = graph
      and type limit = int
