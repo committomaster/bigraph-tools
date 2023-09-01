@@ -216,33 +216,20 @@ module S_string =
 
 module S_predicate = Set.Make (Predicate)
 
-module H_int = struct
-  include Hashtbl_yojson.Make (struct
+module H_int = Hashtbl_yojson.Make (struct
     type t = int [@@deriving yojson]
-
     let equal = int_equal
     let hash = Hashtbl.hash
   end)
 
-  let find = find_opt
-end
-
-module H_string = struct
-  include Hashtbl.Make (struct
+(* TODO: Does this differ from Hashtbl.Make(String) *)
+module H_string = Hashtbl.Make (struct
     type t = string
-
     let equal (x : string) y = x = y
     let hash = Hashtbl.hash
   end)
 
-  let find = find_opt
-end
-
-module H_predicate = struct
-  include Hashtbl_yojson.Make (Predicate)
-
-  let find = find_opt
-end
+module H_predicate = Hashtbl_yojson.Make (Predicate)
 
 let safe = function Some v -> v | None -> assert false
 

@@ -39,7 +39,7 @@ let lookup_autos rname compute_autos =
   in
   if String.equal rname "" then get_autos ()
   else
-    match Base.H_string.find autos_cache rname with
+    match Base.H_string.find_opt autos_cache rname with
     | Some xs -> xs
     | None -> get_autos ()
 
@@ -1022,7 +1022,7 @@ module Make_SAT (S : S) : M = struct
       let p = Ports.to_IntSet e_p.p in
       IntSet.fold
         (fun j acc ->
-          let e_t = Base.safe @@ Base.H_int.find h_t j in
+          let e_t = Base.safe @@ Base.H_int.find_opt h_t j in
           let clauses =
             IntSet.fold
               (fun v acc ->
