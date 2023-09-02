@@ -1,0 +1,14 @@
+{1 Library gbs}
+
+Library providing a basic set of OCaml bindings for the 
+{{:https://github.com/BlairArchibald/glasgow-subgraph-solver/}Glasgow
+Subgraph Solver} a solver for induced and non-induced subgraph
+isomorphism.
+
+Module {!Gbs} is the main entry point of the library.
+
+{3 References}
+{ul
+{- McCreesh, Ciaran, Patrick Prosser, and James Trimble. {e {{:https://doi.org/10.1007/978-3-030-51372-6_19}The Glasgow subgraph solver: using constraint programming to tackle hard subgraph isomorphism problem variants}, International Conference on Graph Transformation. Springer, 2020.}}}
+
+@author Blair Archibald
