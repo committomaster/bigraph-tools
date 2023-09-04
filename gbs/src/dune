@@ -17,6 +17,23 @@
    (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a)
    (run cp glasgow-subgraph-solver/glasgow_bigraph.so dllglasgow_bigraph.so))))
 
+(rule
+ (deps
+  (source_tree glasgow-subgraph-solver))
+ (targets libglasgow_bigraph.a dllglasgow_bigraph.so)
+ (enabled_if
+  (or
+   (= %{system} freebsd)
+   (= %{system} netbsd)
+   (= %{system} openbsd)))
+ (action
+  (progn
+   (chdir
+    glasgow-subgraph-solver
+    (run gmake -j4 glasgow_bigraph.a glasgow_bigraph.so))
+   (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a)
+   (run cp glasgow-subgraph-solver/glasgow_bigraph.so dllglasgow_bigraph.so))))
+
 (library
  (name gbs)
  (foreign_archives glasgow_bigraph)
