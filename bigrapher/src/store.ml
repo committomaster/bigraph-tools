@@ -208,7 +208,7 @@ struct
       =
     try aux (ScopeMap.find id scope)
     with Not_found -> (
-      match Base.H_string.find env id with
+      match Base.H_string.find_opt env id with
       | Some v -> aux v
       | None -> raise (ERROR (Unbound_variable id, p)))
 
@@ -252,8 +252,8 @@ struct
     in
     fetch id p aux scope env
 
-  let get_ctrl id arity p env =
-    match Base.H_string.find env id with
+  let get_ctrl id arity p (env : store) =
+    match Base.H_string.find_opt env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some ({ sval = A_ctrl c; _ } as s) | Some ({ sval = Ctrl c; _ } as s)
       ->
@@ -264,8 +264,8 @@ struct
         else raise (ERROR (Arity (id, a, arity), p))
     | Some x -> badly_typed x (`big_val (`ctrl arity)) p
 
-  let get_ctrl_fun id arity act_types p env =
-    match Base.H_string.find env id with
+  let get_ctrl_fun id arity act_types p (env : store) =
+    match Base.H_string.find_opt env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some ({ sval = A_ctrl_fun (a, forms); styp = t; _ } as s)
     | Some ({ sval = Ctrl_fun (a, forms); styp = t; _ } as s) ->
@@ -275,8 +275,8 @@ struct
         else raise (ERROR (Arity (id, a, arity), p))
     | Some x -> badly_typed x (`lambda (act_types, `ctrl arity)) p
 
-  let is_atomic id p env =
-    match Base.H_string.find env id with
+  let is_atomic id p (env : store) =
+    match Base.H_string.find_opt env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some v -> (
         match v.sval with
@@ -290,16 +290,16 @@ struct
         | Int_param _ | Str_param _ | Float_param _ ->
             false)
 
-  let get_big id p env =
-    match Base.H_string.find env id with
+  let get_big id p (env : store) =
+    match Base.H_string.find_opt env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some ({ sval = Big b; _ } as s) ->
         s.used <- true;
         b
     | Some x -> badly_typed x (`big_val `big) p
 
-  let get_big_fun id arg_types p env =
-    match Base.H_string.find env id with
+  let get_big_fun id arg_types p (env : store) =
+    match Base.H_string.find_opt env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some ({ sval = Big_fun (exp, forms); styp = t; _ } as s) ->
         s.used <- true;
@@ -307,15 +307,15 @@ struct
     | Some x -> badly_typed x (`lambda (arg_types, `big)) p
 
   let get_react id p (env : store) =
-    match Base.H_string.find env id with
+    match Base.H_string.find_opt env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some ({ sval = React r; _ } as s) ->
         s.used <- true;
         r
     | Some x -> badly_typed x (`big_val `react) p
 
-  let get_react_fun id arg_types p env =
-    match Base.H_string.find env id with
+  let get_react_fun id arg_types p (env : store) =
+    match Base.H_string.find_opt env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some
         ({
@@ -621,7 +621,7 @@ struct
     else f
 
   (* flag=true Atomic controls allowed *)
-  let eval_ion scope env env_t flag = function
+  let eval_ion scope (env : store) env_t flag = function
     | Big_ion_exp (id, names, p) ->
         let c = get_ctrl id (List.length names) p env
         and face = parse_face names p in
@@ -832,8 +832,8 @@ struct
           vals
     | _ -> assert false
 
-  let is_param id env p =
-    match Base.H_string.find env id with
+  let is_param id (env : store) p =
+    match Base.H_string.find_opt env id with
     | None -> raise (ERROR (Unbound_variable id, p))
     | Some v -> (
         match v.sval with
@@ -864,11 +864,11 @@ struct
 
   (* a = [1.0; 2.0] c = [4; 8] [(a = 1.0; c = 4); (a = 1.0; c = 8); (a = 2.0;
      c = 4); (a = 2.0; c = 8)] *)
-  let param_scopes env = function
+  let param_scopes (env : store) = function
     | [] -> [ ScopeMap.empty ]
     | ids ->
         List.map
-          (fun id -> param_to_vals (Base.safe @@ Base.H_string.find env id))
+          (fun id -> param_to_vals (Base.safe @@ Base.H_string.find_opt env id))
           ids
         |> param_comb
         |> List.map (fun comb ->
@@ -1012,8 +1012,8 @@ struct
 
   (******** ADD TO STORE FUNCTIONS *********)
 
-  let add_to_store c env id (v : typed_store_val) =
-    (match Base.H_string.find env id with
+  let add_to_store c (env : store) id (v : typed_store_val) =
+    (match Base.H_string.find_opt env id with
     | Some x -> report_warning c (Multiple_declaration (id, x.loc, v.loc))
     | None -> ());
     Base.H_string.replace env id v
@@ -1231,7 +1231,7 @@ struct
     in
     let aux id =
       let args_t =
-        Base.safe @@ Base.H_string.find env id |> get_type |> dom_of_lambda
+        Base.safe @@ Base.H_string.find_opt env id |> get_type |> dom_of_lambda
       in
       dummy_args args_t
     in
