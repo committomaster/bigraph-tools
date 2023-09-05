@@ -17,6 +17,7 @@ let () =
             [
               "-pedantic";
               "-fpermissive";
+              "-Wno-return-type-c-linkage";
               "-fPIC";
               "-O3";
               "-std=c++17";
