@@ -39,7 +39,7 @@ static inline CAMLprim value triple(value a, value b, value c) {
   CAMLreturn(triple);
 }
 
-static inline CAMLprim value tuple(value a, value b) {
+static inline CAMLprim value ocaml_tuple(value a, value b) {
   CAMLparam2(a, b);
   CAMLlocal1(tuple);
 
@@ -55,7 +55,7 @@ static inline CAMLprim value append(value hd, value tl) {
   CAMLparam2(hd, tl);
   CAMLlocal1(result);
 
-  result = tuple(hd, tl);
+  result = ocaml_tuple(hd, tl);
 
   CAMLreturn(result);
 }
@@ -73,17 +73,17 @@ CAMLprim value gbs_res_to_ocaml(VertexToVertexMapping m) {
     auto hedges = gbs_getHyp(m);
 
     for (const auto& n : nodes) {
-      tup = tuple(Val_int(n.first), Val_int(n.second));
+      tup = ocaml_tuple(Val_int(n.first), Val_int(n.second));
       nds = append(tup, nds);
     }
 
     for (const auto& e : edges) {
-      tup = tuple(Val_int(e.first), Val_int(e.second));
+      tup = ocaml_tuple(Val_int(e.first), Val_int(e.second));
       edgs = append(tup, edgs);
     }
 
     for (const auto& h : hedges) {
-      tup = tuple(Val_int(h.first), Val_int(h.second));
+      tup = ocaml_tuple(Val_int(h.first), Val_int(h.second));
       hyp = append(tup, hyp);
     }
   }
