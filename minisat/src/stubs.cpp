@@ -295,7 +295,7 @@ CAMLprim value ocaml_minisat_cpu_time(value unit) {
   CAMLreturn(ml_f);
 }
 
-static inline CAMLprim value tuple(value a, value b) {
+static inline CAMLprim value ocaml_tuple(value a, value b) {
   CAMLparam2(a, b);
   CAMLlocal1(tuple);
 
@@ -311,7 +311,7 @@ static inline CAMLprim value append(value hd, value tl) {
   CAMLparam2(hd, tl);
   CAMLlocal1(result);
 
-  result = tuple(hd, tl);
+  result = ocaml_tuple(hd, tl);
 
   CAMLreturn(result);
 }

@@ -7,9 +7,9 @@ let () =
           libs = [ "-Lminicard/src"; "-lminicard_c" ];
           cflags =
             [
-              "-fPIC";
-              "-fpermissive";
               "-pedantic";
+              "-fpermissive";
+              "-fPIC";
               "-O3";
               "-std=c++11";
               "-Iminicard_c";

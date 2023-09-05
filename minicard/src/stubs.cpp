@@ -295,7 +295,7 @@ CAMLprim value ocaml_minicard_n_vars(value solver) {
 
   Solver* _solver = solver_val(solver);
   result = Val_int(_solver->nVars());
-  
+
   CAMLreturn(result);
 }
 
@@ -331,7 +331,7 @@ CAMLprim value ocaml_minicard_cpu_time(value unit) {
   CAMLreturn(ml_f);
 }
 
-static inline CAMLprim value tuple(value a, value b) {
+static inline CAMLprim value ocaml_tuple(value a, value b) {
   CAMLparam2(a, b);
   CAMLlocal1(tuple);
 
@@ -347,8 +347,8 @@ static inline CAMLprim value append(value hd, value tl) {
   CAMLparam2(hd, tl);
   CAMLlocal1(result);
 
-  result = tuple(hd, tl);
-  
+  result = ocaml_tuple(hd, tl);
+
   CAMLreturn(result);
 }
 
