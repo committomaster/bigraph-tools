@@ -755,8 +755,8 @@ let () =
           | Bigraph.Solver.MCARD ->
               let module S = Selector (T) (Solver.Make_SAT (Solver.MC)) in
               S.run fmt Cmd.(defaults.colors) m exec_type
-          | Bigraph.Solver.MSIP ->
-              let module S = Selector (T) (Solver.MSIP) in
+          | Bigraph.Solver.GBS ->
+              let module S = Selector (T) (Solver.GBS) in
               S.run fmt Cmd.(defaults.colors) m exec_type
         with
         | Place.NOT_PRIME ->

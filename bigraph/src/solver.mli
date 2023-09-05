@@ -7,7 +7,7 @@
 type solver_t =
   | MSAT  (** MiniSAT *)
   | MCARD  (** MiniCARD *)
-  | MSIP (** Glasgow SIP Solver*)
+  | GBS (** Glasgow Subgraph Solver*)
 
 type stats = {
   v : int;  (** Number of variables. *)
@@ -139,7 +139,7 @@ module type M = sig
       [false] otherwise. *)
 end
 
-module MSIP : M
+module GBS : M
 
 (** Bigraph matching engine based on solver [S] *)
 module Make_SAT (S : S) : M

@@ -1,5 +1,5 @@
 Test BigraphER output.
-  $ solvers="MSAT MCARD MSIP"
+  $ solvers="MSAT MCARD GBS"
   > for model in ../examples/rts_cts.big \
   >              ../examples/actors.big \
   >              ../examples/wireless.big \
@@ -52,7 +52,7 @@ Test BigraphER output.
   States:        128     
   Transitions:   154     
   Occurrences:   430     
-  ../examples/rts_cts.big -- MSIP
+  ../examples/rts_cts.big -- GBS
   Type:          Stochastic BRS
   Bindings:      66      
   Rules:         487     
@@ -76,7 +76,7 @@ Test BigraphER output.
   States:        10      
   Transitions:   12      
   Occurrences:   12      
-  ../examples/actors.big -- MSIP
+  ../examples/actors.big -- GBS
   Type:          BRS
   Bindings:      16      
   Rules:         4       
@@ -100,7 +100,7 @@ Test BigraphER output.
   States:        1       
   Transitions:   0       
   Occurrences:   0       
-  ../examples/wireless.big -- MSIP
+  ../examples/wireless.big -- GBS
   Type:          Stochastic BRS
   Bindings:      4       
   Rules:         1       
@@ -124,7 +124,7 @@ Test BigraphER output.
   States:        107     
   Transitions:   252     
   Occurrences:   252     
-  ../examples/savannah.big -- MSIP
+  ../examples/savannah.big -- GBS
   Type:          BRS
   Bindings:      34      
   Rules:         11      
@@ -148,7 +148,7 @@ Test BigraphER output.
   States:        2       
   Transitions:   1       
   Occurrences:   1       
-  ../examples/rrim.big -- MSIP
+  ../examples/rrim.big -- GBS
   Type:          BRS
   Bindings:      9       
   Rules:         1       
@@ -172,7 +172,7 @@ Test BigraphER output.
   States:        2       
   Transitions:   1       
   Occurrences:   1       
-  ../examples/rrim2.big -- MSIP
+  ../examples/rrim2.big -- GBS
   Type:          BRS
   Bindings:      10      
   Rules:         1       
@@ -196,7 +196,7 @@ Test BigraphER output.
   States:        144     
   Transitions:   255     
   Occurrences:   345     
-  ../examples/hospital.big -- MSIP
+  ../examples/hospital.big -- GBS
   Type:          BRS
   Bindings:      33      
   Rules:         10      
@@ -220,7 +220,7 @@ Test BigraphER output.
   States:        2       
   Transitions:   2       
   Occurrences:   3       
-  ../examples/closures.big -- MSIP
+  ../examples/closures.big -- GBS
   Type:          BRS
   Bindings:      5       
   Rules:         1       
@@ -244,7 +244,7 @@ Test BigraphER output.
   States:        1       
   Transitions:   0       
   Occurrences:   0       
-  ../examples/merge.big -- MSIP
+  ../examples/merge.big -- GBS
   Type:          BRS
   Bindings:      16      
   Rules:         1       
@@ -268,7 +268,7 @@ Test BigraphER output.
   States:        14      
   Transitions:   29      
   Occurrences:   64      
-  ../examples/prob.big -- MSIP
+  ../examples/prob.big -- GBS
   Type:          Probabilistic BRS
   Bindings:      9       
   Rules:         3       
@@ -292,7 +292,7 @@ Test BigraphER output.
   States:        142     
   Transitions:   141     
   Occurrences:   141     
-  ../examples/link_inst_map.big -- MSIP
+  ../examples/link_inst_map.big -- GBS
   Type:          BRS
   Bindings:      10      
   Rules:         1       
@@ -316,7 +316,7 @@ Test BigraphER output.
   States:        1       
   Transitions:   1       
   Occurrences:   21      
-  ../examples/iter-merge.big -- MSIP
+  ../examples/iter-merge.big -- GBS
   Type:          BRS
   Bindings:      8       
   Rules:         2       
@@ -340,7 +340,7 @@ Test BigraphER output.
   States:        1       
   Transitions:   0       
   Occurrences:   0       
-  ../examples/string_params.big -- MSIP
+  ../examples/string_params.big -- GBS
   Type:          BRS
   Bindings:      8       
   Rules:         2       
@@ -364,7 +364,7 @@ Test BigraphER output.
   States:        1       
   Transitions:   0       
   Occurrences:   0       
-  ../examples/norules.big -- MSIP
+  ../examples/norules.big -- GBS
   Type:          BRS
   Bindings:      2       
   Rules:         0       
@@ -388,7 +388,7 @@ Test BigraphER output.
   States:        2       
   Transitions:   1       
   Occurrences:   1       
-  ../examples/unique_entities.big -- MSIP
+  ../examples/unique_entities.big -- GBS
   Type:          BRS
   Bindings:      4       
   Rules:         1       
@@ -412,7 +412,7 @@ Test BigraphER output.
   States:        12      
   Transitions:   16      
   Occurrences:   20      
-  ../examples/conditional_turn_taking.big -- MSIP
+  ../examples/conditional_turn_taking.big -- GBS
   Type:          BRS
   Bindings:      12      
   Rules:         4       
@@ -436,7 +436,7 @@ Test BigraphER output.
   States:        2       
   Transitions:   2       
   Occurrences:   3       
-  ../examples/multiset-matching.big -- MSIP
+  ../examples/multiset-matching.big -- GBS
   Type:          BRS
   Bindings:      8       
   Rules:         3       
@@ -460,7 +460,7 @@ Test BigraphER output.
   States:        142     
   Transitions:   376     
   Occurrences:   411     
-  ../examples/virus-simpl.big -- MSIP
+  ../examples/virus-simpl.big -- GBS
   Type:          Probabilistic BRS
   Bindings:      12      
   Rules:         3       
@@ -484,7 +484,7 @@ Test BigraphER output.
   States:        142     
   Transitions:   376     
   Occurrences:   411     
-  ../examples/virus-multifirewall.big -- MSIP
+  ../examples/virus-multifirewall.big -- GBS
   Type:          Probabilistic BRS
   Bindings:      16      
   Rules:         4       
@@ -508,7 +508,7 @@ Test BigraphER output.
   States:        142     
   Transitions:   222     
   Occurrences:   444     
-  ../examples/abrs-mobilesink.big -- MSIP
+  ../examples/abrs-mobilesink.big -- GBS
   Type:          Action (Nondeterministic) BRS
   Bindings:      52      
   Rules:         85      
@@ -532,7 +532,7 @@ Test BigraphER output.
   States:        4       
   Transitions:   6       
   Occurrences:   12      
-  ../examples/prob_wsn.big -- MSIP
+  ../examples/prob_wsn.big -- GBS
   Type:          Probabilistic BRS
   Bindings:      8       
   Rules:         2       
@@ -556,7 +556,7 @@ Test BigraphER output.
   States:        3       
   Transitions:   4       
   Occurrences:   4       
-  ../examples/mdp_wsn.big -- MSIP
+  ../examples/mdp_wsn.big -- GBS
   Type:          Action (Nondeterministic) BRS
   Bindings:      13      
   Rules:         4       
@@ -580,7 +580,7 @@ Test BigraphER output.
   States:        5       
   Transitions:   4       
   Occurrences:   20      
-  ../examples/stoch_occ.big -- MSIP
+  ../examples/stoch_occ.big -- GBS
   Type:          Stochastic BRS
   Bindings:      7       
   Rules:         2       
@@ -604,7 +604,7 @@ Test BigraphER output.
   States:        142     
   Transitions:   385     
   Occurrences:   434     
-  ../examples/dining_philosophers.big -- MSIP
+  ../examples/dining_philosophers.big -- GBS
   Type:          BRS
   Bindings:      11      
   Rules:         4       
@@ -628,7 +628,7 @@ Test BigraphER output.
   States:        36      
   Transitions:   76      
   Occurrences:   76      
-  ../examples/river-cross.big -- MSIP
+  ../examples/river-cross.big -- GBS
   Type:          BRS
   Bindings:      15      
   Rules:         6       
@@ -652,7 +652,7 @@ Test BigraphER output.
   States:        3       
   Transitions:   2       
   Occurrences:   2       
-  ../examples/ccs.big -- MSIP
+  ../examples/ccs.big -- GBS
   Type:          BRS
   Bindings:      7       
   Rules:         1       
@@ -676,7 +676,7 @@ Test BigraphER output.
   States:        4       
   Transitions:   3       
   Occurrences:   3       
-  ../examples/ccs_rec.big -- MSIP
+  ../examples/ccs_rec.big -- GBS
   Type:          BRS
   Bindings:      11      
   Rules:         2       
@@ -700,7 +700,7 @@ Test BigraphER output.
   States:        142     
   Transitions:   402     
   Occurrences:   489     
-  ../examples/plato-graphical.big -- MSIP
+  ../examples/plato-graphical.big -- GBS
   Type:          BRS
   Bindings:      18      
   Rules:         9       
@@ -724,7 +724,7 @@ Test BigraphER output.
   States:        142     
   Transitions:   302     
   Occurrences:   310     
-  ../examples/plato-graphical-loc.big -- MSIP
+  ../examples/plato-graphical-loc.big -- GBS
   Type:          BRS
   Bindings:      19      
   Rules:         9       

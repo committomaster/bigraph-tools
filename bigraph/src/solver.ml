@@ -2,7 +2,7 @@ open IntSet
 open Base
 
 (* Solver type *)
-type solver_t = MSAT | MCARD | MSIP
+type solver_t = MSAT | MCARD | GBS
 
 (* Solver type wrapper*)
 module type ST = sig
@@ -1538,11 +1538,11 @@ module Make_SAT (S : S) : M = struct
 
 end
 
-module MSIP : M = struct
+module GBS : M = struct
   exception NODE_FREE
 
-  let solver_type = MSIP
-  let string_of_solver_t = "SIP"
+  let solver_type = GBS
+  let string_of_solver_t = "Glasgow Subgraph Solver"
 
   let solver_sol_to_occ (nodes, edges, hyp) =
     { nodes = Iso.of_list nodes;
@@ -1593,8 +1593,8 @@ module MSIP : M = struct
       else Gbs.match_all (flat_p p) (flat_t t) |> solver_sols_to_occs
     )
 
-  let equal_SIP a b =
+  let equal_GBS a b =
     Gbs.equal (flat_t a) (flat_t b)
 
-  include Equal (struct let equal_solver = equal_SIP end)
+  include Equal (struct let equal_solver = equal_GBS end)
 end
