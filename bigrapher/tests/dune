@@ -9,12 +9,6 @@
   (glob_files ../examples/*.big)
   (glob_files extra/*.big)))
 
-(cram
- (applies_to bigrapher-full)
- (deps
-  %{bin:bigrapher}
-  (glob_files ../examples/*.big)))
-
 (alias
  (name speed)
  (deps
