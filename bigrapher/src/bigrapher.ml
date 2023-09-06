@@ -196,7 +196,9 @@ module B = struct
     | None ->
         if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
         then f (fun _ _ -> ())
-        else with_reporter bar (fun report -> f (fun _ _ -> report 1))
+        else
+          with_reporter bar (fun report ->
+              f (fun i _ -> if i < total then report 1 else report 0))
     | Some c ->
         assert (c > 0);
         if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
@@ -205,7 +207,7 @@ module B = struct
           with_reporter bar (fun report ->
               f (fun i s ->
                   checkpoint_f fmt ~i s ~c;
-                  report 1))
+                  if i < total then report 1 else report 0))
 
   let open_bar_sim ~total fmt f =
     let bar = progress_bar ~total in
@@ -213,7 +215,9 @@ module B = struct
     | None ->
         if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
         then f (fun _ _ _ -> ())
-        else with_reporter bar (fun report -> f (fun _ _ _ -> report 1))
+        else
+          with_reporter bar (fun report ->
+              f (fun i _ _ -> if i < total then report 1 else report 0))
     | Some c ->
         assert (c > 0);
         if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
@@ -222,7 +226,7 @@ module B = struct
           with_reporter bar (fun report ->
               f (fun i s _ ->
                   checkpoint_f fmt ~i s ~c;
-                  report 1))
+                  if i < total then report 1 else report 0))
 
   let open_bar_sim_float ~total fmt f ~eval =
     let bar =
@@ -256,9 +260,11 @@ module B = struct
           with_reporter bar (fun report ->
               f (fun _ _ t ->
                   let t_sim = limit_eval (eval t) in
-                  let t_delta = t_sim -. !count in
+                  let t_delta = t_sim -. !count
+                  and t_fill = total -. !count in
                   count := t_sim;
-                  report (Float.round t_delta)))
+                  if t_sim < total then report (Float.round t_delta)
+                  else report (Float.round t_fill)))
     | Some c ->
         assert (c > 0);
         if Cmd.(defaults.debug || defaults.quiet || defaults.running_time)
@@ -269,9 +275,11 @@ module B = struct
               f (fun i s t ->
                   checkpoint_f fmt ~i s ~c;
                   let t_sim = limit_eval (eval t) in
-                  let t_delta = t_sim -. !count in
+                  let t_delta = t_sim -. !count
+                  and t_fill = total -. !count in
                   count := t_sim;
-                  report (Float.round t_delta)))
+                  if t_sim < total then report (Float.round t_delta)
+                  else report (Float.round t_fill)))
 end
 
 module Run
@@ -662,7 +670,6 @@ let () =
                           BRS.parse_react_err ~name ~lhs ~rhs ~conds () eta
                       end)
                       (struct
-                        (*let f = Big_json.ts_to_json*)
                         let f big =
                           Yojson.Safe.pretty_to_string
                           @@ BRS.yojson_of_graph big
@@ -687,7 +694,6 @@ let () =
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
-                        (*let f = Big_json.dtmc_to_json*)
                         let f big =
                           Yojson.Safe.pretty_to_string
                           @@ PBRS.yojson_of_graph big
@@ -712,7 +718,6 @@ let () =
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
-                        (*let f = Big_json.ctmc_to_json*)
                         let f big =
                           Yojson.Safe.pretty_to_string
                           @@ SBRS.yojson_of_graph big
@@ -737,7 +742,6 @@ let () =
                           | _ -> report_invalid_arrow name loc
                       end)
                       (struct
-                        (*let f = Big_json.mdp_to_json*)
                         let f big =
                           Yojson.Safe.pretty_to_string
                           @@ ABRS.yojson_of_graph big
