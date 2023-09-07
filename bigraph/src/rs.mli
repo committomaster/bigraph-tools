@@ -1,6 +1,7 @@
 (** This module defines reactive systems.
 
-    @author Michele Sevegnani *)
+    @author Michele Sevegnani
+    @author Blair Archibald *)
 
 (** The type of reactive system kinds. *)
 type rs_type =
@@ -91,7 +92,7 @@ module type RS = sig
   (** The name of the reaction rule. *)
 
   val lhs : react -> Big.t
-  (** The left-hand side (redex) of a reaction rule. **)
+  (** The left-hand side (redex) of a reaction rule. *)
 
   val rhs : react -> Big.t
   (** The right-hand side (reactum) of a reaction rule. *)
@@ -215,10 +216,13 @@ module type RS = sig
       system of the reactive system specified by initial state [s0] and
       priority classes [priorities]. Arguments [~max] and [iter_f] are the
       maximum number of states of the transition system and a function to be
-      applied whenever a new state is discovered, respectively. Priority
-      classes are assumed to be sorted by priority, {e i.e.}, the first
-      element in the list is the class with the highest priority. List of
-      predicates [~predicates] is also checked for every state.
+      applied whenever a new state is discovered, respectively. [iter_f]
+      takes two arguments, the index of the current state (starting from [0])
+      and the corresponding bigraph. Priority classes are assumed to be
+      sorted by priority, {e i.e.}, the first element in the list is the
+      class with the highest priority. List of predicates [~predicates] is
+      also checked for every state. The generation of the transition system
+      is performed in a breadth-first search fashion.
 
       @raise MAX when the maximum number of states is reached. *)
 
@@ -241,9 +245,12 @@ module type RS = sig
       priority classes [priorities]. Arguments [init_size] and [stop] are the
       initial size of the state set and the simulation limit, respectively.
       Function [iter_f] is applied to every new state discovered during the
-      simulation. Optional argument [seed] is used to initialise the random
-      generator with a specific seed. List of predicates [predicates] is also
-      checked for every state.
+      simulation. It takes three arguments, the index of the current state
+      (starting from [0]), the corresponding bigraph, and the simulation
+      progress, {e i.e.} the current number of simulation steps or the
+      current simulation time. Optional argument [seed] is used to initialise
+      the random generator with a specific seed. List of predicates
+      [predicates] is also checked for every state.
 
       @raise DEADLOCK when the simulation reaches a deadlock state.
       @raise LIMIT when the simulation limit is exceeded. *)

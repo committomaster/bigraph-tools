@@ -1,4 +1,6 @@
-(* Dynamically resizing Bitsets with immutable interface *)
+(** Dynamically resizing Bitsets with immutable interface.
+
+    @author Blair Archibald *)
 
 include Set.S with type elt = int
 

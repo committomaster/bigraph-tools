@@ -31,9 +31,7 @@ open Bigraph
 #install_printer Iso.pp
 
 ;;
-#install_printer Sym.PS.pp
 
-;;
 #install_printer Fun.pp
 
 ;;

@@ -1,6 +1,7 @@
 (** This module implements finite sets of integers.
 
-    @author Michele Sevegnani, Blair Archibald *)
+    @author Michele Sevegnani
+    @author Blair Archibald *)
 
 module type S = sig
   include Base.Set.S with type elt = int
