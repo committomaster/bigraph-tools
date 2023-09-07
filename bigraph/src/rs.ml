@@ -6,10 +6,22 @@ let string_of_rs_type = function
   | SBRS -> "Stochastic BRS"
   | ABRS -> "Action (Nondeterministic) BRS"
 
-type stats = { time : float; states : int; trans : int; occs : int }
+type stats = {
+  time : float;
+  states : int;
+  trans : int;
+  occs : int;
+  internal : Hashtbl.statistics;
+}
 
-let stats_init ~t0 ~states ~trans ~occs =
-  { time = Unix.gettimeofday () -. t0; states; trans; occs }
+let stats_init ~t0 ~states ~trans ~occs ~h =
+  {
+    time = Unix.gettimeofday () -. t0;
+    states;
+    trans;
+    occs;
+    internal = Base.H_int.stats h;
+  }
 
 let stats_descr stats =
   [
@@ -527,7 +539,9 @@ struct
       if i > max then
         raise
           (MAX
-             (g, stats_init ~t0 ~states:(size_s g) ~trans:(size_t g) ~occs:m))
+             ( g,
+               stats_init ~t0 ~states:(size_s g) ~trans:(size_t g) ~occs:m
+                 ~h:(G.states g) ))
       else
         let v, curr = Queue.pop q in
         let (new_s, old_s, i'), m' =
@@ -551,7 +565,10 @@ struct
           old_s;
         (* recursive call *)
         _bfs g q i' (m + m') t0 priorities predicates max iter_f)
-    else (g, stats_init ~t0 ~states:(size_s g) ~trans:(size_t g) ~occs:m)
+    else
+      ( g,
+        stats_init ~t0 ~states:(size_s g) ~trans:(size_t g) ~occs:m
+          ~h:(G.states g) )
 
   let bfs ~s0 ~priorities ~predicates ~max iter_f =
     let q = Queue.create () in
@@ -566,23 +583,23 @@ struct
     _bfs g q 0 m (Unix.gettimeofday ()) priorities predicates max iter_f
 
   let rec _sim trace s i t_sim m t0 priorities predicates t_max iter_f =
-    if L.is_greater t_sim t_max then
-      (iter_f i s t_sim;
+    if L.is_greater t_sim t_max then (
+      iter_f i s t_sim;
       raise
         (LIMIT
            ( trace,
              stats_init ~t0 ~states:(size_s trace) ~trans:(size_t trace)
-               ~occs:m )))
+               ~occs:m ~h:(G.states trace) )))
     else
       match P.scan_sim s priorities with
       | None, m' ->
-          (iter_f i s t_sim;
+          iter_f i s t_sim;
           raise
             (DEADLOCK
                ( trace,
                  stats_init ~t0 ~states:(size_s trace) ~trans:(size_t trace)
-                   ~occs:(m + m'),
-                 t_sim )))
+                   ~occs:(m + m') ~h:(G.states trace),
+                 t_sim ))
       | Some (s', l, r), m' ->
           iter_f (i + 1) s' t_sim;
           Base.H_int.add (G.states trace) (Big.key s') (i + 1, s');

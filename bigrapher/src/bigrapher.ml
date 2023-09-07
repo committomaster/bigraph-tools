@@ -429,6 +429,17 @@ struct
              })
       |> print_table fmt
 
+  let print_internal_stats fmt h_stats =
+    Base.H_int.stats_descr h_stats
+    |> List.map (fun (descr, value, flag) ->
+           {
+             descr = (descr, `green);
+             value = `s value;
+             pp_val = pp_string;
+             display = Cmd.defaults.debug_extra && flag;
+           })
+    |> print_table fmt
+
   let after fmt (graph, stats) =
     let format_map = function
       | Cmd.Svg -> (E.write_svg graph, ".svg")
@@ -438,6 +449,7 @@ struct
       | Cmd.Tikz -> (E.write_prism graph, ".txt")
     in
     print_stats fmt stats;
+    print_internal_stats fmt stats.internal;
     export_ts fmt
       ("Exporting " ^ Rs.string_of_rs_type T.typ ^ " to ")
       (List.map format_map Cmd.(defaults.out_format));
@@ -610,6 +622,7 @@ let open_lex model =
 let ignore_flags () =
   Cmd.(
     if defaults.quiet then defaults.verb <- false;
+    if defaults.debug_extra then defaults.debug <- true;
     if defaults.debug then (
       defaults.running_time <- false;
       defaults.colors <- false);

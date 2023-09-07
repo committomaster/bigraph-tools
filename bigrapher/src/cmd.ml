@@ -9,6 +9,7 @@ type format_op = Dot | Svg | Txt | Json | Tikz
 type settings = {
   mutable consts : Ast.const list;
   mutable debug : bool;
+  mutable debug_extra : bool;
   mutable dot_installed : bool;
   mutable export_graph : file option;
   mutable export_lab : file option;
@@ -45,6 +46,7 @@ let defaults =
   {
     consts = [];
     debug = false;
+    debug_extra = false;
     dot_installed = dot_installed ();
     export_graph = None;
     export_lab = None;
@@ -110,7 +112,12 @@ let print_table fmt rows ?(offset = 0) f_l f_r =
 
 let string_of_format f =
   List.map
-    (function Svg -> "svg" | Json -> "json" | Dot -> "dot" | Txt -> "txt" | Tikz -> "tikz")
+    (function
+      | Svg -> "svg"
+      | Json -> "json"
+      | Dot -> "dot"
+      | Txt -> "txt"
+      | Tikz -> "tikz")
     f
   |> String.concat ","
 
@@ -150,8 +157,8 @@ let parse_solver_type = function
       Bigraph.Solver.MCARD
 
 let supported_solvers_str =
-  "Supported solvers are `MSAT' (MiniSAT), `MCARD' (MiniCARD), \
-   and `GBS' (Glasgow subgraph solver)"
+  "Supported solvers are `MSAT' (MiniSAT), `MCARD' (MiniCARD), and `GBS' \
+   (Glasgow subgraph solver)"
 
 let eval_config fmt () =
   let config_str fmt () =
@@ -175,6 +182,8 @@ let eval_config fmt () =
               | "" -> "-"
               | s -> s) );
         ("debug", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.debug);
+        ( "debug_extra",
+          fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.debug_extra );
         ( "export_graph",
           fun fmt () ->
             fprintf fmt "@[<hov>%s@]" (string_of_file defaults.export_graph)
@@ -360,10 +369,11 @@ let empty_to_none = function
   | Some _ as s -> s
   | None -> None
 
-let copts consts debug ext graph lbls prism decls quiet states srew trew
-    verbose warn nocols rtime solver initf checkpoint progress =
+let copts consts debug debug_extra ext graph lbls prism decls quiet states
+    srew trew verbose warn nocols rtime solver initf checkpoint progress =
   defaults.consts <- consts;
   defaults.debug <- debug;
+  defaults.debug_extra <- debug_extra;
   defaults.out_format <- ext;
   defaults.export_graph <- graph;
   defaults.export_lab <- lbls;
@@ -390,6 +400,7 @@ and opt_str = Arg.opt (Arg.some Arg.string) None
 and vopt_str = Arg.opt ~vopt:(Some "") (Arg.some Arg.string) None
 
 let debug = Arg.(value & flag & info [ "debug" ])
+and debug_extra = Arg.(value & flag & info [ "debug_extra" ])
 and rtime = Arg.(value & flag & info [ "running-time" ])
 
 and consts =
@@ -405,7 +416,8 @@ and consts =
 and ext =
   let doc =
     "A comma-separated list of output formats.\n\
-    \               Supported formats are `dot', `json', `svg', `txt', and `tikz'."
+    \               Supported formats are `dot', `json', `svg', `txt', and \
+     `tikz'."
   in
   let env = Cmd.Env.info "BIGFORMAT" ~doc in
   Arg.(
@@ -445,9 +457,7 @@ and trew =
     & info [ "R"; "export-transition-rewards" ] ~docv:"FILE" ~doc)
 
 and quiet =
-  let doc =
-    "Suppress normal output. Flag \"verbose\" is ignored if set."
-  in
+  let doc = "Suppress normal output. Flag \"verbose\" is ignored if set." in
   let env = Cmd.Env.info "BIGQUIET" ~doc in
   Arg.(value & flag & info [ "q"; "quiet" ] ~doc ~env)
 
@@ -498,9 +508,9 @@ and progress =
 (* Common options for full and sim commands. *)
 let copts_t =
   Term.(
-    const copts $ consts $ debug $ ext $ graph $ lbls $ prism $ decls $ quiet
-    $ states $ srew $ trew $ verbose $ warn $ nocols $ rtime $ solver
-    $ initfile $ checkpoint $ progress)
+    const copts $ consts $ debug $ debug_extra $ ext $ graph $ lbls $ prism
+    $ decls $ quiet $ states $ srew $ trew $ verbose $ warn $ nocols $ rtime
+    $ solver $ initfile $ checkpoint $ progress)
 
 let columns =
   let doc = "Set the line-wrap to $(docv)." in

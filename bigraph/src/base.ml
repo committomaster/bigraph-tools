@@ -5,65 +5,63 @@ let int_compare a b = a - b [@@inline]
 
 module type OrderedType = sig
   type t [@@deriving yojson]
+
   val compare : t -> t -> int
 end
 
-(* TODO: Possibly define non-serialisable variants for internal
-   only data *)
+(* TODO: Possibly define non-serialisable variants for internal only data *)
 module Set = struct
   module type S = sig
     include Set.S
+
     val t_of_yojson : Yojson.Safe.t -> t
     val yojson_of_t : t -> Yojson.Safe.t
   end
-  module Make(O:OrderedType) = struct
-    include Set.Make(O)
 
-    let t_of_yojson (json:Yojson.Safe.t) =
+  module Make (O : OrderedType) = struct
+    include Set.Make (O)
+
+    let t_of_yojson (json : Yojson.Safe.t) =
       list_of_yojson O.t_of_yojson json |> of_list
 
-    let yojson_of_t (t:t) =
+    let yojson_of_t (t : t) =
       to_seq t |> List.of_seq |> yojson_of_list O.yojson_of_t
   end
 end
 
-
 module Map = struct
   module type S = sig
     include Map.S
+
     val t_of_yojson : (Yojson.Safe.t -> 'a) -> Yojson.Safe.t -> 'a t
     val yojson_of_t : ('a -> Yojson.Safe.t) -> 'a t -> Yojson.Safe.t
   end
 
-  module Make(O:OrderedType) = struct
-    include Map.Make(O)
+  module Make (O : OrderedType) = struct
+    include Map.Make (O)
 
-    let t_of_yojson data_of_yojson (json:Yojson.Safe.t) =
+    let t_of_yojson data_of_yojson (json : Yojson.Safe.t) =
       list_of_yojson
-        (fun (t:Yojson.Safe.t) ->
-           match t with
-           | `List [key_yojson; data_yojson] ->
-             let key = O.t_of_yojson key_yojson in
-             let data = data_of_yojson data_yojson in
-             (key, data)
-           | _ -> failwith "invalid format"
-        )
+        (fun (t : Yojson.Safe.t) ->
+          match t with
+          | `List [ key_yojson; data_yojson ] ->
+              let key = O.t_of_yojson key_yojson in
+              let data = data_of_yojson data_yojson in
+              (key, data)
+          | _ -> failwith "invalid format")
         json
-      |> List.to_seq
-      |> of_seq
+      |> List.to_seq |> of_seq
 
-
-    let yojson_of_t yojson_of_data (map:'a t) =
-      to_seq map
-      |> List.of_seq
-      |> yojson_of_list (fun (i, j) -> `List [O.yojson_of_t i; yojson_of_data j])
-
+    let yojson_of_t yojson_of_data (map : 'a t) =
+      to_seq map |> List.of_seq
+      |> yojson_of_list (fun (i, j) ->
+             `List [ O.yojson_of_t i; yojson_of_data j ])
   end
 end
 
-
 module type HashedType = sig
   type t [@@deriving yojson]
+
   val equal : t -> t -> bool
   val hash : t -> int
 end
@@ -71,36 +69,41 @@ end
 module Hashtbl_yojson = struct
   module type S = sig
     include Hashtbl.S
+
     val t_of_yojson : (Yojson.Safe.t -> 'a) -> Yojson.Safe.t -> 'a t
     val yojson_of_t : ('a -> Yojson.Safe.t) -> 'a t -> Yojson.Safe.t
   end
 
-  module Make(H:HashedType) = struct
-    include Hashtbl.Make(H)
+  module Make (H : HashedType) = struct
+    include Hashtbl.Make (H)
 
-    let t_of_yojson data_of_yojson (json:Yojson.Safe.t) =
+    let t_of_yojson data_of_yojson (json : Yojson.Safe.t) =
       list_of_yojson
-        (fun (t:Yojson.Safe.t) ->
-           match t with
-           | `List [key_yojson; data_yojson] ->
-             let key = H.t_of_yojson key_yojson in
-             let data = data_of_yojson data_yojson in
-             (key, data)
-           | _ -> failwith "invalid format"
-        )
+        (fun (t : Yojson.Safe.t) ->
+          match t with
+          | `List [ key_yojson; data_yojson ] ->
+              let key = H.t_of_yojson key_yojson in
+              let data = data_of_yojson data_yojson in
+              (key, data)
+          | _ -> failwith "invalid format")
         json
-      |> List.to_seq
-      |> of_seq
+      |> List.to_seq |> of_seq
 
+    let yojson_of_t yojson_of_data (map : 'a t) =
+      to_seq map |> List.of_seq
+      |> yojson_of_list (fun (i, j) ->
+             `List [ H.yojson_of_t i; yojson_of_data j ])
 
-    let yojson_of_t yojson_of_data (map:'a t) =
-      to_seq map
-      |> List.of_seq
-      |> yojson_of_list (fun (i, j) -> `List [H.yojson_of_t i; yojson_of_data j])
+    let stats_descr
+        Hashtbl.{ num_bindings; num_buckets; max_bucket_length; _ } =
+      [
+        ("Bindings:", Printf.sprintf "%-8d" num_bindings, true);
+        ("Buckets:", Printf.sprintf "%-8d" num_buckets, true);
+        ("Max bucket:", Printf.sprintf "%-8d" max_bucket_length, true);
+        (* ("Histogram:")*)
+      ]
   end
 end
-
-
 
 module type Pp = sig
   type t
@@ -123,9 +126,7 @@ module M_opt (M_lib : Map.S) (P : Pp with type t = M_lib.key) = struct
       pp_print_string out ")";
       pp_close_box out ()
     in
-    let pp_binding out a b =
-      pp_print_pair P.pp pp_b out (a, b)
-    in
+    let pp_binding out a b = pp_print_pair P.pp pp_b out (a, b) in
     open_b out ();
     first out;
     (match min_binding_opt m with
@@ -192,42 +193,46 @@ module M_int =
 
 module M_string =
   M_opt
-    (Map.Make
-       (struct
-         type t = string [@@deriving yojson]
-         let compare = compare
-       end))
+    (Map.Make (struct
+      type t = string [@@deriving yojson]
+
+      let compare = compare
+    end))
     (struct
       type t = String.t
+
       let pp = Format.pp_print_string
     end)
 
 module S_string =
   S_opt
-    (Set.Make
-       (struct
-         type t = string [@@deriving yojson]
-         let compare = compare
-       end))
+    (Set.Make (struct
+      type t = string [@@deriving yojson]
+
+      let compare = compare
+    end))
     (struct
       type t = String.t
+
       let pp = Format.pp_print_string
     end)
 
 module S_predicate = Set.Make (Predicate)
 
 module H_int = Hashtbl_yojson.Make (struct
-    type t = int [@@deriving yojson]
-    let equal = int_equal
-    let hash = Hashtbl.hash
-  end)
+  type t = int [@@deriving yojson]
+
+  let equal = int_equal
+  let hash = Hashtbl.hash
+end)
 
 (* TODO: Does this differ from Hashtbl.Make(String) *)
 module H_string = Hashtbl.Make (struct
-    type t = string
-    let equal (x : string) y = x = y
-    let hash = Hashtbl.hash
-  end)
+  type t = string
+
+  let equal (x : string) y = x = y
+  let hash = Hashtbl.hash
+end)
 
 module H_predicate = Hashtbl_yojson.Make (Predicate)
 
@@ -235,11 +240,11 @@ let safe = function Some v -> v | None -> assert false
 
 let pair_compare fa fb ((a0, b0) : 'a * 'b) ((a1, b1) : 'a * 'b) =
   match fa a0 a1 with 0 -> fb b0 b1 | x -> x
-  [@@inline]
+[@@inline]
 
 let ints_compare (i0, p0) (i1, p1) =
   match i0 - i1 with 0 -> p0 - p1 | x -> x
-  [@@inline]
+[@@inline]
 
 let string_of_ints a b = "(" ^ string_of_int a ^ "," ^ string_of_int b ^ ")"
 
@@ -286,7 +291,6 @@ let size_matrix m =
 (* List utilities *)
 
 let list_equal f a b = List.length a = List.length b && List.for_all2 f a b
-
 let list_of_pair (a, b) = [ a; b ] [@@inline]
 
 let cartesian a b =

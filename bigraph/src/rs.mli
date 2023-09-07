@@ -18,6 +18,8 @@ type stats = {
   states : int;  (** Number of states *)
   trans : int;  (** Number of transitions *)
   occs : int;  (** Number of occurrences *)
+  internal : Hashtbl.statistics;
+      (** Statistics about the hash table storing the transition system *)
 }
 (** The type of execution statistics for reactive systems. *)
 
