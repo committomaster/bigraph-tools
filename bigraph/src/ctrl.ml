@@ -70,7 +70,7 @@ let name = function {s=n; p=_; i=_} -> n
 
 let param_compare = function
   | I x, I y -> Base.int_compare x y
-  | F x, F y -> compare x y
+  | F x, F y -> Float.compare x y
   | S x, S y -> String.compare x y
   | _ -> assert false
 

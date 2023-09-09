@@ -550,7 +550,11 @@ struct
         List.iter
           (fun (i, (b, l, r)) ->
             (* Add new states to v *)
-            Base.H_int.add (G.states g) (Big.key b) (i, b);
+            let k = Big.key b in
+            (*if Base.H_int.mem (G.states g) k then
+              Printf.eprintf "Collision %d -> %d\n" i (fst @@ Base.H_int.find (G.states g) k)
+            else ();*)
+            Base.H_int.add (G.states g) k (i, b);
             (* Add edges from v to new states *)
             Base.H_int.add (G.edges g) v (i, l, string_of_reaction_rules r);
             (* Add labels for new states *)

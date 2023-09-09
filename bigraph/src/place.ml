@@ -234,6 +234,20 @@ let trans p =
       p.trans <- Some t;
       t
 
+(* Compute a list of nodesets, each one being the descendants of a
+   region. Nodes are duplicated across sets in case of sharing. *)
+let partition_nodes p =
+  let p_trans = trans p in
+  Base.fold_n [] p.r (fun i acc ->
+     (* Printf.eprintf "Computing nodeset for region %d\n" i;*)
+      let descendants_i =
+        let ch_i = Sparse.chl p.rn i in
+        IntSet.fold (fun c acc ->
+            IntSet.union (Sparse.chl p_trans c) acc) ch_i ch_i
+      in
+(*      Printf.eprintf "Descendants: %s\n" (IntSet.to_string descendants);*)
+      (descendants_i) :: acc)
+
 (* Build the decomposition of target t given pattern p and isomorphism over
    nodes i: p -> t. The result is context c, id, d, and nodes in c and d
    expressed as rows of t. Pattern p is mono and epi. See page 76,

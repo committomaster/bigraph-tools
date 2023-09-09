@@ -150,5 +150,15 @@ let not_sub a b =
       set_ctrl_a false
   with Exit -> true
 
-let norm s = List.map Ctrl.long_name (controls s)
+let norm s =
+  List.map Ctrl.long_name (controls s)
+  |> String.concat "~" (* `~` is not allowed in ctrl identifiers. *)
+
+let norm_set s i_nodes =
+  IntSet.fold (fun i acc ->
+      (Base.safe @@ get_ctrl i s
+       |> Ctrl.long_name) :: acc) i_nodes []
+  |> List.fast_sort String.compare
+  |> String.concat "~"
+
 let equal a b = Base.list_equal Ctrl.equal (controls a) (controls b)

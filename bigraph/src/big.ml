@@ -229,9 +229,6 @@ let is_guard b = Place.is_guard b.p && Link.is_guard b.l
 let is_solid b = is_epi b && is_mono b && is_guard b
 let is_ground b = Place.is_ground b.p && Link.is_ground b.l
 
-(* TO DO *)
-(*let latex_of_big = function | Bg (ns, p, l) -> "latex representation"*)
-
 let apply i b =
   { n = Nodes.apply i b.n; p = Place.apply i b.p; l = Link.apply i b.l }
 
@@ -292,17 +289,38 @@ let decomp ~target ~pattern ~i_n ~i_e f_e =
 type big_key = int
 
 let key b =
-  Hashtbl.hash
-    ( b.p.Place.r,
-      b.p.Place.s,
-      Place.size b.p,
-      IntSet.cardinal (Place.leaves b.p),
-      IntSet.cardinal (Place.orphans b.p),
-      Link.Lg.cardinal b.l,
-      Link.closed_edges b.l,
-      Link.string_of_face (Link.inner b.l),
-      Link.string_of_face (Link.outer b.l),
-      String.concat "~" (Nodes.norm b.n) )
+  let p_trans = Place.trans b.p
+  and norm_place =
+    Place.partition_nodes b.p
+    |> List.map (fun i_nodes -> Nodes.norm_set b.n i_nodes)
+    |> String.concat "#"  (* `#` is not allowed in ctrl identifiers. *)
+  in let norm_link_down =
+    Link.hash_norm b.l ~walker:(Sparse.chl p_trans) ~nodes_norm_f:(Nodes.norm_set b.n)
+  and norm_link_up =
+    Link.hash_norm b.l ~walker:(Sparse.prn p_trans) ~nodes_norm_f:(Nodes.norm_set b.n)
+  in
+  let h =
+    Hashtbl.hash_param 12 100
+      ( b.p.Place.r,
+        b.p.Place.s,
+        Place.size b.p,
+        IntSet.cardinal (Place.leaves b.p),
+        IntSet.cardinal (Place.orphans b.p),
+        Link.Lg.cardinal b.l,
+        Link.closed_edges b.l,
+        Link.string_of_face (Link.inner b.l),
+        Link.string_of_face (Link.outer b.l),
+        norm_place,
+        norm_link_down,
+        norm_link_up ) in
+(*  Printf.eprintf "=====================================================\n\
+                  norm_place: %s\n\
+                  norm_link_down: %s\n\
+                  norm_link_up: %s\n\
+                  hash: %d\n\
+                  =====================================================\n"
+    norm_place norm_link_down norm_link_up h; *)
+  h
 
 let prime_components b =
   let pgs, isos = List.split (Place.prime_components b.p) in

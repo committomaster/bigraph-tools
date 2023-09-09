@@ -179,4 +179,7 @@ val trans : t -> m
 (** Compute or retrieve the transitive closure of the nodes X nodes matrix of
     a place graph. *)
 
+val partition_nodes : t -> IntSet.t list
+(** Compute the set of descendants for each region. *)
+
 (**/**)

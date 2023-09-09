@@ -272,4 +272,7 @@ val decomp :
 val prime_components : Lg.t -> Iso.t list -> Lg.t list
 (** Compute the prime components of a link graph. See {!val:Place.decomp}. *)
 
+val hash_norm : Lg.t -> walker:(int -> IntSet.t) -> nodes_norm_f:(IntSet.t -> string) -> string
+(** Compute a link graph norm for hashing. *)
+
 (**/**)

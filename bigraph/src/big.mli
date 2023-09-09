@@ -75,10 +75,9 @@ val of_string : string -> t
     @raise Invalid_argument if the string cannot be parsed. *)
 
 val parse : string -> t
-(** Parse a bigraph.
+(** Parse a bigraph. Example input format:
 
     {[
-      Example Input Format:
       2 2 0 2
       A A
       10

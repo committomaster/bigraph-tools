@@ -36,13 +36,17 @@ val is_empty : t -> bool
 val iter : (int -> Ctrl.t -> unit) -> t -> unit
 (** Iterate over a set. *)
 
-val norm : t -> string list
+val norm : t -> string
 (** Compute the norm of a set. The norm is a defined as a sorted list of
     controls. Example:
 
     {[
-      [ "A"; "A(4)"; "C"; "D(3,6.2)"; "T" ]
+      "A~A(4)~C~D(3,6.2)~T"
     ]} *)
+
+val norm_set : t -> IntSet.t -> string
+(** [norm_set ns s] is like {!norm} but only nodes in [s] are
+    included. *)
 
 val not_sub : t -> t -> bool
 (** [not_sub a b] returns [true] when node set [a] is not a subset of node
@@ -63,7 +67,7 @@ val to_string : t -> string
 (** Return a string representation of a node set. Example:
 
     {[
-      {(2, Ready:0),(0, A(1,4):1),(3, Fun:0),(1, Snd:2)}
+      "{(2, Ready:0),(0, A(1,4):1),(3, Fun:0),(1, Snd:2)}"
     ]} *)
 
 val pp : Format.formatter -> t -> unit

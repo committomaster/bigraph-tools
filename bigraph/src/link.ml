@@ -740,3 +740,20 @@ let prime_components lg =
       Lg.fold
         (fun edg acc -> Lg.add { edg with p = Ports.apply iso edg.p } acc)
         lg Lg.empty)
+
+let hash_norm lg ~walker ~nodes_norm_f =
+  let norm_face f =
+    Face.elements f |> List.map string_of_name |> String.concat "~" in
+  Lg.fold (fun {i; o; p} acc ->
+      let s =
+        (norm_face i) ^ "#" ^
+        (norm_face o) ^ "#" ^
+        (let h_nodes = Ports.to_IntSet p in
+         IntSet.fold (fun i acc ->
+             IntSet.union
+               (walker i)
+               acc) h_nodes h_nodes
+         |> nodes_norm_f) in
+      s :: acc) lg []
+  |> List.fast_sort String.compare
+  |> String.concat "%"
