@@ -1,0 +1,485 @@
+ctrl Check = 0;
+ctrl Del = 0;
+ctrl Add = 0;
+atomic ctrl T = 0; # true
+atomic ctrl F = 0; # false
+
+ctrl Intentions = 0;
+ctrl Intent = 0;
+
+ctrl Desires = 0;
+
+ctrl Beliefs = 0;
+atomic fun ctrl B(n) = 0;
+
+ctrl Reduce = 0;
+atomic ctrl ReduceF = 0;
+atomic ctrl GReduceF = 0;
+
+ctrl Act = 0;
+ctrl Pre = 0;
+
+atomic ctrl Event = 1;
+
+ctrl Plans = 0;
+ctrl PlanSet = 1;
+ctrl Plan = 0;
+ctrl PB = 0;
+
+# Tree
+ctrl Try = 0; #OR-Like
+ctrl Seq = 0; #AND-Like
+ctrl Cons = 0;
+
+ctrl Conc = 0;
+ctrl L = 0;
+ctrl R = 0;
+
+# CheckToken can be discarded if we are verbose in the related rules
+atomic ctrl CheckToken = 0;
+
+ctrl Goal = 0;
+ctrl SC = 0;
+ctrl FC = 0;
+
+
+# Nil for 1
+atomic ctrl Nil = 0;
+
+# Try for special case:
+ctrl Trys = 0;
+
+## END Controls
+
+# Check contains the formula to be checked against the belief base
+# Check cannot be nested under the Beliefs
+# as it will cause problems in the rule check_F(n) when declared as instan rules.
+# when there are some same formulas in two different check due to our weak condition check
+# Instead I nest Check under the entity (e.g. plans) for which the check is needed
+# and giving the final check result as child of Check
+# thus no link and no CheckRes control needed
+
+fun react check_T(n) =
+Beliefs.(B(n) | id) || Check.(B(n) | id)
+-[1]->
+Beliefs.(B(n) | id) || Check.id;
+
+react check_end =
+Beliefs.id || Check.1
+-[1]->
+Beliefs.id || Check.T;
+
+fun react check_F(n) =
+Beliefs.id || Check.(B(n) | id)
+-[1]->
+Beliefs.id || Check.F
+@[0] if !B(n) in param;
+
+
+fun react add_notin(n) =
+Beliefs.(Add.(B(n) | id) | id)
+-[1]->
+Beliefs.(Add.id | B(n) | id) @[0,1] if !B(n) in param;
+
+fun react add_in(n) =
+Beliefs.(Add.(B(n) | id) | B(n) | id)
+-[1]->
+Beliefs.(Add.id | B(n) | id) @[0,1];
+
+react add_end =
+Beliefs.(Add.1 | id)
+-[1]->
+Beliefs.id;
+
+fun react del_in(n) =
+Beliefs.(Del.(B(n) | id) | B(n) | id)
+-[1]->
+Beliefs.(Del.id | id);
+
+fun react del_notin(n) =
+Beliefs.(Del.(B(n) | id) | id)
+-[1]->
+Beliefs.(Del.id | id) if !B(n) in param;
+
+react delete_end =
+Beliefs.(Del.1 | id)
+-[1]->
+Beliefs.id @[0];
+
+## END Beliefs
+
+## Core actions
+react act_check =
+Reduce.Act.(Pre.id | Add.id | Del.id)
+-[1]->
+Reduce.Act.(Pre.id | Add.id | Del.id | Check.id)
+@[0,1,2,0];
+
+# Reduce is swallowed here
+# but instan rules for belief adding and deletion operator still apply
+react act_T =
+Beliefs.id
+|| Reduce.Act.(id | Add.id | Del.id | Check.T)
+-[1]->
+Beliefs.(id | Add.id | Del.id)
+|| Nil
+@[0,2,3];
+
+# Reduce is swallowed here
+# but ReduceF will still have to be picked up by the failure recovery rules
+react act_F =
+Reduce.Act.(id | Check.F)
+-[1]->
+ReduceF @[];
+
+# Event
+# Reduce is swallowed here and has to be added again for next agent step
+react reduce_event =
+Reduce.Event{ps}
+|| Plans.(PlanSet{ps}.id | id)
+-[1]->
+PlanSet{ps}.id
+|| Plans.(PlanSet{ps}.id | id)
+@[0,0,1];
+
+# Plan Selection
+# CheckToken can be discarded if we enumerate all components of Plan
+react select_plan_check =
+Reduce.PlanSet{ps}.(Plan.(Pre.id | CheckToken | id) | id)
+-[1]->
+Reduce.PlanSet{ps}.(Plan.(Pre.id | Check.id | id) | id)
+@[0,0,1,2];
+
+# Reduce is swallowed here and has to be added again for next agent step
+react select_plan_T =
+Reduce.PlanSet{ps}.(Plan.(Pre.id | Check.T | PB.id) | id)
+-[1]->
+Try.(id | Cons.PlanSet{ps}.id) @[1,2];
+
+# Reduce is swallowed here
+# but ReduceF will still have to be picked up for the failure recovery rule
+# or picked up by the intention failure rule
+react select_plan_F =
+Reduce.PlanSet{ps}.id
+-[1]->
+ReduceF | {ps} @[]
+if !CheckToken in param, !Check.T in param;
+
+react reset_planset =
+Try.(id | Cons.PlanSet{ps}.(Plan.(Check.id | id) | id))
+-[1]->
+Try.(id | Cons.PlanSet{ps}.(Plan.(CheckToken | id) | id))
+@[0,2,3];
+
+react init_plansets =
+Plans.(PlanSet{ps}.(Plan.(Pre.id | PB.id) | id) | id)
+-[1]->
+Plans.(PlanSet{ps}.(Plan.(CheckToken | Pre.id | PB.id) | id) | id);
+
+## Sequencing
+react reduce_seq =
+Reduce.Seq.(id | Cons.id)
+-[1]->
+Seq.(Reduce.id | Cons.id);
+
+react seq_succ =
+Reduce.Seq.(Nil | Cons.id)
+-[1]->
+Reduce.id;
+
+# this rule is rather artifical and purely intermedia for better structural update
+react seq_fail =
+Seq.(ReduceF | Cons.id)
+-[1]->
+ReduceF @[];
+
+## Failure Recovery
+react try_seq =
+Reduce.Try.(id | Cons.id)
+-[1]->
+Try.(Reduce.id | Cons.id);
+
+react try_succ_unique =
+Try.(Nil | Cons.id)
+-[1]->
+Trys.(Nil | Cons.id);
+
+react try_succ =
+Reduce.Trys.(Nil | Cons.id)
+-[1]->
+Nil @[];
+
+react try_failure =
+Try.(ReduceF | Cons.id)
+-[1]->
+Reduce.id;
+
+# Agent-Level Steps
+# all normal rules
+# Constraint intention_step < {intention_step, intention_done_succ}
+react a_event =
+Desires.(id | Event{e})
+|| Intentions.id
+-[1]->
+Desires.id
+|| Intentions.(id | Intent.Event{e});
+
+react intention_step =
+Intent.id
+-[1]->
+Intent.Reduce.id;
+
+react intention_done_F =
+Intent.Reduce.ReduceF -[1]-> 1;
+
+react intention_done_succ =
+Intent.Reduce.Nil -[1]-> 1;
+
+# Concurrency
+# all instan rules
+react conc_nil_R=
+Reduce.Conc.(L.Nil | R.id)
+-[1]->
+Conc.(L.Nil | R.Reduce.id);
+
+react conc_nil_L =
+Reduce.Conc.(L.id | R.Nil)
+-[1]->
+Conc.(L.Reduce.id | R.Nil);
+
+react conc_L =
+Reduce.Conc.(L.id | id)
+-[1]->
+Conc.(L.Reduce.id | id);
+
+react conc_R =
+Reduce.Conc.(R.id | id)
+-[1]->
+Conc.(R.Reduce.id | id);
+
+react conc_succ =
+Reduce.Conc.(L.Nil | R.Nil)
+-[1]->
+Nil;
+
+react conc_fail_L =
+Conc.(L.ReduceF | id)
+-[1]->
+ReduceF @[];
+
+react conc_fail_R =
+Conc.(R.ReduceF | id)
+-[1]->
+ReduceF @[];
+
+
+# Declarative goals #
+# all instan rules
+react goal_check =
+Reduce.Goal.(SC.id | id | FC.id)
+-[1]->
+Reduce.Goal.(SC.(id | Check.id) | id | FC.(id | Check.id))
+@[0,0,1,2,2]
+if !Check in param;
+
+react goal_suc =
+Reduce.Goal.(SC.(id | Check.T) | id)
+-[1]->
+Nil @[];
+
+react goal_fail =
+Reduce.Goal.(FC.(id | Check.T) | id)
+-[1]->
+Act.(Pre.F | Add.1 | Del.1) @[];
+
+react goal_init =
+Reduce.Goal.(SC.(id | Check.F) | id | FC.(id | Check.F))
+-[1]->
+Goal.(SC.id | Try.(id | Cons.id) | FC.id)
+@[0,1,1,2]
+if !Try in param, !Trys in param;
+
+react goal_reduce =
+Reduce.Goal.(SC.(id | Check.F) | Try.(id | Cons.id) | FC.(id | Check.F))
+-[1]->
+Goal.(SC.id | Try.(Reduce.id | Cons.id) | FC.id);
+
+react goal_persist_nil =
+Reduce.Goal.(SC.(id | Check.F) | Trys.(Nil | Cons.id) | FC.(id | Check.F))
+-[1]->
+Goal.(SC.id | Try.(id | Cons.id) | FC.id)
+@[0,1,1,2];
+
+# the following rule is used as instan rules
+# because I have the problem that when there is no plan applicable for the top event in the declarative goal
+# i.e. goal(SC.id | Try.(Reduce.F | Cons.id) | FC.id)
+# the current order of the rules would apply try_failure (which is not what we want)
+# as we want goal_persist
+# however in order to apply goal_persist, Reduce needs to be introduced (i.e. application of rule Intention_step)
+# so the best way to fix this is to create a new type for ReduceF in declarative goal for the top-level failure
+# the none-top-level failure can still be handled by the try_failure though in the declarative goal.
+react goal_root_failure_transform =
+Goal.(id | Try.(ReduceF | Cons.id))
+-[1]->
+Goal.(id | Try.(GReduceF | Cons.id));
+
+
+
+react goal_persist =
+Reduce.Goal.(SC.(id | Check.F) | Try.(GReduceF | Cons.id) | FC.(id | Check.F))
+-[1]->
+Goal.(SC.id | Try.(id | Cons.id) | FC.id)
+@[0,1,1,2];
+
+# this is the two type of properties we would like to check
+# first to track that the intention is completed and removed, thus empty
+big failure = Intent.ReduceF;
+big no_failure = Intent.Nil;
+big empty_intention = Intentions.1;
+
+
+big inspect_F1 = Act.(Pre.(B("at_F1") | B("F1_uninspected")) | Del.(B("F1_uninspected")) | Add.(B("F1_inspected")));
+big inspect_F2 = Act.(Pre.(B("at_F2") | B("F2_uninspected")) | Del.(B("F2_uninspected")) | Add.(B("F2_inspected")));
+big inspect_F3 = Act.(Pre.(B("at_F3") | B("F3_uninspected")) | Del.(B("F3_uninspected")) | Add.(B("F3_inspected")));
+big inspect_F4 = Act.(Pre.(B("at_F4") | B("F4_uninspected")) | Del.(B("F4_uninspected")) | Add.(B("F4_inspected")));
+big inspect_F5 = Act.(Pre.(B("at_F5") | B("F5_uninspected")) | Del.(B("F5_uninspected")) | Add.(B("F5_inspected")));
+big inspect_F6 = Act.(Pre.(B("at_F6") | B("F6_uninspected")) | Del.(B("F6_uninspected")) | Add.(B("F6_inspected")));
+big inspect_F7 = Act.(Pre.(B("at_F7") | B("F7_uninspected")) | Del.(B("F7_uninspected")) | Add.(B("F7_inspected")));
+big inspect_F8 = Act.(Pre.(B("at_F8") | B("F8_uninspected")) | Del.(B("F8_uninspected")) | Add.(B("F8_inspected")));
+big inspect_F9 = Act.(Pre.(B("at_F9") | B("F9_uninspected")) | Del.(B("F9_uninspected")) | Add.(B("F9_inspected")));
+big inspect_F10 = Act.(Pre.(B("at_F10") | B("F10_uninspected")) | Del.(B("F10_uninspected")) | Add.(B("F10_inspected")));
+big clean_F1 = Act.(Pre.(B("at_F1") | B("F1_dirty")) | Del.(B("F1_dirty")) | Add.(B("F1_clean")));
+big clean_F2 = Act.(Pre.(B("at_F2") | B("F2_dirty")) | Del.(B("F2_dirty")) | Add.(B("F2_clean")));
+big clean_F3 = Act.(Pre.(B("at_F3") | B("F3_dirty")) | Del.(B("F3_dirty")) | Add.(B("F3_clean")));
+big clean_F4 = Act.(Pre.(B("at_F4") | B("F4_dirty")) | Del.(B("F4_dirty")) | Add.(B("F4_clean")));
+big clean_F5 = Act.(Pre.(B("at_F5") | B("F5_dirty")) | Del.(B("F5_dirty")) | Add.(B("F5_clean")));
+big clean_F6 = Act.(Pre.(B("at_F6") | B("F6_dirty")) | Del.(B("F6_dirty")) | Add.(B("F6_clean")));
+big clean_F7 = Act.(Pre.(B("at_F7") | B("F7_dirty")) | Del.(B("F7_dirty")) | Add.(B("F7_clean")));
+big clean_F8 = Act.(Pre.(B("at_F8") | B("F8_dirty")) | Del.(B("F8_dirty")) | Add.(B("F8_clean")));
+big clean_F9 = Act.(Pre.(B("at_F9") | B("F9_dirty")) | Del.(B("F9_dirty")) | Add.(B("F9_clean")));
+big clean_F10 = Act.(Pre.(B("at_F10") | B("F10_dirty")) | Del.(B("F10_dirty")) | Add.(B("F10_clean")));
+big go_to_F2 = Act.(Pre.(B("at_F1")) | Del.(B("at_F1")) | Add.(B("at_F2")));
+big go_to_F3 = Act.(Pre.(B("at_F2")) | Del.(B("at_F2")) | Add.(B("at_F3")));
+big go_to_F4 = Act.(Pre.(B("at_F3")) | Del.(B("at_F3")) | Add.(B("at_F4")));
+big go_to_F5 = Act.(Pre.(B("at_F4")) | Del.(B("at_F4")) | Add.(B("at_F5")));
+big go_to_F6 = Act.(Pre.(B("at_F5")) | Del.(B("at_F5")) | Add.(B("at_F6")));
+big go_to_F7 = Act.(Pre.(B("at_F6")) | Del.(B("at_F6")) | Add.(B("at_F7")));
+big go_to_F8 = Act.(Pre.(B("at_F7")) | Del.(B("at_F7")) | Add.(B("at_F8")));
+big go_to_F9 = Act.(Pre.(B("at_F8")) | Del.(B("at_F8")) | Add.(B("at_F9")));
+big go_to_F10 = Act.(Pre.(B("at_F9")) | Del.(B("at_F9")) | Add.(B("at_F10")));
+big go_to_F1 = Act.(Pre.(B("at_F10")) | Del.(B("at_F10")) | Add.(B("at_F1")));
+
+big model = Beliefs.(B("at_F1") | B("F1_dirty") | B("F1_uninspected") | B("F2_clean") | B("F2_inspected") | B("F3_clean") | B("F3_uninspected") | B("F4_dirty") | B("F4_uninspected") | B("F5_dirty") | B("F5_uninspected") | B("F6_clean") | B("F6_uninspected") | B("F7_clean") | B("F7_uninspected") | B("F8_clean") | B("F8_uninspected") | B("F9_dirty") | B("F9_uninspected") | B("F10_clean") | B("F10_uninspected"))
+ || Desires.(Event{patrol})
+ || Intentions.1 
+ || Plans.(
+		PlanSet{vacum}.(Plan.(Pre.(B("at_F10") | B("F10_dirty")) | PB.(clean_F10)) 
+		| Plan.(Pre.(B("at_F9") | B("F9_dirty")) | PB.(clean_F9)) 
+		| Plan.(Pre.(B("at_F8") | B("F8_dirty")) | PB.(clean_F8)) 
+		| Plan.(Pre.(B("at_F7") | B("F7_dirty")) | PB.(clean_F7)) 
+		| Plan.(Pre.(B("at_F6") | B("F6_dirty")) | PB.(clean_F6)) 
+		| Plan.(Pre.(B("at_F5") | B("F5_dirty")) | PB.(clean_F5)) 
+		| Plan.(Pre.(B("at_F4") | B("F4_dirty")) | PB.(clean_F4)) 
+		| Plan.(Pre.(B("at_F3") | B("F3_dirty")) | PB.(clean_F3)) 
+		| Plan.(Pre.(B("at_F2") | B("F2_dirty")) | PB.(clean_F2)) 
+		| Plan.(Pre.(B("at_F1") | B("F1_dirty")) | PB.(clean_F1))) 
+		| PlanSet{inspect}.(Plan.(Pre.(B("at_F10") | B("F10_uninspected")) | PB.(inspect_F10)) 
+		| Plan.(Pre.(B("at_F9") | B("F9_uninspected")) | PB.(inspect_F9)) 
+		| Plan.(Pre.(B("at_F8") | B("F8_uninspected")) | PB.(inspect_F8)) 
+		| Plan.(Pre.(B("at_F7") | B("F7_uninspected")) | PB.(inspect_F7)) 
+		| Plan.(Pre.(B("at_F6") | B("F6_uninspected")) | PB.(inspect_F6)) 
+		| Plan.(Pre.(B("at_F5") | B("F5_uninspected")) | PB.(inspect_F5)) 
+		| Plan.(Pre.(B("at_F4") | B("F4_uninspected")) | PB.(inspect_F4)) 
+		| Plan.(Pre.(B("at_F3") | B("F3_uninspected")) | PB.(inspect_F3)) 
+		| Plan.(Pre.(B("at_F2") | B("F2_uninspected")) | PB.(inspect_F2)) 
+		| Plan.(Pre.(B("at_F1") | B("F1_uninspected")) | PB.(inspect_F1))) 
+		| PlanSet{check}.(Plan.(Pre.(B("at_F10")) | PB.(Seq.(Goal.(SC.(B("F10_inspected")) | Event{inspect} | FC.(F)) | Cons.(Seq.(Goal.(SC.(B("F10_clean")) | Event{vacum} | FC.(F)) | Cons.(go_to_F1)))))) 
+		| Plan.(Pre.(B("at_F9")) | PB.(Seq.(Goal.(SC.(B("F9_inspected")) | Event{inspect} | FC.(F)) | Cons.(Seq.(Goal.(SC.(B("F9_clean")) | Event{vacum} | FC.(F)) | Cons.(go_to_F10)))))) 
+		| Plan.(Pre.(B("at_F8")) | PB.(Seq.(Goal.(SC.(B("F8_inspected")) | Event{inspect} | FC.(F)) | Cons.(Seq.(Goal.(SC.(B("F8_clean")) | Event{vacum} | FC.(F)) | Cons.(go_to_F9)))))) 
+		| Plan.(Pre.(B("at_F7")) | PB.(Seq.(Goal.(SC.(B("F7_inspected")) | Event{inspect} | FC.(F)) | Cons.(Seq.(Goal.(SC.(B("F7_clean")) | Event{vacum} | FC.(F)) | Cons.(go_to_F8)))))) 
+		| Plan.(Pre.(B("at_F6")) | PB.(Seq.(Goal.(SC.(B("F6_inspected")) | Event{inspect} | FC.(F)) | Cons.(Seq.(Goal.(SC.(B("F6_clean")) | Event{vacum} | FC.(F)) | Cons.(go_to_F7)))))) 
+		| Plan.(Pre.(B("at_F5")) | PB.(Seq.(Goal.(SC.(B("F5_inspected")) | Event{inspect} | FC.(F)) | Cons.(Seq.(Goal.(SC.(B("F5_clean")) | Event{vacum} | FC.(F)) | Cons.(go_to_F6)))))) 
+		| Plan.(Pre.(B("at_F4")) | PB.(Seq.(Goal.(SC.(B("F4_inspected")) | Event{inspect} | FC.(F)) | Cons.(Seq.(Goal.(SC.(B("F4_clean")) | Event{vacum} | FC.(F)) | Cons.(go_to_F5)))))) 
+		| Plan.(Pre.(B("at_F3")) | PB.(Seq.(Goal.(SC.(B("F3_inspected")) | Event{inspect} | FC.(F)) | Cons.(Seq.(Goal.(SC.(B("F3_clean")) | Event{vacum} | FC.(F)) | Cons.(go_to_F4)))))) 
+		| Plan.(Pre.(B("at_F2")) | PB.(Seq.(Goal.(SC.(B("F2_inspected")) | Event{inspect} | FC.(F)) | Cons.(Seq.(Goal.(SC.(B("F2_clean")) | Event{vacum} | FC.(F)) | Cons.(go_to_F3)))))) 
+		| Plan.(Pre.(B("at_F1")) | PB.(Seq.(Goal.(SC.(B("F1_inspected")) | Event{inspect} | FC.(F)) | Cons.(Seq.(Goal.(SC.(B("F1_clean")) | Event{vacum} | FC.(F)) | Cons.(go_to_F2))))))) 
+		| PlanSet{patrol}.(Plan.(Pre.(1) | PB.(Goal.(SC.(B("F1_inspected") | B("F2_inspected") | B("F3_inspected") | B("F4_inspected") | B("F5_inspected") | B("F6_inspected") | B("F7_inspected") | B("F8_inspected") | B("F9_inspected") | B("F10_inspected")) | Event{check} | FC.(F)))))
+	);
+
+begin pbrs
+	string vars = { "F10_inspected", "F9_inspected", "F8_inspected", "F7_inspected", "F6_inspected", "F5_inspected", "F4_inspected", "F3_inspected", "F2_inspected", "F1_inspected", "F1_clean", "at_F1", "F2_clean", "at_F2", "F3_clean", "at_F3", "F4_clean", "at_F4", "F5_clean", "at_F5", "F6_clean", "at_F6", "F7_clean", "at_F7", "F8_clean", "at_F8", "F9_clean", "at_F9", "F10_clean", "at_F10", "F1_uninspected", "F2_uninspected", "F3_uninspected", "F4_uninspected", "F5_uninspected", "F6_uninspected", "F7_uninspected", "F8_uninspected", "F9_uninspected", "F10_uninspected", "F1_dirty", "F2_dirty", "F3_dirty", "F4_dirty", "F5_dirty", "F6_dirty", "F7_dirty", "F8_dirty", "F9_dirty", "F10_dirty" };
+    init model;
+   rules = [
+   # change to Trys control
+   (try_succ_unique),
+
+   # add CheckToken for all initial user-specified plans
+   (init_plansets),
+
+   (goal_root_failure_transform),
+
+   # Plan selection token housekeeping
+   (reset_planset),
+
+   # Atomic set ops
+   ( check_T(vars),
+   check_end,
+   check_F(vars),
+   add_notin(vars),
+   add_in(vars),
+   add_end,
+   del_in(vars),
+   del_notin(vars),
+   delete_end
+   ),
+
+   # actually reduce the programs
+   ( reduce_event,
+   act_check,
+   select_plan_check,
+   goal_check
+   ),
+
+   # the follow-up of the above actual reduction of the programs
+   ( act_T,
+   act_F,
+   select_plan_F,
+   goal_suc,
+   goal_fail,
+   goal_init
+   ),
+
+   # special cases of rules specifying how the AND/OR tree is explored    excluding those having ReduceF
+   (conc_succ, goal_persist_nil),
+
+   # conc_succ has to have a higher priority than both conc_nil_L and conc_nil_R
+   (conc_nil_L, conc_nil_R),
+
+   (seq_succ),
+   (try_succ),
+
+   # special cases of rules to specify how the AND/OR tree should be explored    for handling ReduceF
+   (goal_persist, conc_fail_L, conc_fail_R),
+   (seq_fail),
+   (try_failure),
+
+   # non-special cases of rules to specify how the AND/OR tree should be    explored
+   # rule conc_L and conc_R need to be the normal rules if concurrency is ever    used
+   (goal_reduce),
+   (reduce_seq),
+   (try_seq),
+
+   # special cases of agent level operation
+   (intention_done_succ, intention_done_F),
+
+
+   # non-determinism of rules which have to be a normal rule to allow    branching
+
+   {select_plan_T, conc_L, conc_R},
+
+
+   # non-special cases of agent level operation
+   {a_event, intention_step}
+   ];
+	preds = {failure, no_failure, empty_intention};
+end

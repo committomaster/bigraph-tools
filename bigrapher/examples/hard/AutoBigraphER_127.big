@@ -1,0 +1,401 @@
+
+
+# Physical Topology (What is there physically)
+
+ctrl Physical = 0;
+
+ctrl PNode = 1;
+
+ctrl PLink = 1;
+
+
+
+# Routing Topology (Who would be connected)
+
+ctrl Routing = 0;
+
+ctrl Node = 1;
+
+
+
+# Node identifiers
+
+atomic fun ctrl ID(s) = 0;
+
+
+
+# Perfered and alternative parent sets
+
+# Preferred parent here is the one multicasting *to* the node that has it as the perfered parent
+
+atomic ctrl PrefPrnt= 1;
+
+
+
+atomic ctrl Idle = 0;
+
+atomic ctrl Multicast = 0;
+
+
+
+# Clear multicast command
+
+atomic ctrl ClearMulticast = 0;
+
+
+
+# RPL Control messages
+
+ctrl DIO = 1;
+
+atomic ctrl DAO = 2;
+
+
+
+
+# Sending/Receivng buffers (size 1 for now)
+
+ctrl Sending = 0;
+
+ctrl Received = 0;
+
+
+atomic ctrl Joined=0;
+
+# Rank handling
+
+ctrl Rank = 0;
+
+atomic fun ctrl Val(n) = 0;
+
+ctrl IncRank = 0;
+
+fun react incRank(n) = IncRank.Rank.Val(n) -[1]-> Rank.Val(n+1);
+
+
+
+# Rank comparisons
+
+ctrl LT = 0;
+
+ctrl L = 0;
+
+ctrl R = 0;
+
+atomic ctrl False = 0;
+
+atomic ctrl True = 0;
+
+
+
+
+# Inductive/Recursive (Step)
+
+fun react lt_dec(n,m) =
+
+  LT.(L.Rank.Val(n) | R.Rank.Val(m)) -[1]-> LT.(L.Rank.Val(n-1) | R.Rank.Val(m-1));
+
+
+
+# Base cases
+
+react lt_l_0 = LT.(L.Rank.Val(0) | id ) -[1]-> LT.True @[];
+
+react lt_r_0 = LT.(R.Rank.Val(0) | id ) -[1]-> LT.False @[];
+
+
+##
+
+
+
+# Seperate the generation of messages from their sending. For now, only joined
+
+# nodes can generate a DIO
+
+# To avoid large fixpoints you only gen if you have a token allowing you to
+
+atomic ctrl GenToken = 0;
+
+
+
+#################
+
+
+############################
+
+react generateDIO =
+
+  Node{n}.(Rank.id | GenToken | id)
+
+  -[1]->
+
+  Node{n}.(Rank.id | Sending.DIO{n}.Rank.id | id) @[0,0,1];
+
+
+
+# Assumes all messages are received
+
+react sendDIO =
+
+   (Node{n1}.(Sending.DIO{n}.id | id) | Node{n2}.id)
+
+|| /x (PNode{n1}.(PLink{x}.Idle | id) | PNode{n2}.(PLink{x}.id | id))
+
+-[1]->
+
+   (Node{n1}.(Sending.DIO{n}.id | id) | Node{n2}.(Received.DIO{n}.id | id))
+
+|| /x (PNode{n1}.(PLink{x}.Multicast | id) | PNode{n2}.(PLink{x}.id | id))
+
+@ [0,1,0,2,3,4,5];
+
+
+react sendDIO_Done =
+
+  Node{n}.(Sending.DIO{n}.id | id) || PNode{n}.id
+
+  -[1]->
+
+  Node{n}.id || PNode{n}.(ClearMulticast | id)
+
+  @[1,2]
+
+  if !Idle in param; # Condition: Sent to everyone
+
+
+
+
+# Clean physical links after multicasting (high priority)
+
+react clearMulticast =
+
+  PNode{n}.(ClearMulticast | PLink{x}.Multicast | id)
+
+  -[1]->
+
+  PNode{n}.(ClearMulticast | PLink{x}.Idle | id);
+
+
+react clearMulticastEnd =
+
+  PNode{n}.(ClearMulticast | id)
+
+  -[1]->
+
+  PNode{n}.id
+
+  if !Multicast in param; # Finished reverting everything to idle
+
+
+
+# Nodes can now decide what to do with a received message
+
+
+
+# Not joined so set 1 more than the parent rank and set it as pref parent
+
+# TODO: Technically we can receive multiple messages at once... This needs accounted for at some point via queues.
+
+# For now some priorities should make everything work
+
+react handleDIONotJoined =
+
+  Node{n}.(Received.DIO{p}.Rank.id | id)
+
+  -[1]->
+
+  Node{n}.(IncRank.Rank.id | PrefPrnt{p} | Sending.DAO{n,p} | id)
+
+  if !Rank in param;
+
+
+
+react handleDIOJoined =
+
+  Node{n}.(Rank.id | Received.DIO{p}.Rank.id | id)
+
+  -[1]->
+
+  Node{n}.(Rank.id | Received.DIO{p}.Rank.id | LT.(L.Rank.id | R.IncRank.Rank.id) | id)
+
+   @[0,1,0,1,2] if !LT in param;
+
+
+
+# LT True: Local Rank <= Message Rank. Already better so ignore it
+
+react handleDIOLT =
+
+  Node{n}.(Received.DIO{p}.Rank.id | LT.True | id)
+
+  -[1]->
+
+  Node{n}.id | {p}
+
+  @[1];
+
+
+
+# LT False: Local Rank > Message Rank (a better/equally good parent has appeared)
+
+react handleDIOGT =
+
+  Node{n}.(Received.DIO{p}.Rank.id | Rank.id | LT.False | PrefPrnt{x} | id)
+
+  -[1]->
+
+  Node{n}.(IncRank.Rank.id | PrefPrnt{p} | Sending.DAO{n,p} | id) | {x} 
+
+  @[0,2];
+
+
+
+# Send the DAOs (again always succeeds for now)
+
+react sendDAO =
+
+    (Node{n1}.(Sending.DAO{n1,n2} | id) | Node{n2}.id)
+
+|| /x (PNode{n1}.(PLink{x}.Idle | id) | PNode{n2}.(PLink{x}.id | id))
+
+-[1]->
+
+    (Node{n1}.(GenToken | Joined | id) | Node{n2}.(Received.DAO{n1,n2} | id))
+
+|| /x (PNode{n1}.(PLink{x}.Idle | id) | PNode{n2}.(PLink{x}.id | id));
+
+
+
+
+
+# DAOs sent up to the root throuth a set of preferred parent
+
+react sendDAOUpParent = Node{n1}.(Received.DAO{n1,f} | PrefPrnt{n2} | id) | Node{n2}.id
+
+          -[1]->        
+
+                 Node{n1}.(  PrefPrnt{n2} | id )  | Node{n2}.(Received.DAO{n1,n2} | {f} | id);
+
+
+
+react clearDAO = Node{n1}.(Received.DAO{n1,n2} | id)
+          -[1]->        
+
+                 Node{n1}.( id | {n1} | {n2}) ;
+
+
+
+
+
+
+#react gcTokens = GenToken | GenToken -[1]-> GenToken;
+
+
+react genClear = Node{n}.(GenToken | Joined | Joined | id)  -[1]-> Node{n}.(Joined | id);
+
+
+
+
+# Should there be an ack for the DAO? Not sure the protocol is quite right
+
+# as I have it, but for now lets try it
+
+##############################################################################################
+#Initial State
+
+
+ 
+
+
+
+big autoGenerated = 
+ /n0/l0/l1/l2/l3/n1/l4/l5/l6/n2/l7/l8/l9/l10/n3/l11/n4/l12/n5/n6/l13/n7 ( 
+ Physical.( PNode{n0}.(PLink{l0}.Idle | PLink{l1}.Idle | PLink{l2}.Idle | PLink{l3}.Idle) | PNode{n1}.(PLink{l4}.Idle | PLink{l5}.Idle | PLink{l6}.Idle) | PNode{n2}.(PLink{l0}.Idle | PLink{l4}.Idle | PLink{l7}.Idle | PLink{l8}.Idle | PLink{l9}.Idle | PLink{l10}.Idle) | PNode{n3}.(PLink{l1}.Idle | PLink{l7}.Idle | PLink{l11}.Idle) | PNode{n4}.(PLink{l5}.Idle | PLink{l8}.Idle | PLink{l11}.Idle | PLink{l12}.Idle) | PNode{n5}.(PLink{l6}.Idle | PLink{l12}.Idle) | PNode{n6}.(PLink{l2}.Idle | PLink{l9}.Idle | PLink{l13}.Idle) | PNode{n7}.(PLink{l3}.Idle | PLink{l10}.Idle | PLink{l13}.Idle)) || 
+ Routing.( Node{n0}.(ID("1") | Rank.Val(0) | GenToken) | Node{n1}.(ID("2") ) | Node{n2}.(ID("3") ) | Node{n3}.(ID("4") ) | Node{n4}.(ID("5") ) | Node{n5}.(ID("6") ) | Node{n6}.(ID("7") ) | Node{n7}.(ID("8") )) 
+ );
+
+#Initial State End
+
+
+
+##############################################################################################here
+
+
+
+
+
+fun big rank(s,n) = Node{n1}.(ID(s) | Rank.Val(n) | id );
+
+fun big parentOf(s',s) = Node{n1}.( ID(s') | PrefPrnt{n2}  | Joined | id ) | Node{n2}.( ID(s) | id);
+
+fun big joined(s) = Node{n1}.( ID(s) | PrefPrnt{n2}  | Joined | id ) ;
+
+fun big sentDIO(s) = Node{n1}.(Sending.DIO{n1}.id | ID(s) | id);
+
+fun big receivedDIO(s) =  Node{n}.(Received.DIO{p}.id | ID(s) | id);
+
+
+
+
+begin pbrs
+
+  int n={0,1,2,3,4,5,6,7,8,9,10};
+
+  int n'={1,2,3,4,5,6,7,8,9,10};
+
+  int m={0,1,2,3,4,5,6,7,8,9,10};
+
+  int m'={1,2,3,4,5,6,7,8,9,10};
+
+  int c={1,2,3,4,5,6,7,8,9};
+
+  int h={1,2,3};
+
+  
+
+  string s = {"1", "2", "3", "4", "5", "6","7","8","9","10"};
+
+  string s' = {"1", "2", "3", "4", "5", "6","7","8","9","10"};
+
+
+
+init autoGenerated;
+
+
+
+
+
+
+  # Rule heuristics
+
+  # Computation (ranks etc) and cleanup is hidden and highest priority
+
+  # Multicasting is a single step
+
+
+
+  # Currently multicast everywhere, then everyone responds, then multicast again
+
+  rules = [
+
+  (handleDIONotJoined, handleDIOJoined, handleDIOLT, handleDIOGT),
+
+  {sendDIO},
+
+  (incRank(n),lt_l_0, lt_r_0, lt_dec(n',m')),        #, gcTokens
+
+    (sendDIO_Done, clearMulticast, clearMulticastEnd,  clearDAO), 
+
+   (sendDAOUpParent), 
+
+
+    {sendDAO},
+
+ (generateDIO)
+  
+
+ ];
+
+  preds = {parentOf(s',s), rank(s,n), joined(s), receivedDIO(s), sentDIO(s)};
+
+end
