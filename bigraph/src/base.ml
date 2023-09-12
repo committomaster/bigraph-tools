@@ -313,3 +313,9 @@ let iter_till_some f ls =
     | None -> ( match xs with [] -> None | y :: ys -> aux_ (f y) ys)
   in
   aux_ None ls
+
+let avg xs =
+  let (n, sum) =
+    Seq.fold_left (fun (l, acc) x ->
+        (l + 1, x +. acc)) (0, 0.0) xs in
+  sum /. (Float.of_int n)

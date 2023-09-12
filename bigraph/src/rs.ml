@@ -12,16 +12,24 @@ type stats = {
   trans : int;
   occs : int;
   internal : Hashtbl.statistics;
+  mean_size: float;
+  mean_size_match : float;
 }
 
-let stats_init ~t0 ~states ~trans ~occs ~h =
+let stats_init ~t0 ~states ~trans ~occs ~h ~pri ~preds =
   {
     time = Unix.gettimeofday () -. t0;
     states;
     trans;
     occs;
     internal = Base.H_int.stats h;
-  }
+    mean_size =
+      Base.H_int.to_seq_values h
+      |> Seq.map (fun (_, s) -> Big.size s |> Float.of_int)
+      |> Base.avg;
+    mean_size_match =
+      Seq.append pri preds
+      |> Base.avg; }
 
 let stats_descr stats =
   [
@@ -534,6 +542,18 @@ struct
   let string_of_reaction_rules r =
     List.rev_map name r |> List.sort_uniq compare |> String.concat " | "
 
+  let pred_stats predicates =
+    List.to_seq predicates
+    |> Seq.map (fun (_, s) -> Big.size s |> Float.of_int)
+
+  let pri_stats priorities =
+    List.to_seq priorities
+    |> Seq.map (function
+        P_class l | P_rclass l ->
+        List.to_seq l
+        |> Seq.map (fun r -> lhs r |> Big.size |> Float.of_int))
+    |> Seq.concat
+
   let rec _bfs g q i m t0 priorities predicates max iter_f =
     if not (Queue.is_empty q) then (
       if i > max then
@@ -541,7 +561,7 @@ struct
           (MAX
              ( g,
                stats_init ~t0 ~states:(size_s g) ~trans:(size_t g) ~occs:m
-                 ~h:(G.states g) ))
+                 ~h:(G.states g) ~pri:(pri_stats priorities) ~preds:(pred_stats predicates)))
       else
         let v, curr = Queue.pop q in
         let (new_s, old_s, i'), m' =
@@ -572,7 +592,7 @@ struct
     else
       ( g,
         stats_init ~t0 ~states:(size_s g) ~trans:(size_t g) ~occs:m
-          ~h:(G.states g) )
+          ~h:(G.states g) ~pri:(pri_stats priorities) ~preds:(pred_stats predicates))
 
   let bfs ~s0 ~priorities ~predicates ~max iter_f =
     let q = Queue.create () in
@@ -593,7 +613,7 @@ struct
         (LIMIT
            ( trace,
              stats_init ~t0 ~states:(size_s trace) ~trans:(size_t trace)
-               ~occs:m ~h:(G.states trace) )))
+               ~occs:m ~h:(G.states trace) ~pri:(pri_stats priorities) ~preds:(pred_stats predicates) )))
     else
       match P.scan_sim s priorities with
       | None, m' ->
@@ -602,7 +622,7 @@ struct
             (DEADLOCK
                ( trace,
                  stats_init ~t0 ~states:(size_s trace) ~trans:(size_t trace)
-                   ~occs:(m + m') ~h:(G.states trace),
+                   ~occs:(m + m') ~h:(G.states trace) ~pri:(pri_stats priorities) ~preds:(pred_stats predicates),
                  t_sim ))
       | Some (s', l, r), m' ->
           iter_f (i + 1) s' t_sim;

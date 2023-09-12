@@ -20,6 +20,8 @@ type stats = {
   occs : int;  (** Number of occurrences *)
   internal : Hashtbl.statistics;
       (** Statistics about the hash table storing the transition system *)
+  mean_size : float; (** States mean size *)
+  mean_size_match : float; (** Matches mean size *)
 }
 (** The type of execution statistics for reactive systems. *)
 

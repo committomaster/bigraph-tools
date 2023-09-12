@@ -21,8 +21,8 @@ let print_msg fmt c msg =
 
 let print_descr fmt (d, c) = Format.fprintf fmt "%s" (colorise c d)
 
-let pp_float unit fmt = function
-  | `f f -> Format.fprintf fmt "@[<h>%-3g%s@]" f unit
+let pp_float fmt = function
+  | `f f -> Format.fprintf fmt "@[<h>%-3g@]" f
   | `i _ | `s _ -> assert false
 
 let pp_string fmt = function
@@ -48,7 +48,7 @@ let print_table fmt (rows : row list) =
         (* First row *)
         pp_set_tab fmt ();
         fprintf fmt "@[<h>%s" (colorise (snd r.descr) (fst r.descr));
-        pp_print_break fmt (15 - String.length (fst r.descr)) 0;
+        pp_print_break fmt (16 - String.length (fst r.descr)) 0;
         fprintf fmt "@]";
         pp_set_tab fmt ();
         fprintf fmt "%a" r.pp_val r.value;
@@ -126,7 +126,7 @@ let print_max_sim fmt typ seed =
       {
         descr = ("Max sim time:", `cyan);
         value = `f Cmd.(defaults.time);
-        pp_val = pp_float "";
+        pp_val = pp_float;
         display = not Cmd.defaults.running_time;
       })
   ::
@@ -417,7 +417,7 @@ struct
 
   let print_stats fmt stats =
     if Cmd.defaults.running_time then
-      Format.fprintf fmt "%a@." (pp_float "") (`f Rs.(stats.time))
+      Format.fprintf fmt "%a@." pp_float (`f Rs.(stats.time))
     else
       Rs.stats_descr stats
       |> List.map (fun (descr, value, flag) ->
@@ -429,8 +429,22 @@ struct
              })
       |> print_table fmt
 
-  let print_internal_stats fmt h_stats =
-    Base.H_int.stats_descr h_stats
+  let print_internal_stats fmt stats =
+    print_table fmt [
+      {
+        descr = ("Avg state size:", `green);
+        value = `f (Rs.(stats.mean_size));
+        pp_val = pp_float;
+        display = Cmd.defaults.debug_extra;
+      };
+      {
+        descr = ("Avg match size:", `green);
+        value = `f (Rs.(stats.mean_size_match));
+        pp_val = pp_float;
+        display = Cmd.defaults.debug_extra;
+      };
+    ];
+    Base.H_int.stats_descr Rs.(stats.internal)
     |> List.map (fun (descr, value, flag) ->
            {
              descr = (descr, `green);
@@ -449,7 +463,7 @@ struct
       | Cmd.Tikz -> (E.write_prism graph, ".txt")
     in
     print_stats fmt stats;
-    print_internal_stats fmt stats.internal;
+    print_internal_stats fmt stats;
     export_ts fmt
       ("Exporting " ^ Rs.string_of_rs_type T.typ ^ " to ")
       (List.map format_map Cmd.(defaults.out_format));
