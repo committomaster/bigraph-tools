@@ -1,5 +1,5 @@
 diff --git a/gbs/src/dune b/gbs/src/dune
-index 26b9df0..683b62d 100644
+index 767b173..dfa8649 100644
 --- a/gbs/src/dune
 +++ b/gbs/src/dune
 @@ -3,7 +3,7 @@
@@ -11,24 +11,43 @@ index 26b9df0..683b62d 100644
   (enabled_if
    (and
     (<> %{system} freebsd)
-@@ -13,9 +13,8 @@
+@@ -13,14 +13,14 @@
    (progn
     (chdir
      glasgow-subgraph-solver
 -    (run make -j4 glasgow_bigraph.a glasgow_bigraph.so))
--   (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a)
--   (run cp glasgow-subgraph-solver/glasgow_bigraph.so dllglasgow_bigraph.so))))
 +    (run make -j4 glasgow_bigraph.a))
-+   (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a))))
+    (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a)
+-   (run cp glasgow-subgraph-solver/glasgow_bigraph.so dllglasgow_bigraph.so))))
++   )))
  
+ (rule
+  (deps
+   (source_tree glasgow-subgraph-solver))
+- (targets libglasgow_bigraph.a dllglasgow_bigraph.so)
++ (targets libglasgow_bigraph.a)
+  (enabled_if
+   (or
+    (= %{system} freebsd)
+@@ -30,9 +30,9 @@
+   (progn
+    (chdir
+     glasgow-subgraph-solver
+-    (run gmake -j4 glasgow_bigraph.a glasgow_bigraph.so))
++    (run gmake -j4 glasgow_bigraph.a))
+    (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a)
+-   (run cp glasgow-subgraph-solver/glasgow_bigraph.so dllglasgow_bigraph.so))))
++   )))
  
- 
-@@ -36,7 +35,6 @@
+ (library
+  (name gbs)
+@@ -51,8 +51,7 @@
   (targets flags.sexp libs.sexp)
   (deps
    (:discover config/discover.exe)
--   libglasgow_bigraph.a
--   dllglasgow_bigraph.so)
-+   libglasgow_bigraph.a)
+-  libglasgow_bigraph.a
+-  dllglasgow_bigraph.so)
++  libglasgow_bigraph.a)
   (action
    (run %{discover})))
+ 

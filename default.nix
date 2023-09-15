@@ -1,8 +1,21 @@
-{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/23.05.tar.gz") {}}:
+{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/23.05.tar.gz") {
+  overlays = [
+    (super: self: {
+      # opaline definition doesn't work with static by default (not sure why!)
+      # so we redefine
+      opaline = self.opaline.overrideAttrs (o: rec{
+        nativeBuildInputs = [
+          self.ocaml
+          self.ocamlPackages.findlib
+          self.ocamlPackages.ocamlbuild
+        ];
+      });
+    })
+  ];
+}}:
 
 let
-  # ocaml_version = "ocamlPackages_5_0";
-  ocaml_version = "ocamlPackages_4_14";
+  ocaml_version = "ocamlPackages_5_0";
 
   bigrapher_builder = {static ? false} :
     let
@@ -25,6 +38,7 @@ let
           ocamlPkgs.zarith
           ocamlPkgs.dune-configurator
           ocamlPkgs.yojson
+          ocamlPkgs.ppx_yojson_conv
         ];
 
         nativeBuildInputs = [
@@ -32,7 +46,6 @@ let
           ocamlPkgs.ocaml
           ocamlPkgs.findlib
           ocamlPkgs.menhir
-          ocamlPkgs.ppx_yojson_conv
         ];
 
         buildPhase = ''
@@ -60,20 +73,21 @@ rec {
       pkgs.dockerTools.buildImage {
           name = "bigrapher";
           tag = "latest";
-          contents = [ bigrapher pkgs.graphviz ];
+          contents = [ bigrapher_static ];
           config = {
               CMD = [ "bigrapher" ];
               WorkingDir = "/data";
           };
       };
 
-  # Currently not working with ocaml5
   bigrapher_static = (bigrapher_builder { static = true; }).overrideAttrs (o: rec {
     name = "bigrapher-${o.version}-static";
 
     patches = [ ./nix/minisat_static.patch
                 ./nix/minisat_static_dune.patch
                 ./nix/minicard_static_build.patch
-                ./nix/minicard_static.patch ];
+                ./nix/minicard_static.patch
+                ./nix/gbs_static_build.patch
+              ];
   });
 }
