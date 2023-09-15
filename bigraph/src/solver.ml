@@ -1411,19 +1411,6 @@ module Make_SAT (S : S) : M = struct
              else acc)
            O.empty)
 
-  (* True when p is not a match *)
-  let quick_unsat t p =
-    Big.(
-      Nodes.size p.n > Nodes.size t.n
-      || Sparse.entries p.p.Place.nn > Sparse.entries t.p.Place.nn
-      || Nodes.not_sub p.n t.n
-      || IntSet.cardinal (Place.leaves p.p)
-         > IntSet.cardinal (Place.leaves t.p)
-      || IntSet.cardinal (Place.orphans p.p)
-         > IntSet.cardinal (Place.orphans t.p)
-      || Link.closed_edges p.l > Link.closed_edges t.l
-      || Link.max_ports p.l > Link.max_ports t.l)
-
   let auto b =
     try
       solver_setup b b |> filter_solve_all b b (Place.trans b.p)
