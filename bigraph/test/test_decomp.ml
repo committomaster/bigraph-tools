@@ -1,6 +1,5 @@
 (* Tests for various bigraph manipulation functions *)
 open Bigraph
-module IO = CI_utils.Io
 module S = Solver.Make_SAT (Solver.MS)
 
 let test_prime_decomposition b =
@@ -21,7 +20,7 @@ let do_tests =
 let () =
   Printexc.record_backtrace true;
   let bg_strings =
-    IO.parse_all Sys.argv.(1) (fun x ->
+    Io.parse_all Sys.argv.(1) (fun x ->
         Filename.check_suffix x ".big"
         && (Filename.chop_extension x).[0] = 'T')
   in

@@ -1,7 +1,6 @@
 (* Tests for the matching engine *)
 open Printf
 open Bigraph
-module IO = CI_utils.Io
 module S = Solver.Make_SAT (Solver.MS)
 
 type test = {
@@ -602,7 +601,7 @@ let tests bgs =
 let () =
   Printexc.record_backtrace true;
   let bgs =
-    IO.parse_all Sys.argv.(1) (fun x -> Filename.check_suffix x ".big")
+    Io.parse_all Sys.argv.(1) (fun x -> Filename.check_suffix x ".big")
     |> List.map (fun (n, ls) -> (n, Big.of_string ls))
   in
   let ts = tests bgs in

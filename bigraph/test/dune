@@ -14,8 +14,9 @@
   test_inst
   test_bug_savannah
   test_bug_spec
-  test_json)
- (libraries CI_utils bigraph)
+  test_json
+  io)
+ (libraries bigraph)
  (preprocess
   (pps ppx_yojson_conv)))
 
