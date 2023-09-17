@@ -180,9 +180,8 @@ let pp_inst fmt = function
 let pp_conds fmt conds =
   let pp_cond fmt { neg; pred; place; _ } =
     fprintf fmt "@[<hv 0>@[<hov 2>%a%a@]@;in %a@]"
-      (fun fmt -> function
-        | None -> fprintf fmt ""
-        | Some _ -> fprintf fmt "!")
+      (fun fmt neg ->
+         if neg then fprintf fmt "!" else fprintf fmt "")
       neg pp_bexp pred
       (fun fmt -> function
         | Cond_Ctx -> fprintf fmt "ctx"

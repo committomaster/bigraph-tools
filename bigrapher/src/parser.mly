@@ -75,303 +75,443 @@ open Bigraph
 %%
 
 model:
-  dec_list rs EOF                           { { model_decs = $1;
-						model_rs = $2;
-						model_loc = loc $startpos $endpos;} };
+  | model_decs = dec_list; model_rs = rs; EOF
+    {
+      { model_decs; model_rs; model_loc = make $loc; }
+    }
+;
 
 dec_list:
-  decs = nonempty_list(dec)                 { decs };
+  | decs = nonempty_list(terminated(dec, SEMICOLON))
+    { decs }
+;
 
 dec:
-  | dec_int SEMICOLON                       { Dint $1    }
-  | dec_float SEMICOLON                     { Dfloat $1  }
-  | dec_str SEMICOLON                       { Dstr $1  }
-  | dec_ctrl SEMICOLON                      { Dctrl $1   }
-  | dec_big SEMICOLON                       { Dbig $1    }
-  | dec_react SEMICOLON                     { Dreact $1  }
+  | d = preceded(INT, dec_gen)
+    { Dint d }
+  | d = preceded(FLOAT, dec_gen)
+    { Dfloat d }
+  | d = preceded(STRING, dec_gen)
+    { Dstr d }
+  | d = dec_ctrl
+    { Dctrl d }
+  | d = dec_big
+    { Dbig d }
+  | d = dec_react
+    { Dreact d }
+;
 
 dec_gen:
-  IDE EQUAL exp                          { { d_id = $1;
-                                             d_exp = $3;
-						                                 d_loc = loc $startpos $endpos;} };
-
-dec_int:
-  INT dec_gen { $2 };
-
-dec_float:
-  FLOAT dec_gen { $2 };
-
-dec_str:
-  STRING dec_gen { $2 };
+  | d_id = IDE; EQUAL; d_exp = exp
+    {
+      { d_id; d_exp; d_loc = make $loc; }
+    }
+;
 
 dec_ctrl:
-  | ATOMIC ctrl_exp                         { Atomic ($2, loc $startpos $endpos)     }
-  | ctrl_exp                                { Non_atomic ($1, loc $startpos $endpos) };
+  | ATOMIC; exp = ctrl_exp
+    { Atomic (exp, make $loc) }
+  | exp = ctrl_exp
+    { Non_atomic (exp, make $loc) }
+;
 
 ctrl_exp:
-  | CTRL CIDE EQUAL CINT                    { Ctrl_exp ($2, $4, loc $startpos $endpos)         }
-  | FUN CTRL CIDE LPAR ide_list_nonempty RPAR EQUAL CINT
-                                            { Ctrl_fun_exp ($3, $5, $8, loc $startpos $endpos) };
+  | CTRL; id = CIDE; EQUAL; v = CINT
+    { Ctrl_exp (id, v, make $loc) }
+  | FUN;
+    CTRL;
+    id = CIDE;
+    par = delimited(LPAR, ide_list_nonempty, RPAR);
+    EQUAL;
+    v = CINT
+    { Ctrl_fun_exp (id, par, v, make $loc) }
+;
 
 dec_big:
-  | BIG IDE EQUAL bexp                      { Big_exp ($2, $4, loc $startpos $endpos)         }
-  | FUN BIG IDE LPAR ide_list_nonempty RPAR EQUAL bexp
-                                            { Big_fun_exp ($3, $5, $8, loc $startpos $endpos) };
+  | BIG; id = IDE; EQUAL; b = bexp
+    { Big_exp (id, b, make $loc) }
+  | FUN;
+    BIG;
+    id = IDE;
+    par = delimited(LPAR, ide_list_nonempty, RPAR);
+    EQUAL;
+    b = bexp
+    { Big_fun_exp (id, par, b, make $loc) }
+;
 
 dec_react:
-  | REACT IDE EQUAL bexp arrow bexp eta_exp_opt option(conds)
-      { React_exp ($2, "", 0, $4, $6, $5, $7, $8, loc $startpos $endpos)           }
-  | FUN REACT IDE LPAR ide_list_nonempty RPAR EQUAL bexp arrow bexp eta_exp_opt option(conds)
-      { React_fun_exp ($3, "", 0, $5, $8, $10, $9, $11, $12, loc $startpos $endpos) };
+  | REACT;
+    id = IDE;
+    EQUAL;
+    lhs = bexp;
+    l = arrow;
+    rhs = bexp;
+    eta = option(eta_exp);
+    c = option(conds)
+    { React_exp (id, "", 0, lhs, rhs, l, eta, c, make $loc) }
+  | FUN;
+    REACT;
+    id = IDE;
+    par = delimited(LPAR, ide_list_nonempty, RPAR);
+    EQUAL;
+    lhs = bexp;
+    l = arrow;
+    rhs = bexp;
+    eta = option(eta_exp);
+    c = option(conds)
+    { React_fun_exp (id, "", 0, par, lhs, rhs, l, eta, c, make $loc) }
+;
 
 arrow:
-  | ARR                   { None }
-  | LARR exp RARR         { Some $2 }
-
-eta_exp_opt:
-  eta = option(eta_exp)                     { eta };
+  | ARR
+    { None }
+  | r = delimited(LARR, exp, RARR)
+    { Some r }
+;
 
 conds:
-  IF; conds = separated_list(COMMA, cond)      { conds };
+  | IF; conds = separated_list(COMMA, cond)
+    { conds }
+;
 
 cond:
-  option(is_bang) bexp IN place { { neg = $1; pred = $2; place = $4; loc = loc $startpos $endpos } };
-
-is_bang:
-  | BANG { true }
+  | neg = boption(BANG); pred = bexp; IN; p = place
+    {
+      { neg; pred; place = p; loc = make $loc }
+    }
+;
 
 place:
-  | PARAM { Cond_Param }
-  | CTX   { Cond_Ctx   }
+  | PARAM
+    { Cond_Param }
+  | CTX
+    { Cond_Ctx }
+;
 
 eta_exp:
-  | AT LSBR int_list RSBR                   { ($3, loc $startpos $endpos) };
+  | eta = preceded(AT, delimited(LSBR, int_list, RSBR))
+    { (eta, make $loc) }
+;
 
 int_list:
-  ints = separated_list(COMMA, CINT)        { ints };
+  | ints = separated_list(COMMA, CINT)
+    { ints }
+;
 
 rs:
-  | BEGIN rs_type params init rules actions preds END
-      { { dbrs_type = $2;
-          dbrs_pri = $5;
-	  dbrs_init = $4;
-	  dbrs_params = $3;
-	  dbrs_actions = $6;
-	  dbrs_preds = $7;
-	  dbrs_loc = loc $startpos $endpos; } };
+  | BEGIN;
+    dbrs_type = rs_type;
+    dbrs_params = list(terminated(param, SEMICOLON));
+    dbrs_init = terminated(init, SEMICOLON);
+    dbrs_pri = rules;
+    dbrs_actions = actions;
+    dbrs_preds = preds;
+    END
+    {
+      { dbrs_type;
+	dbrs_params;
+	dbrs_init;
+        dbrs_pri;
+	dbrs_actions;
+	dbrs_preds;
+	dbrs_loc = make $loc;
+       }
+    }
+;
 
 rs_type:
-  | BRS   { Rs.BRS }
-  | PBRS  { Rs.PBRS }
-  | SBRS  { Rs.SBRS }
-  | ABRS  { Rs.ABRS };
+  | BRS
+    { Rs.BRS }
+  | PBRS
+    { Rs.PBRS }
+  | SBRS
+    { Rs.SBRS }
+  | ABRS
+    { Rs.ABRS }
+;
 
 preds:
-  |					    { [ ] }
-  | PREDS EQUAL LCBR pred_list RCBR SEMICOLON
-                                            { $4 };
+  | /* EMPTY */
+    { [ ] }
+  | PREDS;
+    EQUAL;
+    l = delimited(LCBR, separated_nonempty_list(COMMA, pred_def), RCBR);
+    SEMICOLON
+    { l }
+;
 
-pred_list:
-  l = separated_nonempty_list(COMMA, pred_ide)
-                                            { l };
+pred_def:
+  | id = IDE; reward = option(delimited(LSBR, exp, RSBR))
+    { Pred_id (id, reward, make $loc) }
+  | id = IDE;
+    exps = delimited(LPAR, exp_list, RPAR);
+    reward = option(delimited(LSBR, exp, RSBR))
+    { Pred_id_fun (id, exps, reward, make $loc) }
+;
 
 actions:
-  | { [ ] }
-  | ACTIONS EQUAL LSBR action_list RSBR SEMICOLON { $4 };
-
-action_list:
-  | l = separated_nonempty_list(COMMA, action_def) {l};
+  | /* EMPTY */
+    { [ ] }
+  | ACTIONS;
+    EQUAL;
+    l = delimited(LSBR, separated_nonempty_list(COMMA, action_def), RSBR);
+    SEMICOLON
+    { l }
+;
 
 action_def:
-  | IDE reward EQUAL LCBR rules=separated_nonempty_list(COMMA, IDE) RCBR
-    { { action_id = $1; action_rules = rules; action_reward = $2 } };
-
-reward:
-  |                                         { None    }
-  | LSBR exp RSBR                           { Some $2 };
-
-pred_ide:
-  | IDE reward                              { Pred_id ($1, $2, loc $startpos $endpos)         }
-  | IDE LPAR exp_list RPAR reward           { Pred_id_fun ($1, $3, $5, loc $startpos $endpos) };
+  | action_id = IDE;
+    action_reward = option(delimited(LSBR, exp, RSBR));
+    EQUAL;
+    action_rules = delimited(LCBR, separated_nonempty_list(COMMA, IDE), RCBR)
+    { { action_id; action_rules; action_reward; } }
+;
 
 init:
-  | INIT IDE SEMICOLON                      { Init ($2, loc $startpos $endpos)         }
-  | INIT IDE LPAR exp_list RPAR SEMICOLON   { Init_fun ($2, $4, loc $startpos $endpos) };
+  | INIT; id = IDE
+    { Init (id, make $loc) }
+  | INIT; id = IDE; exps = delimited(LPAR, exp_list, RPAR)
+    { Init_fun (id, exps, make $loc) }
+;
 
 exp_list:
-  exps = separated_nonempty_list(COMMA, exp)	        { exps };
+  | exps = separated_nonempty_list(COMMA, exp)
+    { exps }
+;
 
 exp:
-  | num_exp { ENum $1 }
-  | str_exp { EStr $1 }
-  | var_exp { EVar $1 }
-  | op_exp  { EOp $1 }
-  | fn_exp  { EFn $1 }
-  | LPAR exp RPAR { $2 };
+  | exp = num_exp
+    { ENum exp }
+  | exp = str_exp
+    { EStr exp }
+  | exp = var_exp
+    { EVar exp }
+  | exp = op_exp
+    { EOp exp }
+  | exp = fn_exp
+    { EFn exp }
+  | exp = delimited(LPAR, exp, RPAR)
+    { exp }
+;
 
 num_exp:
-  | CINT                                    { Num_int_val ($1, loc $startpos $endpos)   }
-  | CFLOAT                                  { Num_float_val ($1, loc $startpos $endpos) };
+  | v = CINT
+    { Num_int_val (v, make $loc) }
+  | v = CFLOAT
+    { Num_float_val (v, make $loc) }
+;
 
 var_exp:
-  | IDE                                     { Var ($1, loc $startpos $endpos) };
+  | id = IDE
+    { Var (id, make $loc) }
+;
 
 str_exp:
-  | CSTRING                                 { Str_val ($1, loc $startpos $endpos) };
+  | v = CSTRING
+    { Str_val (v, make $loc) }
+;
 
 op_exp:
-  | exp PLUS exp                            { Plus ($1, $3, loc $startpos $endpos)  }
-  | exp MINUS exp                           { Minus ($1, $3, loc $startpos $endpos) }
-  | MINUS exp                               { UMinus ($2, loc $startpos $endpos) }
-  | exp PROD exp                            { Prod ($1, $3, loc $startpos $endpos)  }
-  | exp SLASH exp                           { Div ($1, $3, loc $startpos $endpos)   }
-  | exp CARET exp                           { Pow ($1, $3, loc $startpos $endpos)   };
+  | a = exp; PLUS; b = exp
+    { Plus (a, b, make $loc) }
+  | a = exp; MINUS; b = exp
+    { Minus (a, b, make $loc) }
+  | MINUS; a = exp
+    { UMinus (a, make $loc) }
+  | a = exp; PROD; b = exp
+    { Prod (a, b, make $loc) }
+  | a = exp; SLASH; b = exp
+    { Div (a, b, make $loc) }
+  | a = exp; CARET; b = exp
+    { Pow (a, b, make $loc) }
+;
 
 fn_exp:
-  | ABS LPAR exp RPAR                       { Abs ($3, loc $startpos $endpos) };
-
-params:
-  p = list(param)                           { p };
+  | ABS; a = delimited(LPAR, exp, RPAR)
+    { Abs (a, make $loc) };
 
 ide_list_nonempty:
-  ides = separated_nonempty_list(COMMA, IDE)                { ides };
+  | ides = separated_nonempty_list(COMMA, IDE)
+    { ides }
+;
 
 param:
-  | INT ide_list_nonempty EQUAL param_int_exp SEMICOLON     { Param_int ($2, $4, loc $startpos $endpos)   }
-  | FLOAT ide_list_nonempty EQUAL param_float_exp SEMICOLON { Param_float ($2, $4, loc $startpos $endpos) }
-  | STRING ide_list_nonempty EQUAL param_str_exp SEMICOLON  { Param_str ($2, $4, loc $startpos $endpos) };
+  | INT; ides = ide_list_nonempty; EQUAL; params = param_int_exp
+    { Param_int (ides, params, make $loc) }
+  | FLOAT; ides = ide_list_nonempty; EQUAL; params = param_float_exp
+    { Param_float (ides, params, make $loc) }
+  | STRING; ides = ide_list_nonempty; EQUAL; params = param_str_exp
+    { Param_str (ides, params, make $loc) }
+;
 
 param_int_exp:
-  | exp                                 { Param_int_val ($1, loc $startpos $endpos)           }
-  | LCBR exp_list RCBR                  { Param_int_set ($2, loc $startpos $endpos)           }
-  | LSBR exp COLON exp COLON exp RSBR
-                                            { Param_int_range ($2, $4, $6, loc $startpos $endpos) };
+  | exp = exp
+    { Param_int_val (exp, make $loc) }
+  | l = delimited(LCBR, exp_list, RCBR)
+    { Param_int_set (l, make $loc) }
+  | LSBR; start = exp; COLON; interval = exp; COLON; stop = exp; RSBR
+    { Param_int_range (start, interval, stop, make $loc) }
+;
 
 param_float_exp:
-  | exp                               { Param_float_val ($1, loc $startpos $endpos)           }
-  | LCBR exp_list RCBR                { Param_float_set ($2, loc $startpos $endpos)           }
-  | LSBR exp COLON exp COLON exp RSBR { Param_float_range ($2, $4, $6, loc $startpos $endpos) };
+  | exp = exp
+    { Param_float_val (exp, make $loc) }
+  | l = delimited(LCBR, exp_list, RCBR)
+    { Param_float_set (l, make $loc) }
+  | LSBR; start = exp; COLON; interval = exp; COLON; stop = exp; RSBR
+    { Param_float_range (start, interval, stop, make $loc) }
+;
 
 param_str_exp:
-  | exp                              { Param_str_val ($1, loc $startpos $endpos)           }
-  | LCBR exp_list RCBR               { Param_str_set ($2, loc $startpos $endpos)           };
-
-priority_list:
-  l = separated_list(COMMA, priority_class)        { l };
+  | exp = exp
+    { Param_str_val (exp, make $loc) }
+  | l = delimited(LCBR, exp_list, RCBR)
+    { Param_str_set (l, make $loc) }
+;
 
 priority_class:
-  | LCBR rule_ide_list RCBR                { Pr ($2, loc $startpos $endpos)     }
-  | LPAR rule_ide_list RPAR                { Pr_red ($2, loc $startpos $endpos) };
+  | l = delimited(LCBR, separated_nonempty_list(COMMA, rule_ide), RCBR)
+    { Pr (l, make $loc) }
+  | l = delimited(LPAR, separated_nonempty_list(COMMA, rule_ide), RPAR)
+    { Pr_red (l, make $loc) }
+;
 
 rules:
-  | RULES EQUAL LSBR priority_list RSBR SEMICOLON           { $4 };
-
-rule_ide_list:
-  l = separated_nonempty_list(COMMA, rule_ide)              { l };
+  | RULES;
+    EQUAL;
+    l = delimited(LSBR, separated_list(COMMA, priority_class), RSBR);
+    SEMICOLON
+    { l }
+;
 
 rule_ide:
-  | IDE                                     { Rul_id ($1, loc $startpos $endpos)         }
-  | IDE LPAR exp_list RPAR                  { Rul_id_fun ($1, $3, loc $startpos $endpos) };
+  | id = IDE
+    { Rul_id (id, make $loc) }
+  | id = IDE; params = delimited(LPAR, exp_list, RPAR)
+    { Rul_id_fun (id, params, make $loc) }
+;
 
 bexp:
-  | wire_exp LPAR bexp RPAR                 { Big_wire ($1, $3, loc $startpos $endpos)                   }
-  | wire_exp ion_exp                        { Big_wire ($1, Big_ion $2, loc $startpos $endpos)           }
-  | wire_exp ion_exp DOT simple_bexp        { Big_wire ($1, Big_nest ($2, $4, loc $startpos $endpos),
-							    loc $startpos $endpos)                       }
-  | wire_exp IDE                            { Big_wire ($1, Big_var ($2, loc $startpos $endpos),
-                                                            loc $startpos $endpos)                       }
-  | wire_exp IDE LPAR exp_list RPAR         { Big_wire ($1, Big_var_fun ($2, $4,
-                                                                             loc $startpos $endpos),
-                                                            loc $startpos $endpos)                       }
-  | simple_bexp                             { $1                                                         }
-  | bexp PROD bexp                          { Big_comp ($1, $3, loc $startpos $endpos)                   }
-  | bexp PLUS bexp                          { Big_tens ($1, $3, loc $startpos $endpos)                   }
-  | bexp PIPE bexp                          { Big_par ($1, $3, loc $startpos $endpos)                    }
-  | bexp DPIPE bexp                         { Big_ppar ($1, $3, loc $startpos $endpos)                   }
-  | SHARE simple_bexp BY simple_bexp IN simple_bexp
-                                            { Big_share ($2, $4, $6, loc $startpos $endpos)              };
+  | w = wire_exp; b = delimited(LPAR, bexp, RPAR)
+    { Big_wire (w, b, make $loc) }
+  | w = wire_exp; ion = ion_exp
+    { Big_wire (w, Big_ion ion, make $loc) }
+  | w = wire_exp; ion = ion_exp; DOT; b = simple_bexp
+    {
+      Big_wire (w,
+                Big_nest (ion, b, make ($startpos(ion), $endpos(b))),
+                make $loc)
+    }
+  | w = wire_exp; id = IDE
+    { Big_wire (w,
+                Big_var (id, make ($startpos(id), $endpos(id))),
+                make $loc)
+    }
+  | w = wire_exp; id = IDE; params = delimited(LPAR, exp_list, RPAR)
+    {
+      Big_wire (w,
+                Big_var_fun (id, params, make ($startpos(id), $endpos(params))),
+                make $loc)
+    }
+  | b = simple_bexp
+    { b }
+  | a = bexp; PROD; b = bexp
+    { Big_comp (a, b, make $loc) }
+  | a = bexp; PLUS; b = bexp
+    { Big_tens (a, b, make $loc) }
+  | a = bexp; PIPE; b = bexp
+    { Big_par (a, b, make $loc) }
+  | a = bexp; DPIPE; b = bexp
+    { Big_ppar (a, b, make $loc) }
+  | SHARE; p = simple_bexp; BY; psi = simple_bexp; IN; c = simple_bexp
+    { Big_share (p, psi, c, make $loc) }
+;
 
 simple_bexp:
-  | LPAR bexp RPAR                          { $2                                          }
-  | LPAR bexp RPAR LPAR bexp RPAR           { Big_comp ($2, $5, loc $startpos $endpos)    }
-  | id_exp                                  { Big_id $1                                   }
-  | merge_exp                               { $1                                          }
-  | split_exp                               { $1                                          }
-  | SLASH IDE                               { Big_close { cl_name = $2;
-					                  cl_loc = loc $startpos $endpos;}}
-  | IDE SLASH LCBR ide_list_nonempty RCBR   { Big_sub { out_name = $1;
-                                                        in_names = $4;
-                                                        sub_loc = loc $startpos $endpos; }}
-  | LCBR IDE RCBR                           { Big_new_name ($2, loc $startpos $endpos)    }
-  | CINT                                    { Big_num ($1, loc $startpos $endpos)         }
-  | place_exp                               { Big_plc $1                                  }
-  | IDE                                     { Big_var ($1, loc $startpos $endpos)         }
-  | IDE LPAR exp_list RPAR                  { Big_var_fun ($1, $3, loc $startpos $endpos) }
-  | ion_exp                                 { Big_ion $1                                  }
-  | ion_exp DOT simple_bexp                 { Big_nest ($1, $3, loc $startpos $endpos)    }
-  | PAR LPAR exp COMMA bexp RPAR
-                                            { Big_par_fn ($3, $5, loc $startpos $endpos)  }
-  | PPAR LPAR exp COMMA bexp RPAR
-                                            { Big_ppar_fn ($3, $5, loc $startpos $endpos) };
+  | b = delimited(LPAR, bexp, RPAR)
+    { b }
+  | a = delimited(LPAR, bexp, RPAR); b = delimited(LPAR, bexp, RPAR)
+    { Big_comp (a, b, make $loc) }
+  | b = id_exp
+    { Big_id b }
+  | MERGE; n = o_delim_int_2
+    { Big_merge (n, make $loc) }
+  | SPLIT; n = o_delim_int_2
+    { Big_split (n, make $loc) }
+  | SLASH; cl_name = IDE
+    { Big_close { cl_name; cl_loc = make $loc; } }
+  | out_name = IDE; SLASH; in_names = delimited(LCBR, ide_list_nonempty, RCBR)
+    { Big_sub { out_name; in_names; sub_loc = make $loc; } }
+  | id = delimited(LCBR, IDE, RCBR)
+    { Big_new_name (id, make $loc) }
+  | b = CINT
+    { Big_num (b, make $loc) }
+  | LPAR;
+    plc_parents =
+      delimited(LSBR,
+                separated_list(COMMA, delimited(LCBR, int_list, RCBR)),
+                RSBR);
+    COMMA;
+    plc_roots = CINT;
+    RPAR
+    { Big_plc { plc_parents; plc_roots; plc_loc = make $loc; } }
+  | id = IDE
+    { Big_var (id, make $loc) }
+  | id = IDE; params = delimited(LPAR, exp_list, RPAR)
+    { Big_var_fun (id, params, make $loc) }
+  | b = ion_exp
+    { Big_ion b }
+  | a = ion_exp; DOT; b = simple_bexp
+    { Big_nest (a, b, make $loc) }
+  | PAR; LPAR; exp = exp; COMMA; b = bexp; RPAR
+    { Big_par_fn (exp, b, make $loc) }
+  | PPAR; LPAR; exp = exp; COMMA; b = bexp; RPAR
+    { Big_ppar_fn (exp, b, make $loc) }
+;
 
 id_exp:
-  | ID o_delim_int_1                        { { id_place = $2;
-						id_link = [];
-						id_loc = loc $startpos $endpos; } }
-  | ID LCBR ide_list_nonempty RCBR          { { id_place = 0;
-						id_link = $3;
-						id_loc = loc $startpos $endpos; } }
-  | ID LPAR CINT COMMA LCBR ide_list_nonempty RCBR RPAR
-                                            { { id_place = $3;
-						id_link = $6;
-						id_loc = loc $startpos $endpos; } };
-
-merge_exp:
-  | MERGE o_delim_int_2                     { Big_merge ($2, loc $startpos $endpos) };
-
-split_exp:
-  | SPLIT o_delim_int_2                     { Big_split ($2, loc $startpos $endpos) };
+  | ID; id_place = o_delim_int_1
+    { { id_place; id_link = []; id_loc = make $loc; } }
+  | ID; id_link = delimited(LCBR, ide_list_nonempty, RCBR)
+    { { id_place = 0; id_link; id_loc = make $loc; } }
+  | ID;
+    LPAR;
+    id_place = CINT;
+    COMMA;
+    id_link = delimited(LCBR, ide_list_nonempty, RCBR);
+    RPAR
+    { { id_place; id_link; id_loc = make $loc; } }
+;
 
 o_delim_int_1:
-  n = option(delimited(LPAR,CINT,RPAR))     { match n with
-                                               | None -> 1
-					       | Some n -> n };
+  | n = option(delimited(LPAR, CINT, RPAR))
+    { match n with None -> 1 | Some n -> n }
+;
 
 o_delim_int_2:
-  n = option(delimited(LPAR,CINT,RPAR))     { match n with
-                                               | None -> 2
-					       | Some n -> n };
+  | n = option(delimited(LPAR,CINT,RPAR))
+    { match n with None -> 2 | Some n -> n }
+;
+
 ion_exp:
-  | CIDE                                    { Big_ion_exp ($1, [], loc $startpos $endpos)         }
-  | CIDE LCBR ide_list_nonempty RCBR        { Big_ion_exp ($1, $3, loc $startpos $endpos)         }
-  | CIDE LPAR exp_list RPAR                 { Big_ion_fun_exp ($1, $3, [], loc $startpos $endpos) }
-  | CIDE LPAR exp_list RPAR LCBR ide_list_nonempty RCBR
-                                            { Big_ion_fun_exp ($1, $3, $6, loc $startpos $endpos) };
-
-place_exp:
-  | LPAR LSBR int_list_list RSBR COMMA CINT RPAR
-                                            { { plc_parents = $3;
-						plc_roots = $6;
-						plc_loc = loc $startpos $endpos; } };
-
-int_list_list
-  : /* EMPTY */                             { [ ] }
-  | LCBR int_list RCBR                      { [ $2 ] }
-  | LCBR int_list RCBR COMMA int_list_list  { $2 :: $5 }
-
+  | id = CIDE; names = loption(delimited(LCBR, ide_list_nonempty, RCBR))
+    { Big_ion_exp (id, names, make $loc) }
+  | id = CIDE;
+    params = delimited(LPAR, exp_list, RPAR);
+    names = loption(delimited(LCBR, ide_list_nonempty, RCBR))
+    { Big_ion_fun_exp (id, params, names, make $loc) }
+;
 
 wire_exp:
-  | closures                                { Close_exp $1  }
-  | IDE SLASH LCBR ide_list_nonempty RCBR   { Sub_exp { out_name = $1;
-                                                in_names = $4;
-                                                sub_loc = loc $startpos $endpos; }}
-  | SLASH LCBR ide_list_nonempty RCBR       { Merge_close_exp {
-                                                m_cl_names = $3;
-                                                m_cl_loc = loc $startpos $endpos; }};
-
-closures:
-  | cs = nonempty_list(closure)             { cs };
+  | cs = nonempty_list(closure)
+    { Close_exp cs  }
+  | out_name = IDE; SLASH; in_names = delimited(LCBR, ide_list_nonempty, RCBR)
+    { Sub_exp { out_name; in_names; sub_loc = make $loc; } }
+  | SLASH; m_cl_names = delimited(LCBR, ide_list_nonempty, RCBR)
+    { Merge_close_exp { m_cl_names; m_cl_loc = make $loc; } }
+;
 
 closure:
-  | SLASH IDE                               { { cl_name = $2;
-					        cl_loc = loc $startpos $endpos; } };
+  | SLASH; cl_name = IDE
+    { { cl_name; cl_loc = make $loc; } }
+;

@@ -95,7 +95,7 @@ type eta_exp = int list * Loc.t
 type cond_where = Cond_Ctx | Cond_Param
 
 type cond_exp = {
-  neg : bool option;
+  neg : bool;
   pred : big_exp;
   place : cond_where;
   loc : Loc.t;

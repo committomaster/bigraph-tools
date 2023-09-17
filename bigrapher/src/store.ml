@@ -743,19 +743,17 @@ struct
           (Big.ppar_seq ~start:0 ~stop:n' (fun _ -> b_v), env_t')
 
   let eval_eta = function Some (l, _) -> Some (Fun.parse l) | None -> None
-  let is_some = function Some _ -> true | None -> false
 
   let eval_conds conds scope env env_t =
     let eval_cond (acc, e) c =
       (* TODO need to accumulate env_t? *)
       let p, e' = eval_big c.pred scope env e in
-      let n = is_some c.neg in
       let w =
         match c.place with
         | Cond_Ctx -> AppCond.Ctx
         | Cond_Param -> AppCond.Param
       in
-      ({ AppCond.neg = n; AppCond.pred = p; AppCond.where = w } :: acc, e')
+      ({ AppCond.neg = c.neg; AppCond.pred = p; AppCond.where = w } :: acc, e')
     in
     List.fold_left eval_cond ([], env_t) conds
 
