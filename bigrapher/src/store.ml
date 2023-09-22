@@ -1242,7 +1242,7 @@ struct
     let write f_write r_write ext = function
       | Dctrl _ | Dint _ | Dstr _ | Dfloat _ -> ()
       | Dbig (Big_exp (id, _, p)) ->
-          f_write (get_big id p env) ~name:id ~path
+          f_write (get_big id p env) ~name:(id ^ ext) ~path
           |> print_fun (concat (id ^ ext))
       | Dbig (Big_fun_exp (id, _, _, p)) ->
           let args = aux id in
@@ -1250,7 +1250,7 @@ struct
             fst
               (eval_big (Big_var_fun (id, args, p)) ScopeMap.empty env env_t)
           in
-          f_write b ~name:id ~path |> print_fun (concat (id ^ ext))
+          f_write b ~name:(id ^ ext) ~path |> print_fun (concat (id ^ ext))
       | Dreact (React_exp (id, _, _, _, _, _, _, _, p)) ->
           let r = get_react id p env in
           r_write r ~name:(id ^ ext) ~path |> print_fun (concat (id ^ ext))
