@@ -18,5 +18,5 @@ let string_of_pos loc =
   ^ "-" ^ string_of_int off1
 
 let curr lexbuf = { lstart = lexbuf.lex_start_p; lend = lexbuf.lex_curr_p }
-let loc lstart lend = { lstart; lend }
+let make (lstart, lend) = { lstart; lend }
 let dummy_loc = { lstart = Lexing.dummy_pos; lend = Lexing.dummy_pos }
