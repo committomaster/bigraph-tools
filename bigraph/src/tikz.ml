@@ -11,12 +11,7 @@ let defaults = {
 let standalone_header =
 {|
 \documentclass[crop,tikz]{standalone}
-\usetikzlibrary{fit}
-\usetikzlibrary{positioning}
-\usetikzlibrary{calc}
-\usetikzlibrary{shapes}
-\usetikzlibrary{shapes.geometric}
-\usetikzlibrary{arrows}
+\usetikzlibrary{fit, positioning, calc, shapes, shapes.geometric, arrows, arrows.meta}
 \tikzset{
   big edge/.style={green, thick,},
   big edgec/.style={big edge, -{Bar[fill=green,green,width=4,length=0,sep=0]}},
@@ -28,6 +23,12 @@ let standalone_header =
   lbl/.style={font=\tiny\sf, inner sep=1,},
   lbl conc/.style={font=\tiny, inner sep=1,}
 }
+\usepackage{amsmath,amssymb}
+\DeclareMathOperator{\react}{\mathrel{\frac{\raisebox{0.75mm}{\begin{scriptsize}\ensuremath{\hspace*{1mm}\ \hspace*{1mm}}\end{scriptsize}}}{}} \joinrel{\!\!\vartriangleright}}
+\newcommand{\reactp}[1]{\operatorname{\mathrel{\frac{\raisebox{0.75mm}{\begin{scriptsize}\ensuremath{\hspace*{1mm}\ #1 \hspace*{1mm}}\end{scriptsize}}}{}} \joinrel{\!\!\vartriangleright}}}
+\DeclareMathOperator{\rrul}{\mathrel{\frac{\raisebox{0.75mm}{\begin{scriptsize}\ensuremath{\hspace*{1mm}\ \hspace*{1mm}}\end{scriptsize}}}{}} \joinrel{\!\!\blacktriangleright}}
+\newcommand{\rrulp}[1]{\operatorname{\mathrel{\frac{\raisebox{0.75mm}{\begin{scriptsize}\ensuremath{\hspace*{1mm}\ #1 \hspace*{1mm}}\end{scriptsize}}}{}} \joinrel{\!\!\blacktriangleright}}}
+\newcommand{\rrula}[2]{\operatorname{\mathrel{\frac{\raisebox{0.75mm}{\begin{scriptsize}\ensuremath{\hspace*{1mm}\ #1 \hspace*{1mm}}\end{scriptsize}}}{\begin{scriptsize}\ensuremath{\hspace*{1mm}\ #2 \hspace*{1mm}}\end{scriptsize}}}\joinrel{\!\!\blacktriangleright}}}
 |}
 
 (* Util functions *)
