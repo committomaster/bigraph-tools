@@ -227,7 +227,7 @@ let gen_fit_nodes levels b left =
 
 let gen_leaf_nodes left b =
   let levels = Sparse.levels b.Big.p.nn |> List.rev in
-  let leafs = leaves b.Big.p left in
+  let leafs = leaves b.Big.p left |> List.rev in
   let outputNode prev c n =
     let outN loc =
       Printf.sprintf
@@ -324,6 +324,8 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
     in
     Printf.sprintf
       {|
+  %s
+  \begin{document}
   \begin{tikzpicture}[
     %s
     ]
@@ -340,6 +342,7 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
 
     \node[xshift=0] at ($(lhs.east)!0.5!(rhs.west)$) {$\rrul$};
   \end{tikzpicture}
+  \end{document}
     |}
-      ctrl_str (gen_tikz ~left:true (Rt.lhs r)) (gen_tikz ~left:false (Rt.rhs r)) (draw_inst_map)
+    standalone_header ctrl_str (gen_tikz ~left:true (Rt.lhs r)) (gen_tikz ~left:false (Rt.rhs r)) (draw_inst_map)
 end
