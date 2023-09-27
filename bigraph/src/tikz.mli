@@ -5,7 +5,8 @@
 
 (** Configuration options *)
 type options = {
-  mutable spacing : float
+  mutable spacing : float;
+  mutable link_step_size : int
 }
 
 val big_to_tikz : Big.t -> string

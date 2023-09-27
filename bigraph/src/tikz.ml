@@ -1,11 +1,13 @@
 open IntSet
 
 type options = {
-  mutable spacing : float
+  mutable spacing : float;
+  mutable link_step_size : int
 }
 
 let defaults = {
   spacing = 1.0;
+  link_step_size = 50;
 }
 
 let standalone_header =
@@ -104,11 +106,18 @@ let num_connections e =
   ports + onames
 
 let gen_links b =
+  let ports_dir_map = Hashtbl.create (Nodes.size b.Big.n) in
+  let next_dir n =
+    match Hashtbl.find_opt ports_dir_map n with
+    | Some d -> Hashtbl.replace ports_dir_map n (d + defaults.link_step_size); d
+    | None -> Hashtbl.add ports_dir_map n defaults.link_step_size; 0
+  in
   let output_closure e =
     if Link.Ports.cardinal e.Link.p = 0 then "" else
     let n = Link.Ports.to_IntSet e.Link.p |> IntSet.elements |> List.hd in
+    let dir = next_dir @@ "n" ^ (string_of_int n) in
     Printf.sprintf
-      "\n\\draw[big edgec] (n%d) to[out=0,in=-90] ($(n%d) + (0.3,0.3)$);" n n
+      "\n\\draw[big edgec] (n%d) to[out=%d,in=-90] ($(n%d.%d) + (0.2,0.2)$);" n dir n dir
   in
   let output_direct e =
     let ps =
@@ -124,7 +133,8 @@ let gen_links b =
     let ns' = ps @ ns in
     let n1 = List.hd ns' in
     let n2 = List.hd (List.tl ns') in
-    Printf.sprintf "\n\\draw[big edge] (%s) to[out=0,in=-90] (%s);" n1 n2
+    Printf.sprintf "\n\\draw[big edge] (%s) to[out=%d,in=%d] (%s);"
+      n1 (next_dir n1) (next_dir n2) n2
   in
   let output_hyper e i =
     let ps =
@@ -146,8 +156,8 @@ let gen_links b =
     ^ List.fold_left
         (fun acc n ->
           acc
-          ^ Printf.sprintf "\n\\draw[big edge] (%s) to[out=0,in=-90] (h%d);"
-              n i)
+          ^ Printf.sprintf "\n\\draw[big edge] (%s) to[out=%d,in=-90] (h%d);"
+              n (next_dir n) i)
         "" ps
     ^ List.fold_left
         (fun acc n ->
@@ -314,13 +324,16 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
         allCtrls ""
     in
     let draw_inst_map =
-      match Rt.map r with
-        | None -> ""
-        | Some imap ->
-            Fun.fold (fun r l acc ->
-                let s = Printf.sprintf "\\draw[big inst map] (s%dr) to[looseness=0.8, out=-90, in=-90] (s%dl);" r l in
-                s :: acc) imap []
-            |> String.concat "\n"
+      let draw_arrows imap =
+        Fun.fold (fun r l acc ->
+            let s = Printf.sprintf "\\draw[big inst map] (s%dr) to[looseness=0.8, out=-90, in=-90] (s%dl);" r l in
+            s :: acc) imap []
+        |> String.concat "\n"
+      in
+      let imap = match Rt.map r with
+        | None -> Fun.of_list (List.init ((Rt.lhs r).Big.p.s) (fun i -> (i, i)))
+        | Some imap -> imap
+      in draw_arrows imap
     in
     Printf.sprintf
       {|
