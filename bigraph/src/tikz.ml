@@ -1,14 +1,19 @@
 open IntSet
 
 type options = {
-  mutable spacing : float;
-  mutable link_step_size : int
-}
+  mutable spacing : float [@default 1.0];
+  mutable link_step_size : int [@default 50]
+} [@@deriving yojson]
 
 let defaults = {
   spacing = 1.0;
   link_step_size = 50;
 }
+
+let read_config json =
+  let cfg = options_of_yojson json in
+  defaults.spacing <- cfg.spacing;
+  defaults.link_step_size <- cfg.link_step_size
 
 let standalone_header =
 {|
@@ -108,9 +113,12 @@ let num_connections e =
 let gen_links b =
   let ports_dir_map = Hashtbl.create (Nodes.size b.Big.n) in
   let next_dir n =
-    match Hashtbl.find_opt ports_dir_map n with
-    | Some d -> Hashtbl.replace ports_dir_map n (d + defaults.link_step_size); d
-    | None -> Hashtbl.add ports_dir_map n defaults.link_step_size; 0
+    (* Always enter names from below *)
+    if Str.string_match (Str.regexp "name_*") n 0 then -90
+    else
+      match Hashtbl.find_opt ports_dir_map n with
+      | Some d -> Hashtbl.replace ports_dir_map n (d + defaults.link_step_size); d
+      | None -> Hashtbl.add ports_dir_map n defaults.link_step_size; 0
   in
   let output_closure e =
     if Link.Ports.cardinal e.Link.p = 0 then "" else
@@ -281,7 +289,7 @@ let gen_tikz ?(left=true) b = gen_leaf_nodes left b ^ gen_regions b ^ gen_names 
 let tikz_state b =
   let ctrl_str =
     List.fold_right
-      (fun n acc -> acc ^ ",\n" ^ n ^ "/.append style = {draw}")
+      (fun n acc -> acc ^ ",\n" ^ n ^ "/.append style = {draw, rounded corners=0.8}")
       (get_all_control_names b) ""
   in
   Printf.sprintf

@@ -7,7 +7,9 @@
 type options = {
   mutable spacing : float;
   mutable link_step_size : int
-}
+} [@@deriving yojson]
+
+val read_config : Yojson.Safe.t -> unit
 
 val big_to_tikz : Big.t -> string
 (** [big_to_tikz b] compute a string expressing bigraph [b] in [tikz]
