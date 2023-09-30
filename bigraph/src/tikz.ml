@@ -2,18 +2,22 @@ open IntSet
 
 type options = {
   mutable spacing : float [@default 1.0];
-  mutable link_step_size : int [@default 50]
+  mutable link_step_size : int [@default 50];
+  mutable numerical_instmap : bool [@default false]
 } [@@deriving yojson]
 
 let defaults = {
   spacing = 1.0;
   link_step_size = 50;
+  numerical_instmap = false;
 }
 
 let read_config json =
+  yojson_of_options defaults |> Yojson.Safe.to_string |> print_endline;
   let cfg = options_of_yojson json in
   defaults.spacing <- cfg.spacing;
-  defaults.link_step_size <- cfg.link_step_size
+  defaults.link_step_size <- cfg.link_step_size;
+  defaults.numerical_instmap <- cfg.numerical_instmap
 
 let standalone_header =
 {|
@@ -243,7 +247,7 @@ let gen_fit_nodes levels b left =
   let nodeDefns ls = List.fold_left (fun acc l -> acc ^ nodeDef l) "" ls in
   List.fold_left (fun acc ls -> acc ^ nodeDefns ls) "" levels
 
-let gen_leaf_nodes left b =
+let gen_leaf_nodes ?instmap left b =
   let levels = Sparse.levels b.Big.p.nn |> List.rev in
   let leafs = leaves b.Big.p left |> List.rev in
   let outputNode prev c n =
@@ -262,7 +266,16 @@ let gen_leaf_nodes left b =
   in
   let outputSite prev s =
     let outS loc =
-      Printf.sprintf "\n\\node[big site, %s] (%s){};" loc (ntype_str s)
+      let outPlain = Printf.sprintf "\n\\node[big site, %s] (%s) {};" loc (ntype_str s)
+      in if not defaults.numerical_instmap then outPlain else
+        match instmap with
+          | None -> outPlain
+          | Some imap ->
+            let num =
+              let n = match s with | `S (n, _) -> n | _ -> -1 in
+              if left then n else Base.safe @@ Fun.apply imap n
+            in
+            Printf.sprintf "\n\\node[big site, %s] (%s) {%d};" loc (ntype_str s) num
     in
     if prev != `None then
       outS (Printf.sprintf "right=%.2f of %s," defaults.spacing (ntype_str prev))
@@ -283,7 +296,8 @@ let gen_leaf_nodes left b =
   in
   ls ^ gen_fit_nodes (List.map IntSet.elements levels) b left
 
-let gen_tikz ?(left=true) b = gen_leaf_nodes left b ^ gen_regions b ^ gen_names b ^ gen_links b
+let gen_tikz ?(left=true) ?instmap b =
+  gen_leaf_nodes ?instmap:instmap left b ^ gen_regions b ^ gen_names b ^ gen_links b
 
 (* Generat tikz string *)
 let tikz_state b =
@@ -331,17 +345,20 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
         (fun n acc -> acc ^ ",\n" ^ n ^ "/.append style = {draw}")
         allCtrls ""
     in
+    let imap = match Rt.map r with
+      | None -> Fun.of_list (List.init ((Rt.lhs r).Big.p.s) (fun i -> (i, i)))
+      | Some imap -> imap
+    in
     let draw_inst_map =
-      let draw_arrows imap =
+      let draw_arrows im =
         Fun.fold (fun r l acc ->
             let s = Printf.sprintf "\\draw[big inst map] (s%dr) to[looseness=0.8, out=-90, in=-90] (s%dl);" r l in
-            s :: acc) imap []
+            s :: acc) im []
         |> String.concat "\n"
       in
-      let imap = match Rt.map r with
-        | None -> Fun.of_list (List.init ((Rt.lhs r).Big.p.s) (fun i -> (i, i)))
-        | Some imap -> imap
-      in draw_arrows imap
+      if not defaults.numerical_instmap then
+        draw_arrows imap
+      else ""
     in
     Printf.sprintf
       {|
@@ -365,5 +382,9 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
   \end{tikzpicture}
   \end{document}
     |}
-    standalone_header ctrl_str (gen_tikz ~left:true (Rt.lhs r)) (gen_tikz ~left:false (Rt.rhs r)) (draw_inst_map)
+      standalone_header
+      ctrl_str
+      (gen_tikz ~left:true ?instmap:(Some imap) (Rt.lhs r))
+      (gen_tikz ~left:false ?instmap:(Some imap) (Rt.rhs r))
+      (draw_inst_map)
 end

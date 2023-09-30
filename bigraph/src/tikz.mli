@@ -6,7 +6,8 @@
 (** Configuration options *)
 type options = {
   mutable spacing : float;
-  mutable link_step_size : int
+  mutable link_step_size : int;
+  mutable numerical_instmap : bool
 } [@@deriving yojson]
 
 val read_config : Yojson.Safe.t -> unit
