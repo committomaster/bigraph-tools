@@ -181,6 +181,8 @@ let shift i bs =
 
 let ordinal i = Z.sub (Z.pow (Z.of_int 2) i) Z.one
 
+let to_list = elements
+
 (* Iterators *)
 let to_seq_from x bs =
   fold (fun i s -> if i >= x then Seq.cons i s else s) bs Seq.empty
