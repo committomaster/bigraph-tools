@@ -171,14 +171,15 @@ type daction = {
   action_id : Id.t;
   action_rules : Id.t list;
   action_reward : exp option;
+  action_loc : Loc.t
 }
 
 type dbrs = {
-  dbrs_pri : pr_exp list;
+  dbrs_pri : pr_exp list * Loc.t;
   dbrs_init : init_exp;
-  dbrs_params : param_exp list;
-  dbrs_actions : daction list;
-  dbrs_preds : pred_id list;
+  dbrs_params : param_exp list * Loc.t;
+  dbrs_actions : daction list * Loc.t;
+  dbrs_preds : pred_id list * Loc.t;
   dbrs_loc : Loc.t;
   dbrs_type : Rs.rs_type;
 }
@@ -242,6 +243,29 @@ let loc_of_big_exp = function
   | Big_ion e -> loc_of_ion_exp e
   | Big_close e -> e.cl_loc
   | Big_sub e -> e.sub_loc
+
+let loc_of_dec = function
+  | Dctrl (Atomic (_, p)) | Dctrl (Non_atomic (_, p)) -> p
+  | Dint d | Dfloat d | Dstr d -> d.d_loc
+  | Dbig d -> loc_of_dbig d
+  | Dreact d -> loc_of_dreact d
+
+let loc_of_param = function
+  | Param_int (_, _, p)
+  | Param_float (_, _, p)
+  | Param_str (_, _, p) -> p
+
+let loc_of_init = function
+  | Init (_, p)
+  | Init_fun (_, _, p) -> p
+
+let loc_of_pred = function
+  | Pred_id (_, _, p)
+  | Pred_id_fun (_, _, _, p) -> p
+
+let loc_of_pclass = function
+  | Pr_red (_, p)
+  | Pr (_, p) -> p
 
 let names_of_closures = List.fold_left (fun acc c -> c.cl_name :: acc) []
 

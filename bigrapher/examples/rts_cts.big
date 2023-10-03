@@ -180,37 +180,37 @@ fun react r_P(t,u) =
   -[ inf ]->
   share (id(2) || M_P{r,x}.(id | A{a}))
   by psi_3
-  in (id(1,{a,x}) || (S_L(t){b} | S_L(u){c}) || /r);  
+  in (id(1,{a,x}) || (S_L(t){b} | S_L(u){c}) || /r);
 
 # Reaction rule 9
-fun react r_B(l) = 
+fun react r_B(l) =
   m_l(l) || /r M_P{r,x}.(id | A{d})
   -[ inf ]->
   m_b(l) || /r M_P{r,x}.(id | A{d});
-  
+
 # Reaction rule 10
 fun big clr(t) =
   share (id || M{r,x}.(id | A{a}))
   by psi_1
   in (id(1,{a,x}) || S_C(t){b} || /r);
 
-fun react r_UD(t) = 
+fun react r_UD(t) =
   share (id || M_D{r,x}.(id | A{a}))
   by psi_1
   in (id(1,{a,x}) || S_C(t){b} || /r)
   -[ inf ]->
-  clr(t);  
+  clr(t);
 
 # Reaction rule 11
-fun react r_UP(t) = 
+fun react r_UP(t) =
   share (id || M_P{r,x}.(id | A{a}))
   by psi_1
   in (id(1,{a,x}) || S_C(t){b} || /r)
   -[ inf ]->
-  clr(t);    
+  clr(t);
 
 # Reaction rule 12
-fun react r_UC(t) = 
+fun react r_UC(t) =
   share (id || M{r,x}.(id | A{a}))
   by psi_1
   in (id(1,{a,x}) || S_C(t){a} || /r)
@@ -220,7 +220,7 @@ fun react r_UC(t) =
   in (id(1,{a,x}) || S(t){a} || /r);
 
 
-# Phi_1: At least a trasmission error occurs
+# Phi_1: At least a transmission error occurs
 big error = S_E{x};
 
 # Phi_2: Collision occurs

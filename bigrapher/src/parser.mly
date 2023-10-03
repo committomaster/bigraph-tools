@@ -60,7 +60,6 @@ open Bigraph
 %token            LSBR RSBR LCBR RCBR LPAR RPAR
 %token            COLON SEMICOLON COMMA
 %token            ABS
-
 %token            PIPE DPIPE
 %token            DOT
 
@@ -209,7 +208,7 @@ rs:
     END
     {
       { dbrs_type;
-	dbrs_params;
+	dbrs_params = (dbrs_params, make $loc);
 	dbrs_init;
         dbrs_pri;
 	dbrs_actions;
@@ -232,12 +231,12 @@ rs_type:
 
 preds:
   | /* EMPTY */
-    { [ ] }
+    { ([ ], make $loc) }
   | PREDS;
     EQUAL;
     l = delimited(LCBR, separated_nonempty_list(COMMA, pred_def), RCBR);
     SEMICOLON
-    { l }
+    { (l, make $loc) }
 ;
 
 pred_def:
@@ -251,12 +250,12 @@ pred_def:
 
 actions:
   | /* EMPTY */
-    { [ ] }
+    { ([ ], make $loc) }
   | ACTIONS;
     EQUAL;
     l = delimited(LSBR, separated_nonempty_list(COMMA, action_def), RSBR);
     SEMICOLON
-    { l }
+    { (l, make $loc) }
 ;
 
 action_def:
@@ -264,7 +263,7 @@ action_def:
     action_reward = option(delimited(LSBR, exp, RSBR));
     EQUAL;
     action_rules = delimited(LCBR, separated_nonempty_list(COMMA, IDE), RCBR)
-    { { action_id; action_rules; action_reward; } }
+    { { action_id; action_rules; action_reward; action_loc = make $loc; } }
 ;
 
 init:
@@ -381,7 +380,7 @@ rules:
     EQUAL;
     l = delimited(LSBR, separated_list(COMMA, priority_class), RSBR);
     SEMICOLON
-    { l }
+    { (l, make $loc) }
 ;
 
 rule_ide:
