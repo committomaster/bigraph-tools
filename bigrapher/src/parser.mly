@@ -87,11 +87,11 @@ dec_list:
 
 dec:
   | d = preceded(INT, dec_gen)
-    { Dint d }
+    { Dint (d, make $loc) }
   | d = preceded(FLOAT, dec_gen)
-    { Dfloat d }
+    { Dfloat (d, make $loc) }
   | d = preceded(STRING, dec_gen)
-    { Dstr d }
+    { Dstr (d, make $loc) }
   | d = dec_ctrl
     { Dctrl d }
   | d = dec_big

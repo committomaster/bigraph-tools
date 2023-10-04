@@ -130,9 +130,9 @@ type dreact =
 
 type dec =
   | Dctrl of dctrl
-  | Dint of dexp
-  | Dfloat of dexp
-  | Dstr of dexp
+  | Dint of dexp * Loc.t
+  | Dfloat of dexp * Loc.t
+  | Dstr of dexp * Loc.t
   | Dbig of dbig
   | Dreact of dreact
 
@@ -245,8 +245,8 @@ let loc_of_big_exp = function
   | Big_sub e -> e.sub_loc
 
 let loc_of_dec = function
-  | Dctrl (Atomic (_, p)) | Dctrl (Non_atomic (_, p)) -> p
-  | Dint d | Dfloat d | Dstr d -> d.d_loc
+  | Dctrl (Atomic (_, p)) | Dctrl (Non_atomic (_, p))
+  | Dint (_, p) | Dfloat (_, p) | Dstr (_, p) -> p
   | Dbig d -> loc_of_dbig d
   | Dreact d -> loc_of_dreact d
 

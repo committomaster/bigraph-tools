@@ -10,10 +10,10 @@ let store lexbuf =
 let init () =
   comments := List.rev !comments
 
-let is_consecutive p0 p1 =
+let is_consecutive p0 p1 = (* FIX *)
   (Loc.(p0.lend.Lexing.pos_lnum + 1 = p1.lstart.Lexing.pos_lnum) (* next line *)
-   && (p1.lstart.Lexing.pos_cnum - p1.lstart.Lexing.pos_bol = 0)) (* whole line *)
-  || Loc.(p0.lend.Lexing.pos_lnum  = p1.lstart.Lexing.pos_lnum) (* same line *)
+   && (p1.lstart.Lexing.pos_cnum - p1.lstart.Lexing.pos_bol = 0)) (* whole line -- initial white spaces mess this up! *)
+  || Loc.(p0.lend.Lexing.pos_lnum = p1.lstart.Lexing.pos_lnum) (* same line *)
 
 let before_p xp p =
   Loc.(xp.lstart.Lexing.pos_lnum < p.lstart.Lexing.pos_lnum)
@@ -38,7 +38,7 @@ let next p f =
   in
   aux [] !comments |> List.rev
 
-let next_block p = (* FIX consecutive but same comment *)
+let next_block p =
   let rec aux last_p res = function
     | [] -> res
     | (c, p) :: xs ->

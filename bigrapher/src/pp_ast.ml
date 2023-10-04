@@ -143,7 +143,7 @@ let rec pp_bexp fmt = function
       fprintf fmt "@[<hov 2>%s/{@[<hov 1>%a@]}@]" out_name pp_strings
         in_names
   | Big_wire (Close_exp closures, bexp, _) as p_bexp ->
-      fprintf fmt "@[<hov 2>@[<h 2>%a@]@;%a@]"
+      fprintf fmt "@[<hov 2>@[<hov 0>%a@]@;%a@]"
         (pp_print_list
            ~pp_sep:(fun fmt () -> fprintf fmt "@ ")
            (fun fmt { cl_name; _ } -> fprintf fmt "/%s" cl_name))
@@ -199,11 +199,11 @@ let pp_dec fmt = function
   | Dctrl (Atomic (exp, _)) ->
       fprintf fmt "@[<hov 2>atomic %a;@]" pp_ctrl exp
   | Dctrl (Non_atomic (exp, _)) -> fprintf fmt "@[<hov 2>%a;@]" pp_ctrl exp
-  | Dint { d_id; d_exp; _ } ->
+  | Dint ({ d_id; d_exp; _ }, _) ->
       fprintf fmt "@[<hov 2>int %s =@;@[<hov 2>%a;@]@]" d_id pp_exp d_exp
-  | Dfloat { d_id; d_exp; _ } ->
+  | Dfloat ({ d_id; d_exp; _ }, _) ->
       fprintf fmt "@[<hov 2>float %s =@;@[<hov 2>%a;@]@]" d_id pp_exp d_exp
-  | Dstr { d_id; d_exp; _ } ->
+  | Dstr ({ d_id; d_exp; _ }, _) ->
       fprintf fmt "@[<hov 2>string %s =@;@[<hov 2>%a;@]@]" d_id pp_exp d_exp
   | Dbig (Big_exp (id, exp, _)) ->
       fprintf fmt "@[<hov 2>big %s =@;@[<hov 2>%a;@]@]" id pp_bexp exp

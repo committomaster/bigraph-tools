@@ -1039,18 +1039,18 @@ struct
           upd id (Ctrl (Ctrl.{s=id; p=[]; i=ar})) p
       | Dctrl (Non_atomic (Ctrl_fun_exp (id, forms, ar, _), p)) ->
           upd id (Ctrl_fun (ar, forms)) p
-      | Dint d ->
+      | Dint (d, p) ->
           upd d.d_id
             (cast_int (eval_exp d.d_exp ScopeMap.empty env) d.d_loc)
-            d.d_loc
-      | Dfloat d ->
+            p
+      | Dfloat (d, p) ->
           upd d.d_id
             (cast_float (eval_exp d.d_exp ScopeMap.empty env) d.d_loc)
-            d.d_loc
-      | Dstr d ->
+            p
+      | Dstr (d, p) ->
           upd d.d_id
             (cast_str (eval_exp d.d_exp ScopeMap.empty env) d.d_loc)
-            d.d_loc
+            p
       | Dbig (Big_exp (id, exp, p)) ->
           let b_v, env_t' = eval_big exp ScopeMap.empty env env_t in
           update c id (Big b_v) p env env_t'
