@@ -29,6 +29,9 @@ Test BigraphER format.
   > ; do
   >   echo "${model}";
   >   bigrapher format -q -N "$model" | bigrapher full --no-colors --debug -M 140;
+  >   bigrapher format -q -N -o out1.big "$model";
+  >   bigrapher format -q -N -o out2.big out1.big;
+  >   diff -c out1.big out2.big;
   > done
   ../examples/rts_cts.big
   Type:           Stochastic BRS

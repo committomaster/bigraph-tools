@@ -1039,18 +1039,18 @@ struct
           upd id (Ctrl (Ctrl.{s=id; p=[]; i=ar})) p
       | Dctrl (Non_atomic (Ctrl_fun_exp (id, forms, ar, _), p)) ->
           upd id (Ctrl_fun (ar, forms)) p
-      | Dint d ->
+      | Dint (d, p) ->
           upd d.d_id
             (cast_int (eval_exp d.d_exp ScopeMap.empty env) d.d_loc)
-            d.d_loc
-      | Dfloat d ->
+            p
+      | Dfloat (d, p) ->
           upd d.d_id
             (cast_float (eval_exp d.d_exp ScopeMap.empty env) d.d_loc)
-            d.d_loc
-      | Dstr d ->
+            p
+      | Dstr (d, p) ->
           upd d.d_id
             (cast_str (eval_exp d.d_exp ScopeMap.empty env) d.d_loc)
-            d.d_loc
+            p
       | Dbig (Big_exp (id, exp, p)) ->
           let b_v, env_t' = eval_big exp ScopeMap.empty env env_t in
           update c id (Big b_v) p env env_t'
@@ -1210,13 +1210,13 @@ struct
     store
 
   let eval_model c m env =
-    let env_t = store_decs c m.model_decs m.model_rs.dbrs_actions env [] in
-    store_params c m.model_rs.dbrs_params env;
+    let env_t = store_decs c m.model_decs (fst m.model_rs.dbrs_actions) env [] in
+    store_params c (fst m.model_rs.dbrs_params) env;
     let b, env_t' = eval_init m.model_rs.dbrs_init env env_t in
     let p, env_t'' =
-      eval_prs env env_t' m.model_rs.dbrs_pri m.model_rs.dbrs_loc
+      eval_prs env env_t' (fst m.model_rs.dbrs_pri) m.model_rs.dbrs_loc
     in
-    let preds, env_t''' = eval_preds env env_t'' m.model_rs.dbrs_preds in
+    let preds, env_t''' = eval_preds env env_t'' (fst m.model_rs.dbrs_preds) in
     (b, p, preds, env_t''')
 
   (******** EXPORT STORE *********)

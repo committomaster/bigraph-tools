@@ -544,14 +544,20 @@ struct
     try
       match Cmd.defaults.fmt_out with
       | None ->
-          Pp_ast.pp Format.std_formatter ~margin:Cmd.defaults.fmt_columns
-            ~sort:Cmd.defaults.fmt_norm ast
+          Pp_ast.pp Format.std_formatter
+            ~margin:Cmd.defaults.fmt_columns
+            ~sort:Cmd.defaults.fmt_norm
+            ~strip_comments:Cmd.defaults.fmt_no_comments
+            ast
       | Some file ->
           print_msg fmt `yellow ("Saving formatted model to " ^ file ^ " ...");
           let ch_out = open_out file in
           Pp_ast.pp
             (Format.formatter_of_out_channel ch_out)
-            ~margin:Cmd.defaults.fmt_columns ~sort:Cmd.defaults.fmt_norm ast;
+            ~margin:Cmd.defaults.fmt_columns
+            ~sort:Cmd.defaults.fmt_norm
+            ~strip_comments:Cmd.defaults.fmt_no_comments
+            ast;
           print_fun fmt `white
             Cmd.(defaults.verb)
             file

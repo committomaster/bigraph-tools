@@ -149,7 +149,7 @@ val ion : Link.Face.t -> Ctrl.t -> t
 val ion_chk : Link.Face.t -> Ctrl.t -> t
 (** Same as {!Big.ion} but with arity check.
 
-    @raise CONTROL_ERROR
+    @raise CTRL_ERROR
       when the set of names has size different than the arity of [c]. *)
 
 val atom : Link.Face.t -> Ctrl.t -> t
@@ -158,7 +158,7 @@ val atom : Link.Face.t -> Ctrl.t -> t
 val atom_chk : Link.Face.t -> Ctrl.t -> t
 (** Same as {!Big.ion_chk} but without the site.
 
-    @raise CONTROL_ERROR
+    @raise CTRL_ERROR
       when the set of names has size different than the arity of [c]. *)
 
 val sub : inner:Link.Face.t -> outer:Link.Face.t -> t

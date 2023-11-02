@@ -37,6 +37,7 @@ type settings = {
   mutable fmt_columns : int;
   mutable fmt_norm : bool;
   mutable fmt_out : file option;
+  mutable fmt_no_comments : bool;
   mutable progress_ascii : bool;
   mutable tikz_config : file option;
 }
@@ -76,6 +77,7 @@ let defaults =
     fmt_columns = 80;
     fmt_norm = false;
     fmt_out = None;
+    fmt_no_comments = false;
     progress_ascii = false;
     tikz_config = None;
   }
@@ -214,6 +216,8 @@ let eval_config fmt () =
               (string_of_file defaults.export_transition_rewards) );
         ( "fmt_columns",
           fun fmt () -> fprintf fmt "@[<hov>%d@]" defaults.fmt_columns );
+        ( "fmt_no_comments",
+          fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.fmt_no_comments );
         ( "fmt_norm",
           fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.fmt_norm );
         ( "fmt_out",
@@ -534,6 +538,12 @@ let columns =
     & opt int defaults.fmt_columns
     & info [ "W"; "wrap" ] ~docv:"INT" ~doc)
 
+and no_comments =
+  let doc =
+    "Remove comments from the formatted model."
+  in
+  Arg.(value & flag & info [ "no_comments"; ] ~doc)
+
 and norm =
   let doc =
     "Enable model normalisation, i.e. rules, predicates, and actions\n\
@@ -630,7 +640,6 @@ let check_cmd =
     defaults.out_format <- ext;
     defaults.export_decls <- decls;
     defaults.quiet <- quiet;
-    (* Check if it works *)
     defaults.verb <- verbose;
     defaults.warn <- warn;
     defaults.colors <- not nocols
@@ -646,26 +655,25 @@ let check_cmd =
 
 let format_cmd =
   let doc = "Automatically reformat a model."
-  and fmt_opts consts debug quiet verbose warn nocols columns norm format =
+  and fmt_opts consts debug quiet verbose warn nocols columns no_comments norm format =
     defaults.consts <- consts;
     defaults.debug <- debug;
     defaults.quiet <- quiet;
-    (* Check if it works *)
     defaults.verb <- verbose;
     defaults.warn <- warn;
     defaults.colors <- not nocols;
     defaults.fmt_columns <- columns;
+    defaults.fmt_no_comments <- no_comments;
     defaults.fmt_norm <- norm;
     defaults.fmt_out <- format
   in
   let fmt_opts_t =
     Term.(
       const fmt_opts $ consts $ debug $ quiet $ verbose $ warn $ nocols
-      $ columns $ norm $ format)
+      $ columns $ no_comments $ norm $ format)
   in
   Cmd.v
     (Cmd.info "format" ~doc ~exits:Cmd.Exit.defaults ~man:[])
-    (* Check initfile and quiet *)
     Term.(const run_format $ fmt_opts_t $ mdl_file)
 
 let full_cmd =

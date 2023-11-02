@@ -41,17 +41,11 @@ let identifier = ['a'-'z'] ['a'-'z' 'A'-'Z' '0'-'9' '_' '\'']*
 let comment = '#' [^'\r' '\n']* (newline | eof)
 let string_literal = '\"' ['a'-'z' 'A'-'Z' '0'-'9' '-' '_' '\'']* '\"'
 
-let argv_sep = "\n"
-let const = ("--const" | "-c") argv_sep
-let format = ("--format" | "-f") argv_sep
-let path = [^'\r' '\n']+
-let big = path ".big"
-
 (* RULES *)
 
 rule token =  parse
   | blank+                  { token lexbuf }
-  | (newline | comment)     { Lexing.new_line lexbuf; token lexbuf }
+  | newline                 { Lexing.new_line lexbuf; token lexbuf }
   | int_literal             { read_int lexbuf }
   | float_literal           { read_float lexbuf }
   | string_literal          { CSTRING (Lexing.lexeme lexbuf) }
@@ -110,6 +104,7 @@ rule token =  parse
   | "!"                     { BANG }
   | ctrl_identifier         { CIDE (Lexing.lexeme lexbuf) }
   | identifier              { IDE (Lexing.lexeme lexbuf) }
+  | comment                 { Comments.store lexbuf; token lexbuf }
   | eof                     { EOF }
   | _ as c                  { raise (ERROR (Unknown_char c, Loc.curr lexbuf)) }
 
