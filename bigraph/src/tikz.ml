@@ -45,7 +45,7 @@ let standalone_header =
 (* Util functions *)
 let sanitise_lbls = Str.global_replace (Str.regexp "_") "\\_"
 
-let ctrl_name c = String.uncapitalize_ascii @@ Ctrl.name c
+let ctrl_name c = "_BIG_" ^ (String.uncapitalize_ascii @@ Ctrl.name c)
 
 (* Create the tree structure through lists (in order) *)
 type ntype = [ `N of int | `S of int * bool | `None ]
@@ -72,6 +72,7 @@ let leaves pg isLeft =
       let children = List.map go ns |> List.concat in
       children @ ss
   in
+  (* TODO: Doesn't handle id only bigraphs *)
   let top =
     List.init pg.Place.r (fun i -> i)
     |> List.map (fun r -> Sparse.chl pg.Place.rn r |> IntSet.elements)
@@ -200,12 +201,13 @@ let gen_regions b =
   in
   let nodeDef r fit =
     let fit_str =
-      List.map
+      match fit with
+      | [] -> ""
+      | fs -> List.map
         (fun i -> "(n" ^ string_of_int i ^ ")(n" ^ string_of_int i ^ "l)")
-        fit
-      |> String.concat ""
+        fs |> String.concat "" |> fun s -> "fit=" ^ s
     in
-    Printf.sprintf "\n\\node[big region, fit=%s] (r%d) {};" fit_str r
+    Printf.sprintf "\n\\node[big region, %s] (r%d) {};" fit_str r
   in
   List.fold_left
     (fun acc r ->
