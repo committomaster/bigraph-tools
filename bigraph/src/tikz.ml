@@ -339,7 +339,9 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
 
   let rr_to_tikz (r : t) =
     let allCtrls =
-      get_all_control_names (Rt.lhs r) @ get_all_control_names (Rt.rhs r)
+      get_all_control_names (Rt.lhs r)
+      @ get_all_control_names (Rt.rhs r)
+      @ List.concat_map (fun c -> get_all_control_names c.AppCond.pred) (Rt.conds r)
       |> List.sort_uniq String.compare
     in
     let ctrl_str =
@@ -362,6 +364,41 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
         draw_arrows imap
       else ""
     in
+    let draw_conds =
+      let draw_cond x_shift c =
+        let open AppCond in
+    Printf.sprintf
+        {|
+  \begin{scope}[shift={($(lhs.south) + (%2f,-1)$)}, scale=0.66, transform shape]
+  \node[] (start) {$\langle %s$,};
+
+  \begin{scope}[shift={(1,0)}]
+  %s
+  \end{scope}
+
+  \node[right=1.2 of start, inner sep=0.5] (end) {, $%s \rangle$};
+\end{scope}
+        |}
+        x_shift
+        (if c.neg then "-" else "+")
+        (gen_tikz c.pred)
+        (match c.where with | Ctx -> "\\uparrow" | Param -> "\\downarrow")
+      in
+      if List.length (Rt.conds r) == 0 then
+        ""
+      else
+        let cond_str = List.fold_left (fun (acc, shift) c ->
+            let cstr = draw_cond shift c in
+            (cstr :: acc, shift +. 2.)
+          ) ([], 0.5) (Rt.conds r)
+        |> fst |> List.rev |> String.concat ""
+        in
+        {|
+          \begin{scope}[shift={($(lhs.south) + (0,-1)$)}, scale=0.66, transform shape]
+            \node[] (if) {\textbf{if}};"
+          \end{scope}
+        |} ^ cond_str
+    in
     Printf.sprintf
       {|
   %s
@@ -381,6 +418,8 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
   %s
 
     \node[xshift=0] at ($(lhs.east)!0.5!(rhs.west)$) {$\rrul$};
+
+  %s
   \end{tikzpicture}
   \end{document}
     |}
@@ -389,4 +428,5 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
       (gen_tikz ~left:true ?instmap:(Some imap) (Rt.lhs r))
       (gen_tikz ~left:false ?instmap:(Some imap) (Rt.rhs r))
       (draw_inst_map)
+      (draw_conds)
 end
