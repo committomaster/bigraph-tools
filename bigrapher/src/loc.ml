@@ -21,3 +21,10 @@ let curr lexbuf = { lstart = lexbuf.lex_start_p; lend = lexbuf.lex_curr_p }
 let make (lstart, lend) = { lstart; lend }
 
 let dummy_loc = { lstart = Lexing.dummy_pos; lend = Lexing.dummy_pos }
+
+let pp_debug fmt loc =
+  fprintf fmt "@[lines %i-%i, characters %i-%i@]@,"
+    loc.lstart.pos_lnum
+    loc.lend.pos_lnum
+    (col_offset loc.lstart)
+    (col_offset loc.lend)

@@ -10,9 +10,8 @@ let store lexbuf =
 let init () =
   comments := List.rev !comments
 
-let is_consecutive p0 p1 = (* FIX *)
-  (Loc.(p0.lend.Lexing.pos_lnum + 1 = p1.lstart.Lexing.pos_lnum) (* next line *)
-   && (p1.lstart.Lexing.pos_cnum - p1.lstart.Lexing.pos_bol = 0)) (* whole line -- initial white spaces mess this up! *)
+let is_consecutive p0 p1 =
+  Loc.(p0.lend.Lexing.pos_lnum + 1 = p1.lstart.Lexing.pos_lnum) (* next line *)
   || Loc.(p0.lend.Lexing.pos_lnum = p1.lstart.Lexing.pos_lnum) (* same line *)
 
 let before_p xp p =
@@ -20,9 +19,6 @@ let before_p xp p =
 
 let before_p_end xp p =
   Loc.(xp.lstart.Lexing.pos_lnum <= p.lend.Lexing.pos_lnum)
-
-let after_p_end xp p =
-  Loc.(xp.lstart.Lexing.pos_lnum >= p.lend.Lexing.pos_lnum)
 
 let trim c =
   String.sub c 1 ((String.length c) - 1) |> String.trim
@@ -38,11 +34,11 @@ let next p f =
   in
   aux [] !comments |> List.rev
 
-let next_block p =
+let next_block p p_next =
   let rec aux last_p res = function
     | [] -> res
     | (c, p) :: xs ->
-      if is_consecutive last_p p
+      if (is_consecutive last_p p) && (before_p p p_next)
       then ( comments := xs;
              aux p  ((trim c, p) :: res) xs )
       else res
@@ -75,11 +71,21 @@ let pp fmt columns c =
                   fprintf fmt "@[<h 0>%s@]" c))
     fmt
 
-(* Comments before p *)
+(* Comments before position p.
+
+   # cccccc
+   # cccccc
+
+   # cccccc
+   # cccccc
+
+   # cccccc           no new line if this is attached
+   xxxxxxxxxxxxxxx p.lstart
+
+*)
 let pp_before fmt strip_comments columns p =
   if strip_comments then ()
   else Format.(
-    fprintf fmt "@[<v 0>";
     let rec pp_list = function
       | [] -> ()
       | [(c, p_last)] ->
@@ -91,45 +97,49 @@ let pp_before fmt strip_comments columns p =
          fprintf fmt "@;";
          if not (is_consecutive p0 p1) then fprintf fmt "@;";
          pp_list ((c1, p1) :: cs))
-    in
-    (pp_list (next p before_p));
+    and comments = next p before_p in
+    fprintf fmt "@[<v 0>";
+    pp_list comments;
     fprintf fmt "@]")
 
-let pp_after fmt strip_comments columns p =
+(* Comments before or on the same line of position p and consecutive
+   comments before lexeme starting at p_next. No new line is added. *)
+let pp_after fmt strip_comments columns p p_next =
   if strip_comments then ()
   else
-    ( (* Comments before or on the same line of p *)
-      match next p before_p_end with
-    | [] -> ()
-    | cs ->
-      Format.(fprintf fmt "@;@[<v 0>";
-              let rec pp_list = function
-                | [] -> ()
-                | [(c, _)] -> pp fmt columns c;
-                | (c0, p0) :: (c1, p1) :: cs ->
-                  (pp fmt columns c0;
-                   fprintf fmt "@;";
-                   if not (is_consecutive p0 p1) then fprintf fmt "@;";
-                   pp_list ((c1, p1) :: cs))
-              in
-              pp_list cs;
-              fprintf fmt "@]");
-      (* Block of consecutive comments starting at p + 1 *)
-      (match next_block p with
-       | [] -> ()
-       | cs ->
-         Format.(fprintf fmt "@;@[<v 0>";
-                 pp_print_list
+    (
+      (*Format.fprintf fmt "pp_after p=%a p_next=%a@;" Loc.pp_debug p Loc.pp_debug p_next;*)
+      match (next p before_p_end) @ (next_block p p_next) with
+      | [] -> ()
+      | cs ->
+        Format.(fprintf fmt "@;@[<v 0>";
+                (List.map fst cs
+                 |> pp_print_list
                    ~pp_sep:(fun fmt () -> fprintf fmt "@;")
-                   (fun fmt (c, _) -> pp fmt columns c)
-                   fmt cs;
-                 fprintf fmt "@]"))
+                   (fun fmt c -> pp fmt columns c) fmt);
+                fprintf fmt "@]")
     )
 
-let pp_before_after fmt strip_comments margin p f =
-  pp_before fmt strip_comments margin p;
+let pp_before_after fmt strip_comments columns p p_next f =
+  pp_before fmt strip_comments columns p;
   f ();
-  pp_after fmt strip_comments margin p
+  pp_after fmt strip_comments columns p p_next
+
+(* Print a list of lexemes. p_next is the location of the first lexeme
+   after the list. *)
+let pp_list strip_comments columns ~pp_sep ~lex_loc ~lex_pp ~p_next fmt lex_list =
+  let is_first = ref true
+  and head_loc = function
+  | [] -> p_next
+  | l::_ -> lex_loc l in
+  let rec aux = function
+    | [] -> ()
+    | l :: list ->
+      (if !is_first then is_first := false else pp_sep fmt ();
+       pp_before_after fmt strip_comments columns (lex_loc l) (head_loc list)
+         (fun () -> Format.fprintf fmt "%a" lex_pp l);
+       aux list)
+  in aux lex_list
 
 let pp_all fmt strip_comments columns p =
   if strip_comments then ()

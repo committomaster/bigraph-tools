@@ -317,7 +317,7 @@ struct
 
   let export_decs fmt path m env env_t =
     print_msg fmt `yellow ("Exporting declarations to " ^ path ^ " ...");
-    S.export m.model_decs env env_t path
+    S.export (fst m.model_decs) env env_t path
       (List.map format_map Cmd.(defaults.out_format))
       fmt
       Cmd.(defaults.colors)
@@ -783,7 +783,7 @@ let () =
                   R.run fmt colors m exec_type
           end in
           let module T = struct
-            let rs_type = m.model_rs.dbrs_type
+            let rs_type = fst m.model_rs.dbrs_type
           end in
           match Cmd.(defaults.solver) with
           | Bigraph.Solver.MSAT ->

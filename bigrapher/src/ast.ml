@@ -176,15 +176,15 @@ type daction = {
 
 type dbrs = {
   dbrs_pri : pr_exp list * Loc.t;
-  dbrs_init : init_exp;
+  dbrs_init : init_exp * Loc.t;
   dbrs_params : param_exp list * Loc.t;
   dbrs_actions : daction list * Loc.t;
   dbrs_preds : pred_id list * Loc.t;
   dbrs_loc : Loc.t;
-  dbrs_type : Rs.rs_type;
+  dbrs_type : Rs.rs_type * Loc.t;
 }
 
-type model = { model_decs : dec list; model_rs : dbrs; model_loc : Loc.t }
+type model = { model_decs : (dec list * Loc.t); model_rs : dbrs; model_loc : Loc.t }
 type const = Cint of dexp | Cfloat of dexp | Cstr of dexp
 type consts = const list
 
@@ -266,6 +266,12 @@ let loc_of_pred = function
 let loc_of_pclass = function
   | Pr_red (_, p)
   | Pr (_, p) -> p
+
+let loc_of_rul_id = function
+  | Rul_id (_, p)
+  | Rul_id_fun (_, _, p) -> p
+
+let loc_of_daction a = a.action_loc
 
 let names_of_closures = List.fold_left (fun acc c -> c.cl_name :: acc) []
 

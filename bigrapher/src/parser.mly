@@ -82,7 +82,7 @@ model:
 
 dec_list:
   | decs = nonempty_list(terminated(dec, SEMICOLON))
-    { decs }
+    { (decs, make $loc) }
 ;
 
 dec:
@@ -200,16 +200,16 @@ int_list:
 rs:
   | BEGIN;
     dbrs_type = rs_type;
-    dbrs_params = list(terminated(param, SEMICOLON));
-    dbrs_init = terminated(init, SEMICOLON);
+    p = list(terminated(param, SEMICOLON));
+    i = terminated(init, SEMICOLON);
     dbrs_pri = rules;
     dbrs_actions = actions;
     dbrs_preds = preds;
     END
     {
       { dbrs_type;
-	dbrs_params = (dbrs_params, make $loc);
-	dbrs_init;
+	dbrs_params = (p, make $loc(p));
+	dbrs_init = (i, make $loc(i));
         dbrs_pri;
 	dbrs_actions;
 	dbrs_preds;
@@ -220,13 +220,13 @@ rs:
 
 rs_type:
   | BRS
-    { Rs.BRS }
+    { (Rs.BRS, make $loc) }
   | PBRS
-    { Rs.PBRS }
+    { (Rs.PBRS, make $loc) }
   | SBRS
-    { Rs.SBRS }
+    { (Rs.SBRS, make $loc) }
   | ABRS
-    { Rs.ABRS }
+    { (Rs.ABRS, make $loc) }
 ;
 
 preds:

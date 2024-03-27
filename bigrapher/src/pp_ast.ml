@@ -22,6 +22,8 @@ let pp_ctrl fmt = function
       fprintf fmt "fun ctrl @[<h 2>%s@,@[<hov 1>(%a)@]@] =@ %d" id pp_strings
         args n
 
+let pp_comma fmt () = fprintf fmt ",@ "
+
 let is_atom_exp = function
   | ENum _ | EStr _ | EVar _ | EFn _ -> true
   | EOp _ -> false
@@ -86,21 +88,21 @@ let is_same_assoc_bexp p_bexp bexp =
 let pp_ion_exp fmt = function
   | Big_ion_exp (ctrl, [], _) -> fprintf fmt "%s" ctrl
   | Big_ion_fun_exp (ctrl, args, [], _) ->
-      fprintf fmt "@[<hov 2>%s@,@[<hov 1>(%a)@]@]" ctrl
-        (pp_print_list ~pp_sep:(fun fmt () -> fprintf fmt ",@ ") pp_exp)
+      fprintf fmt "@[<hov 2>%s@,@[<hv 1>(%a)@]@]" ctrl
+        (pp_print_list ~pp_sep:pp_comma pp_exp)
         args
   | Big_ion_exp (ctrl, names, _) ->
       fprintf fmt "%s@,@[<hov 1>{%a}@]" ctrl pp_strings names
   | Big_ion_fun_exp (ctrl, args, names, _) ->
-      fprintf fmt "%s@,@[<hov 1>(%a)@]@,@[<hov 1>{%a}@]" ctrl
-        (pp_print_list ~pp_sep:(fun fmt () -> fprintf fmt ",@ ") pp_exp)
+      fprintf fmt "%s@,@[<hv 1>(%a)@]@,@[<hov 1>{%a}@]" ctrl
+        (pp_print_list ~pp_sep:pp_comma pp_exp)
         args pp_strings names
 
 let rec pp_bexp fmt = function
   | Big_var (id, _) -> fprintf fmt "%s" id
   | Big_var_fun (id, args, _) ->
-      fprintf fmt "@[<h 2>%s@,@[<hov 1>(%a)@]@]" id
-        (pp_print_list ~pp_sep:(fun fmt () -> fprintf fmt ",@ ") pp_exp)
+      fprintf fmt "@[<h 2>%s@,@[<hv 1>(%a)@]@]" id
+        (pp_print_list ~pp_sep:pp_comma pp_exp)
         args
   | Big_new_name (id, _) -> fprintf fmt "{%s}" id
   | Big_comp (a, b, _) as p_bexp ->
@@ -173,7 +175,7 @@ let pp_inst fmt = function
   | Some (eta, _) ->
       fprintf fmt "@;@[<hov 2>%@ [ %a ]@]"
         (pp_print_list
-           ~pp_sep:(fun fmt () -> fprintf fmt ",@ ")
+           ~pp_sep:pp_comma
            (fun fmt n -> fprintf fmt "%d" n))
         eta
 
@@ -211,7 +213,7 @@ let pp_dec fmt = function
       fprintf fmt
         "@[<hov 2>fun big @[<h 2>%s(@[<hov 0>%a@])@] =@;@[<hov 2>%a;@]@]" id
         (pp_print_list
-           ~pp_sep:(fun fmt () -> fprintf fmt ",@ ")
+           ~pp_sep:pp_comma
            (fun fmt arg -> fprintf fmt "%s" arg))
         args pp_bexp exp
   | Dreact (React_exp (id, _, _, lhs, rhs, label, inst, conds, _)) ->
@@ -227,15 +229,11 @@ let pp_dec fmt = function
         id pp_strings args pp_bexp lhs pp_label label pp_bexp rhs pp_inst
         inst pp_conds conds
 
-let pp_rul_id strip_comments margin fmt = function
-  | Rul_id (id, p) ->
-    Comments.pp_before_after fmt strip_comments margin p
-      (fun () -> fprintf fmt "%s" id)
-  | Rul_id_fun (id, args, p) ->
-    Comments.pp_before_after fmt strip_comments margin p
-      (fun () -> fprintf fmt "@[<hov 2>%s@,@[<hov 1>(%a)@]@]" id
-        (pp_print_list ~pp_sep:(fun fmt () -> fprintf fmt ",@ ") pp_exp)
-        args)
+let pp_rul_id fmt = function
+  | Rul_id (id, _) -> fprintf fmt "%s" id
+  | Rul_id_fun (id, args, _) -> fprintf fmt "@[<hov 2>%s@,@[<hov 1>(%a)@]@]" id
+        (pp_print_list ~pp_sep:pp_comma pp_exp)
+        args
 
 let pp_param_int fmt = function
   | Param_int_val (exp, _) -> fprintf fmt "%a" pp_exp exp
@@ -243,7 +241,7 @@ let pp_param_int fmt = function
       fprintf fmt "@[<hov 2>[ %a@ :@ %a@ :@ %a ]@]" pp_exp exp0 pp_exp expi pp_exp expn
   | Param_int_set (exps, _) ->
       fprintf fmt "{ %a }"
-        (pp_print_list ~pp_sep:(fun fmt () -> fprintf fmt ",@ ") pp_exp)
+        (pp_print_list ~pp_sep:pp_comma pp_exp)
         exps
 
 let pp_param_float fmt = function
@@ -252,14 +250,14 @@ let pp_param_float fmt = function
       fprintf fmt "@[<hov 2>[ %a@ :@ %a@ :@ %a ]@]" pp_exp exp0 pp_exp expi pp_exp expn
   | Param_float_set (exps, _) ->
       fprintf fmt "{ %a }"
-        (pp_print_list ~pp_sep:(fun fmt () -> fprintf fmt ",@ ") pp_exp)
+        (pp_print_list ~pp_sep:pp_comma pp_exp)
         exps
 
 let pp_param_str fmt = function
   | Param_str_val (exp, _) -> fprintf fmt "%a" pp_exp exp
   | Param_str_set (exps, _) ->
       fprintf fmt "{ %a }"
-        (pp_print_list ~pp_sep:(fun fmt () -> fprintf fmt ",@ ") pp_exp)
+        (pp_print_list ~pp_sep:pp_comma pp_exp)
         exps
 
 let concat id args =
@@ -267,29 +265,21 @@ let concat id args =
 
 let sort_preds sort preds =
   if sort then
+    let to_string = function
+      | Pred_id (a, _, _) -> a
+      | Pred_id_fun (a, args, _, _) -> concat a args in
     List.sort
-      (fun a b ->
-        match (a, b) with
-        | Pred_id (a, _, _), Pred_id (b, _, _) -> String.compare a b
-        | Pred_id (a, _, _), Pred_id_fun (b, args, _, _)
-        | Pred_id_fun (b, args, _, _), Pred_id (a, _, _) ->
-            String.compare a (concat b args)
-        | Pred_id_fun (a, args_a, _, _), Pred_id_fun (b, args_b, _, _) ->
-            String.compare (concat a args_a) (concat b args_b))
+      (fun a b -> String.compare (to_string a) (to_string b))
       preds
   else preds
 
 and sort_rules sort rules =
   if sort then
+    let to_string = function
+      | Rul_id (a, _) -> a
+      | Rul_id_fun (a, args, _) -> concat a args in
     List.sort
-      (fun a b ->
-        match (a, b) with
-        | Rul_id (a, _), Rul_id (b, _) -> String.compare a b
-        | Rul_id (a, _), Rul_id_fun (b, args, _)
-        | Rul_id_fun (b, args, _), Rul_id (a, _) ->
-            String.compare a (concat b args)
-        | Rul_id_fun (a, args_a, _), Rul_id_fun (b, args_b, _) ->
-            String.compare (concat a args_a) (concat b args_b))
+      (fun a b -> String.compare (to_string a) (to_string b))
       rules
   else rules
 
@@ -321,134 +311,144 @@ let pp_rs sort strip_comments margin fmt
         | Rs.PBRS -> fprintf fmt "pbrs"
         | Rs.SBRS -> fprintf fmt "sbrs"
         | Rs.ABRS -> fprintf fmt "abrs")
-    dbrs_type
+    (fst dbrs_type)
     (* Optional *)
     (fun fmt -> function
        | [] -> ()
        | params ->
          fprintf fmt "%a@;@;"
-           (pp_print_list
+           (Comments.pp_list
+              strip_comments
+              (margin - 2)
               ~pp_sep:(fun fmt () -> fprintf fmt "@;@;")
-              (fun fmt param ->
-                 Comments.pp_before_after fmt strip_comments (margin - 2) (loc_of_param param)
-                   (fun () ->
-                      fprintf fmt "@[<hov 2>";
-                      (match param with
-                       | Param_int (ids, exp, _) ->
-                         fprintf fmt "int %a =@;@[<hov 2>%a;@]"
-                           pp_strings ids pp_param_int exp;
-                       | Param_float (ids, exp, _) ->
-                         fprintf fmt "float %a =@;@[<hov 2>%a;@]"
-                           pp_strings ids pp_param_float exp
-                       | Param_str (ids, exp, _) ->
-                         fprintf fmt "string %a =@;@[<hov 2>%a;@]"
-                           pp_strings ids pp_param_str exp);
-                      fprintf fmt "@]")))
+              ~lex_loc:loc_of_param
+              ~lex_pp:(fun fmt param ->
+                  fprintf fmt "@[<hov 2>";
+                  (match param with
+                   | Param_int (ids, exp, _) ->
+                     fprintf fmt "int %a =@;@[<hov 2>%a;@]"
+                       pp_strings ids pp_param_int exp;
+                   | Param_float (ids, exp, _) ->
+                     fprintf fmt "float %a =@;@[<hov 2>%a;@]"
+                       pp_strings ids pp_param_float exp
+                   | Param_str (ids, exp, _) ->
+                     fprintf fmt "string %a =@;@[<hov 2>%a;@]"
+                       pp_strings ids pp_param_str exp);
+                  fprintf fmt "@]")
+              ~p_next:(snd dbrs_init))
            params)
     (fst dbrs_params)
     (fun fmt b ->
-       Comments.pp_before_after fmt strip_comments (margin - 2) (loc_of_init b)
+       Comments.pp_before_after fmt strip_comments (margin - 2)
+         (loc_of_init b)
+         (snd dbrs_pri)
          (fun () -> fprintf fmt "@[<hov 2>init ";
            (match b with
             | Init (id, _) -> fprintf fmt "%s;" id
             | Init_fun (id, args, _) ->
-              fprintf fmt "%s(%a);" id
-                (pp_print_list ~pp_sep:(fun fmt () -> fprintf fmt ",@ ") pp_exp)
+              fprintf fmt "%s(@[<hv 1>%a@]);" id
+                (pp_print_list ~pp_sep:pp_comma pp_exp)
                 args);
            fprintf fmt "@]"))
-    dbrs_init
-    (fun fmt (pr_exps, p) ->
-       Comments.pp_before_after fmt strip_comments (margin - 2) p
+    (fst dbrs_init)
+    (fun fmt (pr_exps, p1) ->
+       let p_next = snd dbrs_actions in
+       Comments.pp_before_after fmt strip_comments (margin - 2) p1 p_next
          (fun () -> fprintf fmt "@[<hov 2>rules =@;@[<v 2>[ %a ];@]@]"
-             (pp_print_list
-                ~pp_sep:(fun fmt () -> fprintf fmt ",@ ")
-                (fun fmt pclass ->
-                   Comments.pp_before_after
-                     fmt
-                     strip_comments
-                     (margin - 6)
-                     (loc_of_pclass pclass)
-                     (fun () ->
-                        match pclass with
-                        | Pr_red (ids, _) ->
-                          fprintf fmt "( @[<hov 0>%a )@]"
-                            (pp_print_list
-                               ~pp_sep:(fun fmt () -> fprintf fmt ",@ ")
-                               (pp_rul_id strip_comments (margin - 8)))
-                            (sort_rules sort ids)
-                        | Pr (ids, _) ->
-                          fprintf fmt "{ @[<hov 0>%a }@]"
-                            (pp_print_list
-                               ~pp_sep:(fun fmt () -> fprintf fmt ",@ ")
-                               (pp_rul_id strip_comments (margin - 8)))
-                            (sort_rules sort ids))))
-             pr_exps))
+             (Comments.pp_list
+                strip_comments
+                (margin - 6)
+                ~pp_sep:pp_comma  (* FIX newline after comments *)
+                ~lex_loc:loc_of_pclass
+                ~lex_pp:(fun fmt pclass ->
+                    let lex_pp =
+                      (Comments.pp_list
+                         strip_comments
+                         (margin - 8)
+                         ~pp_sep:pp_comma  (* FIX newline after comments *)
+                         ~lex_loc:loc_of_rul_id
+                         ~lex_pp:pp_rul_id
+                         ~p_next) in (* FIX we need the location of the next class *)
+                    match pclass with (* match two classes to get the loc of the next one *)
+                    | Pr_red (ids, _) ->
+                      fprintf fmt "( @[<hov 0>%a )@]" lex_pp (sort_rules sort ids)
+                    | Pr (ids, _) ->
+                      fprintf fmt "{ @[<hov 0>%a }@]" lex_pp (sort_rules sort ids))
+                ~p_next)
+         pr_exps))
     dbrs_pri
     (* Optional *)
     (fun fmt -> function
        | ([], _) -> ()
-       | (act_exp, p) ->
+       | (act_exp, p1) ->
          fprintf fmt "@;@;";
-         Comments.pp_before_after fmt strip_comments (margin - 2) p
+         let p_next = snd dbrs_preds in
+         Comments.pp_before_after fmt strip_comments (margin - 2) p1 p_next
            (fun () ->
               fprintf fmt "@[<hov 2>actions =@;@[<v 2>[ %a ];@]@]"
-                (pp_print_list
-                   ~pp_sep:(fun fmt () -> fprintf fmt ",@ ")
-                   (fun fmt { action_id; action_rules; action_reward; action_loc } ->
-                      Comments.pp_before_after fmt strip_comments (margin - 6) action_loc
-                      (fun () ->
-                        fprintf fmt "@[<hov 2>%s%a =@;{ @[<hov 0>%a }@]@]" action_id
+                (Comments.pp_list
+                   strip_comments
+                   (margin - 6)
+                   ~pp_sep:pp_comma (* FIX newline after comments *)
+                   ~lex_loc:loc_of_daction
+                   ~lex_pp:(fun fmt a ->
+                        fprintf fmt "@[<hov 2>%s%a =@;{ @[<hov 0>%a }@]@]" a.action_id
                           (fun fmt -> function
                              | Some exp -> fprintf fmt "@,@[<hov 1>[%a]@]" pp_exp exp
                              | None -> ())
-                          action_reward
+                          a.action_reward
                           (pp_print_list
-                             ~pp_sep:(fun fmt () -> fprintf fmt ",@ ")
+                             ~pp_sep:pp_comma
                              pp_print_string)
-                          (sort_act_rules sort action_rules))))
+                          (sort_act_rules sort a.action_rules))
+                   ~p_next)
                 (sort_act sort act_exp)))
     dbrs_actions
     (* Optional *)
     (fun fmt -> function
        | ([], _) -> ()
-       | (preds, p) ->
+       | (preds, p1) ->
          fprintf fmt "@;@;";
-         Comments.pp_before_after fmt strip_comments (margin - 2) p
+         let p_end = { Loc.dummy_loc with lstart = dbrs_loc.lend } in
+         Comments.pp_before_after fmt strip_comments (margin - 2) p1 p_end
            (fun () ->
               fprintf fmt "@[<hov 2>preds =@;@[<hov 2>{ %a };@]@]"
-                (pp_print_list
-                   ~pp_sep:(fun fmt () -> fprintf fmt ",@ ")
-                   (fun fmt pred ->
-                      Comments.pp_before_after fmt strip_comments (margin - 6) (loc_of_pred pred)
-                        (fun () ->
-                           match pred with
+                (Comments.pp_list
+                   strip_comments
+                   (margin - 6)
+                   ~pp_sep:pp_comma (* FIX newline after comments *)
+                   ~lex_loc:loc_of_pred
+                   ~lex_pp:(fun fmt -> function
                            | Pred_id (id, None, _) -> fprintf fmt "@[<hov 2>%s@]" id
                            | Pred_id (id, Some exp, _) ->
                              fprintf fmt "@[<hov 2>%s@,@[<hov 1>[%a]@]@]" id pp_exp exp
                            | Pred_id_fun (id, args, None, _) ->
                              fprintf fmt "@[<hov 2>%s@,@[<hov 1>(%a)@]@]" id
                                (pp_print_list
-                                  ~pp_sep:(fun fmt () -> fprintf fmt ",@ ")
+                                  ~pp_sep:pp_comma
                                   pp_exp)
                                args
                            | Pred_id_fun (id, args, Some exp, _) ->
                              fprintf fmt "@[<hov 2>%s@,@[<hov 1>(%a)@]@,@[<hov 1>[%a]@]@]" id
                                (pp_print_list
-                                  ~pp_sep:(fun fmt () -> fprintf fmt ",@ ")
+                                  ~pp_sep:pp_comma
                                   pp_exp)
-                               args pp_exp exp)))
+                               args pp_exp exp)
+                   ~p_next:p_end)
                 (sort_preds sort preds)))
-    dbrs_preds; (* FIX print comments before end *)
+    dbrs_preds;
   Comments.pp_all fmt strip_comments margin dbrs_loc
 
 let pp fmt ?(margin = 80) ?(sort = true) ?(strip_comments = false) m =
   pp_set_margin fmt margin;
   Comments.init ();
   fprintf fmt "@[<v 0>%a@;@;%a@]@."
-    (pp_print_list
+    (Comments.pp_list
+       strip_comments
+       margin
        ~pp_sep:(fun fmt () -> fprintf fmt "@;@;")
-       (fun fmt d ->
-          Comments.pp_before_after fmt strip_comments margin (loc_of_dec d)
-          (fun () -> fprintf fmt "%a" pp_dec d)))
-    m.model_decs
+       ~lex_loc:loc_of_dec
+       ~lex_pp:(fun fmt d -> fprintf fmt "%a" pp_dec d)
+       ~p_next:(m.model_rs.dbrs_loc))
+    (fst m.model_decs)
     (pp_rs sort strip_comments margin) m.model_rs
