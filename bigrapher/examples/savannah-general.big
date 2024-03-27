@@ -115,7 +115,7 @@ begin brs
   # Area 2
   int p2, p2' = {4, 9};
 
-  # Initial configuratino
+  # Initial configuration
   init field;
   
   # GPS events only for the example trace     
