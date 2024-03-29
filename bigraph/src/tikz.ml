@@ -1,4 +1,5 @@
 open IntSet
+open Ppx_yojson_conv_lib.Yojson_conv.Primitives
 
 type options = {
   mutable spacing : float [@default 1.0];
