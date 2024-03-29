@@ -1,5 +1,10 @@
 module C = Configurator.V1
 
+(* Assuming prefix/bin/executable *)
+let root path =
+  Filename.dirname path
+  |> Filename.dirname
+
 let () =
   C.main ~name:"foo" (fun c ->
       let default : C.Pkg_config.package_conf =
@@ -24,7 +29,14 @@ let () =
               "-Iglasgow-subgraph-solver/src";
             ];
         }
-      in
+      and prefix =
+        (* Homebrew *)
+        match C.which c "brew" with
+        | Some path -> root path
+        | None ->  (* pkgsrc *)
+          match C.which c "pkg_add" with
+          | Some path -> root path
+          | None -> "/usr/local" (* Homebrew on Intel *) in
       let conf : C.Pkg_config.package_conf =
         match C.ocaml_config_var c "system" with
         | Some "freebsd" ->
@@ -38,10 +50,9 @@ let () =
               cflags = "-I/usr/local/include" :: default.cflags;
             }
         | Some "macosx" ->
-            (* Assuming a pkgrsc distribution for now *)
             {
-              libs = ("-lc++" :: default.libs) @ [ "-L/opt/pkg/lib" ];
-              cflags = "-I/opt/pkg/include" :: default.cflags;
+              libs = ("-lc++" :: default.libs) @ [ "-L" ^ prefix ^ "/lib" ];
+              cflags = ("-I" ^ prefix ^ "/include") :: default.cflags;
             }
         | Some _ | None ->
             { libs = "-lstdc++" :: default.libs; cflags = default.cflags }
