@@ -1,14 +1,23 @@
 open IntSet
 
 type options = {
-  mutable spacing : float;
-  mutable link_step_size : int
-}
+  mutable spacing : float [@default 1.0];
+  mutable link_step_size : int [@default 50];
+  mutable numerical_instmap : bool [@default false]
+} [@@deriving yojson]
 
 let defaults = {
   spacing = 1.0;
   link_step_size = 50;
+  numerical_instmap = false;
 }
+
+let read_config json =
+  yojson_of_options defaults |> Yojson.Safe.to_string |> print_endline;
+  let cfg = options_of_yojson json in
+  defaults.spacing <- cfg.spacing;
+  defaults.link_step_size <- cfg.link_step_size;
+  defaults.numerical_instmap <- cfg.numerical_instmap
 
 let standalone_header =
 {|
@@ -36,7 +45,7 @@ let standalone_header =
 (* Util functions *)
 let sanitise_lbls = Str.global_replace (Str.regexp "_") "\\_"
 
-let ctrl_name c = String.uncapitalize_ascii @@ Ctrl.name c
+let ctrl_name c = "_BIG_" ^ (String.uncapitalize_ascii @@ Ctrl.name c)
 
 (* Create the tree structure through lists (in order) *)
 type ntype = [ `N of int | `S of int * bool | `None ]
@@ -63,6 +72,7 @@ let leaves pg isLeft =
       let children = List.map go ns |> List.concat in
       children @ ss
   in
+  (* TODO: Doesn't handle id only bigraphs *)
   let top =
     List.init pg.Place.r (fun i -> i)
     |> List.map (fun r -> Sparse.chl pg.Place.rn r |> IntSet.elements)
@@ -108,9 +118,12 @@ let num_connections e =
 let gen_links b =
   let ports_dir_map = Hashtbl.create (Nodes.size b.Big.n) in
   let next_dir n =
-    match Hashtbl.find_opt ports_dir_map n with
-    | Some d -> Hashtbl.replace ports_dir_map n (d + defaults.link_step_size); d
-    | None -> Hashtbl.add ports_dir_map n defaults.link_step_size; 0
+    (* Always enter names from below *)
+    if Str.string_match (Str.regexp "name_*") n 0 then -90
+    else
+      match Hashtbl.find_opt ports_dir_map n with
+      | Some d -> Hashtbl.replace ports_dir_map n (d + defaults.link_step_size); d
+      | None -> Hashtbl.add ports_dir_map n defaults.link_step_size; 0
   in
   let output_closure e =
     if Link.Ports.cardinal e.Link.p = 0 then "" else
@@ -188,12 +201,13 @@ let gen_regions b =
   in
   let nodeDef r fit =
     let fit_str =
-      List.map
+      match fit with
+      | [] -> ""
+      | fs -> List.map
         (fun i -> "(n" ^ string_of_int i ^ ")(n" ^ string_of_int i ^ "l)")
-        fit
-      |> String.concat ""
+        fs |> String.concat "" |> fun s -> "fit=" ^ s
     in
-    Printf.sprintf "\n\\node[big region, fit=%s] (r%d) {};" fit_str r
+    Printf.sprintf "\n\\node[big region, %s] (r%d) {};" fit_str r
   in
   List.fold_left
     (fun acc r ->
@@ -235,7 +249,7 @@ let gen_fit_nodes levels b left =
   let nodeDefns ls = List.fold_left (fun acc l -> acc ^ nodeDef l) "" ls in
   List.fold_left (fun acc ls -> acc ^ nodeDefns ls) "" levels
 
-let gen_leaf_nodes left b =
+let gen_leaf_nodes ?instmap left b =
   let levels = Sparse.levels b.Big.p.nn |> List.rev in
   let leafs = leaves b.Big.p left |> List.rev in
   let outputNode prev c n =
@@ -254,7 +268,16 @@ let gen_leaf_nodes left b =
   in
   let outputSite prev s =
     let outS loc =
-      Printf.sprintf "\n\\node[big site, %s] (%s){};" loc (ntype_str s)
+      let outPlain = Printf.sprintf "\n\\node[big site, %s] (%s) {};" loc (ntype_str s)
+      in if not defaults.numerical_instmap then outPlain else
+        match instmap with
+          | None -> outPlain
+          | Some imap ->
+            let num =
+              let n = match s with | `S (n, _) -> n | _ -> -1 in
+              if left then n else Base.safe @@ Fun.apply imap n
+            in
+            Printf.sprintf "\n\\node[big site, %s] (%s) {%d};" loc (ntype_str s) num
     in
     if prev != `None then
       outS (Printf.sprintf "right=%.2f of %s," defaults.spacing (ntype_str prev))
@@ -275,13 +298,14 @@ let gen_leaf_nodes left b =
   in
   ls ^ gen_fit_nodes (List.map IntSet.elements levels) b left
 
-let gen_tikz ?(left=true) b = gen_leaf_nodes left b ^ gen_regions b ^ gen_names b ^ gen_links b
+let gen_tikz ?(left=true) ?instmap b =
+  gen_leaf_nodes ?instmap:instmap left b ^ gen_regions b ^ gen_names b ^ gen_links b
 
 (* Generat tikz string *)
 let tikz_state b =
   let ctrl_str =
     List.fold_right
-      (fun n acc -> acc ^ ",\n" ^ n ^ "/.append style = {draw}")
+      (fun n acc -> acc ^ ",\n" ^ n ^ "/.append style = {draw, rounded corners=0.8}")
       (get_all_control_names b) ""
   in
   Printf.sprintf
@@ -315,7 +339,9 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
 
   let rr_to_tikz (r : t) =
     let allCtrls =
-      get_all_control_names (Rt.lhs r) @ get_all_control_names (Rt.rhs r)
+      get_all_control_names (Rt.lhs r)
+      @ get_all_control_names (Rt.rhs r)
+      @ List.concat_map (fun c -> get_all_control_names c.AppCond.pred) (Rt.conds r)
       |> List.sort_uniq String.compare
     in
     let ctrl_str =
@@ -323,17 +349,55 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
         (fun n acc -> acc ^ ",\n" ^ n ^ "/.append style = {draw}")
         allCtrls ""
     in
+    let imap = match Rt.map r with
+      | None -> Fun.of_list (List.init ((Rt.lhs r).Big.p.s) (fun i -> (i, i)))
+      | Some imap -> imap
+    in
     let draw_inst_map =
-      let draw_arrows imap =
+      let draw_arrows im =
         Fun.fold (fun r l acc ->
             let s = Printf.sprintf "\\draw[big inst map] (s%dr) to[looseness=0.8, out=-90, in=-90] (s%dl);" r l in
-            s :: acc) imap []
+            s :: acc) im []
         |> String.concat "\n"
       in
-      let imap = match Rt.map r with
-        | None -> Fun.of_list (List.init ((Rt.lhs r).Big.p.s) (fun i -> (i, i)))
-        | Some imap -> imap
-      in draw_arrows imap
+      if not defaults.numerical_instmap then
+        draw_arrows imap
+      else ""
+    in
+    let draw_conds =
+      let draw_cond x_shift c =
+        let open AppCond in
+    Printf.sprintf
+        {|
+  \begin{scope}[shift={($(lhs.south) + (%2f,-1)$)}, scale=0.66, transform shape]
+  \node[] (start) {$\langle %s$,};
+
+  \begin{scope}[shift={(1,0)}]
+  %s
+  \end{scope}
+
+  \node[right=1.2 of start, inner sep=0.5] (end) {, $%s \rangle$};
+\end{scope}
+        |}
+        x_shift
+        (if c.neg then "-" else "+")
+        (gen_tikz c.pred)
+        (match c.where with | Ctx -> "\\uparrow" | Param -> "\\downarrow")
+      in
+      if List.length (Rt.conds r) == 0 then
+        ""
+      else
+        let cond_str = List.fold_left (fun (acc, shift) c ->
+            let cstr = draw_cond shift c in
+            (cstr :: acc, shift +. 2.)
+          ) ([], 0.5) (Rt.conds r)
+        |> fst |> List.rev |> String.concat ""
+        in
+        {|
+          \begin{scope}[shift={($(lhs.south) + (0,-1)$)}, scale=0.66, transform shape]
+            \node[] (if) {\textbf{if}};"
+          \end{scope}
+        |} ^ cond_str
     in
     Printf.sprintf
       {|
@@ -354,8 +418,15 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
   %s
 
     \node[xshift=0] at ($(lhs.east)!0.5!(rhs.west)$) {$\rrul$};
+
+  %s
   \end{tikzpicture}
   \end{document}
     |}
-    standalone_header ctrl_str (gen_tikz ~left:true (Rt.lhs r)) (gen_tikz ~left:false (Rt.rhs r)) (draw_inst_map)
+      standalone_header
+      ctrl_str
+      (gen_tikz ~left:true ?instmap:(Some imap) (Rt.lhs r))
+      (gen_tikz ~left:false ?instmap:(Some imap) (Rt.rhs r))
+      (draw_inst_map)
+      (draw_conds)
 end

@@ -39,6 +39,7 @@ type settings = {
   mutable fmt_out : file option;
   mutable fmt_no_comments : bool;
   mutable progress_ascii : bool;
+  mutable tikz_config : file option;
 }
 
 let default_formats = [ Dot ]
@@ -78,6 +79,7 @@ let defaults =
     fmt_out = None;
     fmt_no_comments = false;
     progress_ascii = false;
+    tikz_config = None;
   }
 
 type cmd_t = Check | Fmt | Full | Sim | Exit
@@ -267,6 +269,9 @@ let eval_config fmt () =
             | Some _ -> defaults.verb <- true);
             fprintf fmt "@[<hov>%b@]" defaults.verb );
         ("warn", fun fmt () -> fprintf fmt "@[<hov>%b@]" defaults.warn);
+        ( "tikz_config",
+          fun fmt () ->
+            fprintf fmt "@[<hov>%s@]" (string_of_file defaults.tikz_config) );
       ]
     in
     print_table fmt conf (fun (x, _) -> x) (fun fmt (_, f) -> f fmt ())
@@ -299,6 +304,11 @@ let check_dot () =
          `dot' is not installed on this system.@;\
          Reverting to dot output format.@]@."
         (warn_opt defaults.colors))
+
+let set_tikz_config () =
+  match defaults.tikz_config with
+  | None -> ()
+  | Some jsonf -> Yojson.Safe.from_file jsonf |> Bigraph.Tikz.read_config
 
 let const_conv =
   let split s =
@@ -374,7 +384,7 @@ let empty_to_none = function
   | None -> None
 
 let copts consts debug debug_extra ext graph lbls prism decls quiet states
-    srew trew verbose warn nocols rtime solver initf checkpoint progress =
+    srew trew verbose warn nocols rtime solver initf checkpoint progress tikzconf =
   defaults.consts <- consts;
   defaults.debug <- debug;
   defaults.debug_extra <- debug_extra;
@@ -397,7 +407,8 @@ let copts consts debug debug_extra ext graph lbls prism decls quiet states
   defaults.solver <- parse_solver_type solver;
   defaults.initfile <- initf;
   defaults.checkpoint <- checkpoint;
-  defaults.progress_ascii <- progress
+  defaults.progress_ascii <- progress;
+  defaults.tikz_config <- tikzconf
 
 let vopt_int = Arg.opt ~vopt:(Some 1) (Arg.some Arg.int) None
 and opt_str = Arg.opt (Arg.some Arg.string) None
@@ -509,12 +520,16 @@ and progress =
   let doc = "Use ASCII for the progress bar." in
   Arg.(value & flag & info [ "a"; "ascii-bar" ] ~doc)
 
+and tikzconf =
+  let doc = "Config JSON for tikz export." in
+  Arg.(value & opt_str & info [ "tikzconf" ] ~docv:"FILE" ~doc)
+
 (* Common options for full and sim commands. *)
 let copts_t =
   Term.(
     const copts $ consts $ debug $ debug_extra $ ext $ graph $ lbls $ prism
     $ decls $ quiet $ states $ srew $ trew $ verbose $ warn $ nocols $ rtime
-    $ solver $ initfile $ checkpoint $ progress)
+    $ solver $ initfile $ checkpoint $ progress $ tikzconf)
 
 let columns =
   let doc = "Set the line-wrap to $(docv)." in
@@ -596,6 +611,7 @@ let full_opts_t =
 (* Commandline *)
 let run f typ =
   check_dot ();
+  set_tikz_config ();
   if check_states () then (
     defaults.model <- f;
     typ)
