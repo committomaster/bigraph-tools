@@ -4,21 +4,23 @@ open Ppx_yojson_conv_lib.Yojson_conv.Primitives
 type options = {
   mutable spacing : float [@default 1.0];
   mutable link_step_size : int [@default 50];
-  mutable numerical_instmap : bool [@default false]
+  mutable numerical_instmap : bool [@default false];
+  mutable vertical_rules : bool [@default false]
 } [@@deriving yojson]
 
 let defaults = {
   spacing = 1.0;
   link_step_size = 50;
   numerical_instmap = false;
+  vertical_rules = false;
 }
 
 let read_config json =
-  yojson_of_options defaults |> Yojson.Safe.to_string |> print_endline;
   let cfg = options_of_yojson json in
   defaults.spacing <- cfg.spacing;
   defaults.link_step_size <- cfg.link_step_size;
-  defaults.numerical_instmap <- cfg.numerical_instmap
+  defaults.numerical_instmap <- cfg.numerical_instmap;
+  defaults.vertical_rules <- cfg.vertical_rules
 
 let standalone_header =
 {|
@@ -400,6 +402,18 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
           \end{scope}
         |} ^ cond_str
     in
+    let get_rhs_pos =
+      if not defaults.vertical_rules then
+        "shift={($(lhs.east) + (1,0)$)}"
+      else
+        "shift={($(lhs.south) + (0,3)$)}"
+    in
+    let get_arrow_direction =
+      if not defaults.vertical_rules then
+        "($(lhs.east)!0.5!(rhs.west)$) {$\\rrul$};"
+      else
+        "($(lhs.south)!0.5!($(rhs.north) + (0,1)$)$) {\\rotatebox{270}{$\\rrul$}};"
+    in
     Printf.sprintf
       {|
   %s
@@ -411,14 +425,14 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
       %s
 
     \end{scope}
-    \begin{scope}[local bounding box=rhs, shift={($(lhs.east) + (1,0)$)}]
+    \begin{scope}[local bounding box=rhs, %s]
       %s
 
     \end{scope}
 
   %s
 
-    \node[xshift=0] at ($(lhs.east)!0.5!(rhs.west)$) {$\rrul$};
+    \node[xshift=0] at %s;
 
   %s
   \end{tikzpicture}
@@ -427,7 +441,9 @@ module Make (Rt : Rs.RS) : R with type t := Rt.react = struct
       standalone_header
       ctrl_str
       (gen_tikz ~left:true ?instmap:(Some imap) (Rt.lhs r))
+      get_rhs_pos
       (gen_tikz ~left:false ?instmap:(Some imap) (Rt.rhs r))
-      (draw_inst_map)
-      (draw_conds)
+      draw_inst_map
+      get_arrow_direction
+      draw_conds
 end
