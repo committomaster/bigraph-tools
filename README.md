@@ -41,7 +41,7 @@ The tools can be built using dune and opam as follows.
 
 ```
 opam update
-opam switch create morello-cerise 5.2.1
+opam switch create bigraph-tools 5.2.1
 ```
 
 Make sure to run `eval $(opam env --switch=bigraph-tools)` (or whichever exact command opam suggests) to update the current shell environment.
