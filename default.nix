@@ -46,6 +46,7 @@ let
           ocamlPkgs.ocaml
           ocamlPkgs.findlib
           ocamlPkgs.menhir
+          pkgs'.cmake
         ];
 
         buildPhase = ''

@@ -3,7 +3,7 @@
 (rule
  (deps
   (source_tree glasgow-subgraph-solver))
- (targets libglasgow_bigraph.a dllglasgow_bigraph.so)
+ (targets libglasgow_bigraph.a dllglasgow_bigraph.so libglasgow_subgraphs.a)
  (enabled_if
   (and
    (<> %{system} freebsd)
@@ -12,27 +12,14 @@
  (action
   (progn
    (chdir
-    glasgow-subgraph-solver
-    (run make -j4 glasgow_bigraph.a glasgow_bigraph.so))
-   (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a)
-   (run cp glasgow-subgraph-solver/glasgow_bigraph.so dllglasgow_bigraph.so))))
-
-(rule
- (deps
-  (source_tree glasgow-subgraph-solver))
- (targets libglasgow_bigraph.a dllglasgow_bigraph.so)
- (enabled_if
-  (or
-   (= %{system} freebsd)
-   (= %{system} netbsd)
-   (= %{system} openbsd)))
- (action
-  (progn
+    glasgow-subgraph-solver/build
+    (run cmake ../))
    (chdir
-    glasgow-subgraph-solver
-    (run gmake -j4 glasgow_bigraph.a glasgow_bigraph.so))
-   (run cp glasgow-subgraph-solver/glasgow_bigraph.a libglasgow_bigraph.a)
-   (run cp glasgow-subgraph-solver/glasgow_bigraph.so dllglasgow_bigraph.so))))
+    glasgow-subgraph-solver/build
+    (run make -j4))
+   (run cp glasgow-subgraph-solver/build/src/libglasgow_bigraph_lib_static.a libglasgow_bigraph.a)
+   (run cp glasgow-subgraph-solver/build/gss/libglasgow_subgraphs.a libglasgow_subgraphs.a)
+   (run cp glasgow-subgraph-solver/build/libglasgow_bigraph_lib_shared.so dllglasgow_bigraph.so))))
 
 (library
  (name gbs)
@@ -52,6 +39,7 @@
  (deps
   (:discover config/discover.exe)
   libglasgow_bigraph.a
+  libglasgow_subgraphs.a
   dllglasgow_bigraph.so)
  (action
   (run %{discover})))

@@ -8,26 +8,14 @@ let rec read_lines out file =
     close_in file;
     List.rev out
 
-let parse path = open_in path |> read_lines [] |> String.concat "\n"
+let parse path =
+  open_in path
+  |> read_lines []
+  |> String.concat "\n"
+  |> Yojson.Safe.from_string
 
-type solver = SAT | PB
+type solver = SAT | PB | GBS
 
-let parse_solver s =
-  match String.lowercase_ascii s with
-  | "sat" -> SAT
-  | "pb" -> PB
-  | _ -> raise Exit
-
-let print_info =
-  let str =
-    [
-      "commandline = " ^ String.concat " " (Array.to_list Sys.argv);
-      "solver = " ^ Sys.argv.(1);
-      "pattern_file = " ^ Sys.argv.(2);
-      "target_file = " ^ Sys.argv.(3);
-    ]
-  in
-  print_endline (String.concat "\n" str)
 
 let print_res (res : Bigraph.Solver.occ list) =
   let out =
@@ -57,24 +45,41 @@ let print_sol res t =
 module SAT_SOL = Solver.Make_SAT (Solver.MS)
 module PB_SOL = Solver.Make_SAT (Solver.MC)
 
+module BRS = Brs.Make (SAT_SOL)
+
+let solver = ref SAT
+let isreact = ref false
+let pattern = ref ""
+let target = ref ""
+
+let set_solver s =
+  match s with
+  | "gbs" | "GBS" | "sip" | "SIP" -> solver := GBS
+  | "pb" | "PB" -> solver := PB
+  | "sat" | "SAT" | _ -> solver := SAT (* Defaults to SAT *)
+
 let () =
-  let () =
-    if Array.length Sys.argv != 4 then (
-      print_endline "Usage: matcher <sat|pb> <pattern> <target>";
-      raise Exit)
-    else ()
+  let options =
+    [
+      ( "-solver", Arg.String set_solver, "Set the solver type" );
+      ( "-rr", Arg.Set isreact, "Read from reaction (Json) file" );
+      ( "-pat", Arg.Set_string pattern, "Pattern (Json) file" );
+      ( "-tar", Arg.Set_string target, "Target (Json) file" )
+    ] in
+  Arg.parse options (fun _ -> ()) "Usage: matcher <pattern> <target>";
+  (* Solver doesn't matter here, we just want the LHS *)
+  let p = if !isreact then
+      BRS.lhs @@ BRS.react_of_yojson (parse !pattern)
+    else
+        Big.t_of_yojson (parse !pattern)
   in
-  let () = print_info in
-  (* let p = Big.of_string (parse (Sys.argv.(2))) in
-   * let t = Big.of_string (parse (Sys.argv.(3))) in *)
-  let p = Big.parse (parse Sys.argv.(2)) in
-  let t = Big.parse (parse Sys.argv.(3)) in
+  let t = Big.t_of_yojson (parse !target) in
   let s = Mtime_clock.now () in
-  let solver = parse_solver Sys.argv.(1) in
   let (module S) =
-    match solver with
+    match !solver with
     | SAT -> (module SAT_SOL : Solver.M)
     | PB -> (module PB_SOL : Solver.M)
+    | GBS -> (module Solver.GBS : Solver.M)
   in
   let res = S.occurrences ~target:t ~pattern:p () in
   let e = Mtime_clock.now () in
