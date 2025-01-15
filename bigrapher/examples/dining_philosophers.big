@@ -1,6 +1,6 @@
-# Simple dining phiosophers example -- no mutual exclusion so can eventually deadlock!
+# Simple dining philosophers example -- no mutual exclusion so can eventually deadlock!
 
-# Phiosophers are connected to the forks they can pick up
+# Philosophers are connected to the forks they can pick up
 # Note we don't have a "left/right" fork in this version, just pick up the two eventually
 # This can be added by extra controls: Philosopher.(L{f1} | R{f2}) etc
 atomic ctrl Fork = 1;

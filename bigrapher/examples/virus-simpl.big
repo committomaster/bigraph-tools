@@ -1,4 +1,4 @@
-# Simple virus model. Infected nodes probabibailstically try to attack
+# Simple virus model. Infected nodes probabilistically try to attack
 # neighbours, if the attack is successful then the neighbour becomes infected,
 # else it remains safe.
 ctrl Safe = 0;

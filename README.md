@@ -66,7 +66,7 @@ This should output something like
   Submodule path './': checked out '844f0c1296fb24be3394b45a5178a13f75857702'
   ```
 
-Before you proceed, you need to make sure you have the C++ boost library intalled, which the solver depends on (e.g., in Ubuntu do `sudo apt-get install libboost-all-dev`).
+Before you proceed, you need to make sure you have the C++ boost library intalled, as well as libbz2-dev, which the solver depends on (e.g., in Ubuntu do `sudo apt-get install libboost-all-dev libbz2-dev`).
 
 5. `cd` back to the top of the directory and build bigraph-tools using 
 
@@ -102,6 +102,12 @@ Static binaries (only tested on linux) can be built with
 
 ```
 nix-build -A bigrapher_static
+```
+
+The following command should build and install globally (may require root permissions): 
+
+```
+nix-env -if default.nix
 ```
 
 ### Building a Docker Version

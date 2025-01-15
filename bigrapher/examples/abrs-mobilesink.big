@@ -37,7 +37,7 @@ atomic fun ctrl SendMed(i) = 0;
 atomic fun ctrl SendFar(i) = 0;
 
 
-# We need rewards to last one cylce (to show up in the transition diagram) so they get removed at the end of the /next/ turn
+# We need rewards to last one cycle (to show up in the transition diagram) so they get removed at the end of the /next/ turn
 fun react gc_recfail_forward(i) =
   Turns.(T(i+1) | Inc | id) || Rewards.(RecFailed(i) | id)
   -[1.0]->
@@ -78,7 +78,7 @@ fun react gc_sendfar_cycle(max_i) =
   -[1.0]->
   Turns.(T(0) | Inc | id) || Rewards.id;
 
-# Inc signals the controller that an action has occured
+# Inc signals the controller that an action has occurred
 fun react next_turn(i) =
   Turns.(T(i) | Inc | id)
   -[1.0]->
@@ -139,7 +139,7 @@ Sensor.(Buffer(x) | Iden(i)) || Turns.(Send_Phase | T(i) | id )
 -[w_receive_fail]->
 Sensor.(Buffer(x) | Iden(i)) || Turns.(Send_Phase | T(i) | Inc | id );
 
-# Only applicable when recieve isn't such that sensors still only have two actions, send now, or later.
+# Only applicable when receive isn't such that sensors still only have two actions, send now, or later.
 fun react full_receive(b_max,i) =
 Sensor.(Buffer(b_max) | Iden(i)) || Turns.(Send_Phase | T(i) | id ) || Rewards.id
 -[w_receive]->
