@@ -66,8 +66,7 @@ This should output something like
   Submodule path './': checked out '844f0c1296fb24be3394b45a5178a13f75857702'
   ```
 
-Before you proceed, you need to make sure you have the C++ boost library intalled, as well as libbz2-dev, which the solver depends on (e.g., in Ubuntu do `sudo apt-get install libboost-all-dev libbz2-dev`).
-
+Before you proceed, you need to make sure you have the C++ boost library intalled, as well as libbz2-dev, which the solver depends on. For e.g., in Ubuntu do `sudo apt-get install libboost-all-dev libbz2-dev`, or for MacOS do `brew install boost bzip2` (assuming you have Homebrew).
 5. `cd` back to the top of the directory and build bigraph-tools using 
 
   ```
