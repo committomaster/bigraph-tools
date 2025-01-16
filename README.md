@@ -35,9 +35,16 @@ solver.
 
 The tools can be built using dune and opam as follows.
 
-1. If you don't yet have opam (OCaml's package manager), you can use your system's package manager (e.g. `sudo apt-get install opam` on Ubuntu 20.04) to install it, or follow the instructions from opam's website. On older Ubuntu versions, such as 18.04, you will not be able to use opam from the package manager, and will need to install it following the instructions on opam's website.
+1. Start by cloning the repository using (you will find the 'Clone' option it at the top right of this page): 
+    
+    ```
+        git clone git clone git@bitbucket.org:uog-bigraph/bigraph-tools.git
+    ```
+    for SSH. For HTTPS, modify accordingly.
 
-2. With opam installed, if you don't yet have an opam switch then you can create one using (here we're using OCaml 5.2.1)
+2. If you don't yet have opam (OCaml's package manager), you can use your system's package manager (e.g. `sudo apt-get install opam` on Ubuntu 20.04) to install it, or follow the instructions from opam's website. On older Ubuntu versions, such as 18.04, you will not be able to use opam from the package manager, and will need to install it following the instructions on opam's website.
+
+3. With opam installed, if you don't yet have an opam switch then you can create one using (here we're using OCaml 5.2.1)
 
   ```
   opam update
@@ -46,16 +53,16 @@ The tools can be built using dune and opam as follows.
 
 Make sure to run `eval $(opam env --switch=bigraph-tools)` (or whichever exact command opam suggests) to update the current shell environment.
 
-3. With an opam switch created, we proceed to installing bigraph-tool's dependencies as follows:
+4. With an opam switch created, we proceed to installing bigraph-tool's dependencies as follows:
 
   `opam install cmdliner.1.3.0 progress.0.4.0 mtime.2.1.0 ppx_yojson_conv.v0.17.0 zarith.1.14 menhir.20240715 dune.3.16.1` 
 
 Here, the specific versions of the dependencies are the ones we tested with, but later ones (or even earlier) may work as well (but the minimum version of dune is 3).
 
-4. bigrapth-tools depends on the external tool glasgow-subgraph-solver which is included here as a git submodule that must be initialised before it is used:
+5. bigrapth-tools depends on the external tool glasgow-subgraph-solver which is included here as a git submodule that must be initialised before it is used:
 
   ```
-  cd gbs/src/glasgow-subgraph-solver
+  cd bigraph-tools/gbs/src/glasgow-subgraph-solver
   git submodule init
   git submodule update
   ```
@@ -67,13 +74,13 @@ This should output something like
   ```
 
 Before you proceed, you need to make sure you have the C++ boost library intalled, as well as libbz2-dev, which the solver depends on. For e.g., in Ubuntu do `sudo apt-get install libboost-all-dev libbz2-dev`, or for MacOS do `brew install boost bzip2` (assuming you have Homebrew).
-5. `cd` back to the top of the directory and build bigraph-tools using 
+6. `cd` back to the top of the directory and build bigraph-tools using 
 
   ```
   dune build --profile=release
   ```
 
-6. To install the tools to a local opam repository you can use:
+7. To install the tools to a local opam repository you can use:
 
   ```
   dune install --profile=release
