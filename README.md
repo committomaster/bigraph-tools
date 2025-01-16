@@ -38,7 +38,7 @@ The tools can be built using dune and opam as follows.
 1. Start by cloning the repository using (you will find the 'Clone' option it at the top right of this page): 
     
     ```
-        git clone git clone git@bitbucket.org:uog-bigraph/bigraph-tools.git
+    git clone git@bitbucket.org:uog-bigraph/bigraph-tools.git
     ```
     for SSH. For HTTPS, modify accordingly.
 
