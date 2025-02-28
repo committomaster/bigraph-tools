@@ -1,4 +1,4 @@
-{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/23.05.tar.gz") {
+{ pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/24.05.tar.gz") {
   overlays = [
     (super: self: {
       # opaline definition doesn't work with static by default (not sure why!)
@@ -74,7 +74,7 @@ rec {
       pkgs.dockerTools.buildImage {
           name = "bigrapher";
           tag = "latest";
-          contents = [ bigrapher_static ];
+          copyToRoot = bigrapher_static;
           config = {
               CMD = [ "bigrapher" ];
               WorkingDir = "/data";
