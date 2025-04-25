@@ -261,6 +261,12 @@ module MakeE (G : G) = struct
       in
       string_of_int i ^ " -- " ^ print_predicates
 
+  let to_string g =
+    Base.H_int.fold (fun v1 (v2, lbl, rr) buff ->
+        Printf.sprintf "%s%d %s %s %d\n"
+          buff v1 rr (G.string_of_l lbl) v2
+      ) (G.edges g) "from reaction lbl to\n"
+
   let to_dot g ~path ~name =
     let sanitise_lbl = Str.global_replace (Str.regexp_string "\"") "\\\"" in
     let rank = "{ rank=source; 0 };\n" in
@@ -433,6 +439,7 @@ module type RS = sig
     (int -> Big.t -> limit -> unit) ->
     graph * stats
 
+  val to_string : graph -> string
   val to_prism : graph -> string
   val to_state_rewards : graph -> string
   val to_transition_rewards : graph -> string

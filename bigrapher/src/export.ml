@@ -141,6 +141,10 @@ struct
     try write_svg (S.to_dot g ~path ~name) ~name ~path
     with ERROR e -> raise @@ EXPORT_ERROR (report_error e)
 
+  let write_string_ts g ~name ~path =
+    try write_string (S.to_string g) ~name ~path
+    with ERROR e -> raise @@ EXPORT_ERROR (report_error e)
+
   let write_prism g ~name ~path =
     try write_string (S.to_prism g) ~name ~path
     with ERROR e -> raise @@ EXPORT_ERROR (report_error e)

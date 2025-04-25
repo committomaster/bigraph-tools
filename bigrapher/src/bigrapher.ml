@@ -459,8 +459,8 @@ struct
       | Cmd.Svg -> (E.write_svg graph, ".svg")
       | Cmd.Json -> (E.write_json graph, ".json")
       | Cmd.Dot -> (E.write_dot graph, ".dot")
-      | Cmd.Txt -> (E.write_prism graph, ".txt")
-      | Cmd.Tikz -> (E.write_prism graph, ".txt")
+      | Cmd.Txt -> (E.write_string_ts graph, ".txt")
+      | Cmd.Tikz -> (E.write_string_ts graph, ".txt")
     in
     print_stats fmt stats;
     print_internal_stats fmt stats;

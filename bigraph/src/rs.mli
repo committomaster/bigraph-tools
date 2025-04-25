@@ -259,6 +259,9 @@ module type RS = sig
       @raise DEADLOCK when the simulation reaches a deadlock state.
       @raise LIMIT when the simulation limit is exceeded. *)
 
+  val to_string : graph -> string
+  (** Compute a string representation of a transition system. *)
+
   val to_prism : graph -> string
   (** Compute the string representation in PRISM [tra] format of a transition
       system. *)
