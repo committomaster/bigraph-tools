@@ -17,7 +17,7 @@
 #include <boost/format.hpp>
 #include <boost/bimap.hpp>
 #include <boost/bimap/unordered_set_of.hpp>
-#include <boost/container/allocator.hpp>
+// #include <boost/container/allocator.hpp>
 
 using std::back_inserter;
 using std::count_if;
@@ -40,10 +40,13 @@ using std::to_string;
 using std::transform;
 using std::vector;
 
+// using Names = boost::bimap<
+//     boost::bimaps::unordered_set_of<int>,
+//     boost::bimaps::unordered_set_of<string>,
+//     boost::container::allocator<pair<int, string>>>;
 using Names = boost::bimap<
     boost::bimaps::unordered_set_of<int>,
-    boost::bimaps::unordered_set_of<string>,
-    boost::container::allocator<pair<int, string>>>;
+    boost::bimaps::unordered_set_of<string>>;
 
 namespace
 {

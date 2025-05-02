@@ -31,7 +31,6 @@ let
         buildInputs = [
           pkgs'.zlib
           pkgs'.boost
-          pkgs'.bzip2
           ocamlPkgs.cmdliner
           ocamlPkgs.mtime
           ocamlPkgs.progress
@@ -46,8 +45,10 @@ let
           ocamlPkgs.ocaml
           ocamlPkgs.findlib
           ocamlPkgs.menhir
-          pkgs'.cmake
+          pkgs.cmake
         ];
+
+        dontUseCmakeConfigure = true;
 
         buildPhase = ''
         dune build @install --profile=release
@@ -85,10 +86,7 @@ rec {
     name = "bigrapher-${o.version}-static";
 
     patches = [ ./nix/minisat_static.patch
-                ./nix/minisat_static_dune.patch
-                ./nix/minicard_static_build.patch
                 ./nix/minicard_static.patch
-                ./nix/gbs_static_build.patch
               ];
   });
 }

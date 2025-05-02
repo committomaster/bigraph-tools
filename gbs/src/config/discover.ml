@@ -11,13 +11,8 @@ let () =
         {
           libs =
             [
-              "-Lgbs/src/";
-              "-lglasgow_subgraphs";
-              "-lglasgow_bigraph";
-              "-lpthread";
-              "-lboost_thread -lboost_system -lboost_program_options \
-               -lboost_iostreams -lboost_container";
-              "-lbz2";
+              "-Lgbs/src";
+              "-lglasgow_bigraph"
             ];
           cflags =
             [
