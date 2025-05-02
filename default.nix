@@ -15,12 +15,10 @@
 }}:
 
 let
-  ocaml_version = "ocamlPackages_5_0";
-
   bigrapher_builder = {static ? false} :
     let
       pkgs' = if static then pkgs.pkgsStatic else pkgs;
-      ocamlPkgs = pkgs'.ocaml-ng.${ocaml_version};
+      ocamlPkgs = pkgs'.ocamlPackages;
     in
       pkgs'.stdenv.mkDerivation rec {
         name = "bigrapher-${version}";
