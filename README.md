@@ -74,6 +74,7 @@ This should output something like
   ```
 
 Before you proceed, you need to make sure you have the C++ boost library intalled, as well as libbz2-dev, which the solver depends on. For e.g., in Ubuntu do `sudo apt-get install libboost-all-dev libbz2-dev`, or for MacOS do `brew install boost bzip2` (assuming you have Homebrew).
+
 6. `cd` back to the top of the directory and build bigraph-tools using 
 
   ```
